@@ -288,7 +288,7 @@ data/                    gitignored cache
 - Romano, Patterson, Candes, *Conformalized quantile regression*, NeurIPS 2019.
 - Gneiting, Raftery, *Strictly proper scoring rules, prediction, and estimation*, JASA 102, 2007 (CRPS and pinball loss).
 - Syntetos, Boylan, *The accuracy of intermittent demand estimates*, International Journal of Forecasting 21(2), 2005 (ADI / CV² classes).
-- The problems this repo imitates are described in public posts by the Ida / RELEX Fresh team on quantile crossing, the limits of likelihood training for probabilistic forecasts, and the newsvendor model for fresh orders.
+- Background reading: public posts by the Ida / RELEX Fresh team on quantile crossing, the limits of likelihood training for probabilistic forecasts, and the newsvendor model for fresh orders.
 
 ## Licence
 

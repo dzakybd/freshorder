@@ -256,4 +256,4 @@ uv run scripts/stock_hmm.py
 - Romano, Patterson, Candes, *Conformalized quantile regression*, NeurIPS 2019.
 - Gneiting, Raftery, *Strictly proper scoring rules, prediction, and estimation*, JASA 102, 2007.
 - Syntetos, Boylan, *The accuracy of intermittent demand estimates*, International Journal of Forecasting 21(2), 2005.
-- Public posts by the Ida / RELEX Fresh team on quantile crossing, likelihood training for probabilistic forecasts, and the newsvendor model for fresh orders, which describe the problems this project imitates.
+- Public posts by the Ida / RELEX Fresh team on quantile crossing, likelihood training for probabilistic forecasts, and the newsvendor model for fresh orders.
