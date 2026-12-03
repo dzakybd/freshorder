@@ -1,0 +1,1557 @@
+{
+  "config": {
+    "shelf_life": 3,
+    "margin": 0.3,
+    "lead": 1,
+    "review": 1,
+    "pack": 6.0,
+    "cap_mult": 2.0,
+    "switch": 0.6,
+    "salvage": 0.0,
+    "horizon_days": 1,
+    "unit_scale": 10.0,
+    "counted_days": 38,
+    "counted_day_range": [
+      55,
+      92
+    ],
+    "n_series": 647,
+    "economics": {
+      "price": 1.0,
+      "cost": 0.7,
+      "salvage": 0.0,
+      "switch_prob": 0.6,
+      "future_factor": 1.0,
+      "underage": 0.4800000000000001,
+      "overage": 0.7,
+      "single_period_critical_ratio": 0.4067796610169492
+    }
+  },
+  "policies": {
+    "a": {
+      "label": "a  naive, historical sales",
+      "waste_pct": 0.14628130025854866,
+      "lost_sales_pct": 27.55395772249752,
+      "fill_rate_pct": 72.4460422775025,
+      "gross_margin": 81476.7431477998,
+      "gross_margin_pct_of_sales": 29.89745308285525,
+      "profit_after_switch_penalty": 62819.76531542261,
+      "units_sold": 272520.6823537848,
+      "units_wasted": 399.2307976223801
+    },
+    "a2": {
+      "label": "a2 naive, own sales",
+      "waste_pct": 0.02151840158588564,
+      "lost_sales_pct": 44.114049192297685,
+      "fill_rate_pct": 55.885950807702336,
+      "gross_margin": 63036.27511800299,
+      "gross_margin_pct_of_sales": 29.984933876901003,
+      "profit_after_switch_penalty": 33166.34332213993,
+      "units_sold": 210226.49366775225,
+      "units_wasted": 45.24711760382541
+    },
+    "b": {
+      "label": "b  point + 95% safety stock",
+      "waste_pct": 1.6322711484634107,
+      "lost_sales_pct": 5.996393672708182,
+      "fill_rate_pct": 94.00360632729185,
+      "gross_margin": 101976.76729832008,
+      "gross_margin_pct_of_sales": 28.838450559686237,
+      "profit_after_switch_penalty": 97916.5671284338,
+      "units_sold": 353613.89158984553,
+      "units_wasted": 5867.714540905119
+    },
+    "c1": {
+      "label": "c1 newsvendor, single period",
+      "waste_pct": 0.09555712995892762,
+      "lost_sales_pct": 24.06344246175742,
+      "fill_rate_pct": 75.9365575382426,
+      "gross_margin": 85504.03727111846,
+      "gross_margin_pct_of_sales": 29.933046029736378,
+      "profit_after_switch_penalty": 69210.51177829503,
+      "units_sold": 285650.9731290835,
+      "units_wasted": 273.22095372372456
+    },
+    "c0": {
+      "label": "c0 shelf-aware newsvendor, empirical quantiles",
+      "waste_pct": 0.6890099572822952,
+      "lost_sales_pct": 8.8828662551035,
+      "fill_rate_pct": 91.11713374489652,
+      "gross_margin": 101162.14490358636,
+      "gross_margin_pct_of_sales": 29.51434683121159,
+      "profit_after_switch_penalty": 95147.4939239152,
+      "units_sold": 342755.831535485,
+      "units_wasted": 2378.006510084524
+    },
+    "c": {
+      "label": "c  shelf-aware newsvendor, LightGBM quantiles",
+      "waste_pct": 1.0394438329980806,
+      "lost_sales_pct": 5.681389297039574,
+      "fill_rate_pct": 94.31861070296044,
+      "gross_margin": 103830.98363236219,
+      "gross_margin_pct_of_sales": 29.264746772571925,
+      "profit_after_switch_penalty": 99984.07513233837,
+      "units_sold": 354798.8453113036,
+      "units_wasted": 3726.6713728984437
+    },
+    "d": {
+      "label": "d  shelf-aware newsvendor, conformal quantiles",
+      "waste_pct": 0.9859521433204647,
+      "lost_sales_pct": 5.697248613674387,
+      "fill_rate_pct": 94.30275138632562,
+      "gross_margin": 103949.0857889643,
+      "gross_margin_pct_of_sales": 29.302961029001334,
+      "profit_after_switch_penalty": 100091.43883452778,
+      "units_sold": 354739.18723123305,
+      "units_wasted": 3532.3862577223094
+    },
+    "o": {
+      "label": "oracle",
+      "waste_pct": 0.011954060252931827,
+      "lost_sales_pct": 5.07658323421845,
+      "fill_rate_pct": 94.92341676578157,
+      "gross_margin": 107092.3013413464,
+      "gross_margin_pct_of_sales": 29.991631157406463,
+      "profit_after_switch_penalty": 103654.9112640691,
+      "units_sold": 357073.9476598953,
+      "units_wasted": 42.68993803170039
+    }
+  },
+  "matched_fill_rate_to_d": {
+    "a_matched": {
+      "parameter": 2.613800048828125,
+      "parameter_meaning": "multiplier on 7-day mean",
+      "waste_pct": 1.4925080524415058,
+      "lost_sales_pct": 5.6971363888638145,
+      "fill_rate_pct": 94.30286361113617,
+      "gross_margin": 102659.56789855231,
+      "gross_margin_pct_of_sales": 28.939415047471485,
+      "profit_after_switch_penalty": 98801.99693232136,
+      "units_sold": 354739.6093879305,
+      "units_wasted": 5374.735596895512
+    },
+    "b_matched": {
+      "parameter": 0.9697241516113282,
+      "parameter_meaning": "service level of normal safety stock",
+      "waste_pct": 1.7195650956408675,
+      "lost_sales_pct": 5.697020089044483,
+      "fill_rate_pct": 94.30297991095553,
+      "gross_margin": 102077.31389610999,
+      "gross_margin_pct_of_sales": 28.77524395560523,
+      "profit_after_switch_penalty": 98219.82167730156,
+      "units_sold": 354740.0468736113,
+      "units_wasted": 6206.714522819142
+    }
+  },
+  "paired_bootstrap_over_series_95ci": {
+    "n_boot": 300,
+    "d_vs_a_matched": {
+      "profit_after_penalty_pct": [
+        0.6191526024152645,
+        1.3162569125239827,
+        2.0382287367649403
+      ],
+      "waste_pp": [
+        -0.7286642401236338,
+        -0.5043665098610235,
+        -0.32604337477571893
+      ],
+      "fill_rate_pp": [
+        -0.22553453250816916,
+        -0.0019728337563265086,
+        0.27600725269753307
+      ],
+      "gross_margin_pct": [
+        0.7121269715030554,
+        1.270225945040167,
+        1.9079194671586566
+      ]
+    },
+    "d_vs_b_matched": {
+      "profit_after_penalty_pct": [
+        1.0718113223825703,
+        1.8798402881068128,
+        3.06311715790942
+      ],
+      "waste_pp": [
+        -1.1177530619846254,
+        -0.73253671039097,
+        -0.42287313956578476
+      ],
+      "fill_rate_pp": [
+        -0.17789756283639446,
+        -0.004244563389740108,
+        0.18455684203439576
+      ],
+      "gross_margin_pct": [
+        1.0531256635875956,
+        1.8161399380754517,
+        2.9427158901852453
+      ]
+    },
+    "d_vs_a": {
+      "profit_after_penalty_pct": [
+        55.82344339260213,
+        59.288738234373895,
+        63.331970354028165
+      ],
+      "waste_pp": [
+        0.6412015721764851,
+        0.8318009303313261,
+        1.1007056566142575
+      ],
+      "fill_rate_pp": [
+        21.151459751238214,
+        21.828924843390176,
+        22.61389323282083
+      ],
+      "gross_margin_pct": [
+        26.21030150766966,
+        27.56682449208148,
+        29.09703973146483
+      ]
+    },
+    "d_vs_b": {
+      "profit_after_penalty_pct": [
+        1.4301818428117958,
+        2.1994563059157173,
+        3.2833305497524234
+      ],
+      "waste_pp": [
+        -0.9950728591942876,
+        -0.6427459691450699,
+        -0.3635159969226576
+      ],
+      "fill_rate_pp": [
+        0.08962158514082574,
+        0.29418517055060533,
+        0.4921478058365045
+      ],
+      "gross_margin_pct": [
+        1.2015533180385252,
+        1.9033106193487797,
+        2.9065272692331647
+      ]
+    },
+    "d_vs_c1": {
+      "profit_after_penalty_pct": [
+        41.67037839293798,
+        44.52396230651861,
+        47.10301989619169
+      ],
+      "waste_pp": [
+        0.6790251943334967,
+        0.8868572646892969,
+        1.1607099642664407
+      ],
+      "fill_rate_pp": [
+        17.743044823894063,
+        18.321784191508286,
+        18.9586152431769
+      ],
+      "gross_margin_pct": [
+        20.255994331881745,
+        21.526498988272344,
+        22.60670131567931
+      ]
+    },
+    "d_vs_c": {
+      "profit_after_penalty_pct": [
+        0.009689528685085592,
+        0.10272014644692007,
+        0.21100843944132122
+      ],
+      "waste_pp": [
+        -0.0889531932824185,
+        -0.05244265457119063,
+        -0.02657235954266915
+      ],
+      "fill_rate_pp": [
+        -0.0522123495314009,
+        -0.01685889219351111,
+        0.016062882619270972
+      ],
+      "gross_margin_pct": [
+        0.03466449866584256,
+        0.11030271234492517,
+        0.2038470641804892
+      ]
+    },
+    "d_vs_oracle": {
+      "profit_after_penalty_pct": [
+        -4.166740816731256,
+        -3.443991459746236,
+        -2.7791177420443294
+      ],
+      "waste_pp": [
+        0.7456560140136568,
+        0.9682421997595814,
+        1.2468832966976706
+      ],
+      "fill_rate_pp": [
+        -0.7489223156388259,
+        -0.6192388351134852,
+        -0.5144254862775718
+      ],
+      "gross_margin_pct": [
+        -3.609788501048805,
+        -2.944596472494112,
+        -2.336146370079429
+      ]
+    }
+  },
+  "roi_extrapolation": {
+    "assumptions": {
+      "counted_days": 38,
+      "stores": 4,
+      "skus_per_store": 161,
+      "price_per_unit_currency": 2.0,
+      "unit_cost_share_of_price": 0.7,
+      "note": "units are the dataset's normalised quantity x 10; currency amounts scale linearly with the assumed price per unit and with SKU count"
+    },
+    "per_store_per_year": {
+      "d_vs_a": {
+        "gross_margin_gain": 107926.38242138209,
+        "profit_after_penalty_gain": 179002.1162430709,
+        "waste_units_avoided": -7523.695677213646
+      },
+      "d_vs_b": {
+        "gross_margin_gain": 9472.319066909733,
+        "profit_after_penalty_gain": 10445.107535846095,
+        "waste_units_avoided": 5607.860680011352
+      },
+      "d_vs_a_matched": {
+        "gross_margin_gain": 6193.079342110177,
+        "profit_after_penalty_gain": 6192.71439875454,
+        "waste_units_avoided": 4424.062557883019
+      },
+      "d_vs_b_matched": {
+        "gross_margin_gain": 8989.430801208167,
+        "profit_after_penalty_gain": 8988.687662994367,
+        "waste_units_avoided": 6421.906689212789
+      }
+    }
+  },
+  "sensitivity_margin_x_shelf_life": [
+    {
+      "margin": 0.2,
+      "shelf_life": 1,
+      "a": {
+        "waste_pct": 12.036689575983187,
+        "lost_sales_pct": 26.817777316698272,
+        "fill_rate_pct": 73.18222268330175,
+        "gross_margin": 24921.97630300303,
+        "gross_margin_pct_of_sales": 9.052990827233097,
+        "profit_after_switch_penalty": 12816.306355324426,
+        "units_sold": 275289.97630300303,
+        "units_wasted": 37670.023696996985
+      },
+      "b": {
+        "waste_pct": 39.44234681708738,
+        "lost_sales_pct": 6.0230074149851625,
+        "fill_rate_pct": 93.97699258501484,
+        "gross_margin": -113497.421473302,
+        "gross_margin_pct_of_sales": -32.10551564533445,
+        "profit_after_switch_penalty": -116216.2351541372,
+        "units_sold": 353513.778526698,
+        "units_wasted": 230250.221473302
+      },
+      "c1": {
+        "waste_pct": 8.421700255237411,
+        "lost_sales_pct": 30.311785507974864,
+        "fill_rate_pct": 69.68821449202515,
+        "gross_margin": 33143.34615137271,
+        "gross_margin_pct_of_sales": 12.64306039425542,
+        "profit_after_switch_penalty": 19460.46458549847,
+        "units_sold": 262146.5461513727,
+        "units_wasted": 24107.4538486273
+      },
+      "d": {
+        "waste_pct": 8.012485061751635,
+        "lost_sales_pct": 31.43972871499362,
+        "fill_rate_pct": 68.56027128500641,
+        "gross_margin": 33609.15588206818,
+        "gross_margin_pct_of_sales": 13.031676033748319,
+        "profit_after_switch_penalty": 19417.115483877402,
+        "units_sold": 257903.5558820682,
+        "units_wasted": 22464.444117931824
+      }
+    },
+    {
+      "margin": 0.2,
+      "shelf_life": 2,
+      "a": {
+        "waste_pct": 0.8445119493127146,
+        "lost_sales_pct": 27.497106459923305,
+        "fill_rate_pct": 72.50289354007671,
+        "gross_margin": 52688.593702202954,
+        "gross_margin_pct_of_sales": 19.318636242196884,
+        "profit_after_switch_penalty": 40276.271406098705,
+        "units_sold": 272734.54006612266,
+        "units_wasted": 2322.8928887769357
+      },
+      "b": {
+        "waste_pct": 7.435144276355943,
+        "lost_sales_pct": 5.9752898845026055,
+        "fill_rate_pct": 94.02471011549741,
+        "gross_margin": 48010.716071324074,
+        "gross_margin_pct_of_sales": 13.574110417410367,
+        "profit_after_switch_penalty": 45313.442306639205,
+        "units_sold": 353693.2778279509,
+        "units_wasted": 28409.924367832573
+      },
+      "c1": {
+        "waste_pct": 0.4370836034139418,
+        "lost_sales_pct": 31.028766028488914,
+        "fill_rate_pct": 68.97123397151108,
+        "gross_margin": 50978.70373786721,
+        "gross_margin_pct_of_sales": 19.648798071223283,
+        "profit_after_switch_penalty": 36972.17381598796,
+        "units_sold": 259449.47651799757,
+        "units_wasted": 1138.9894571653558
+      },
+      "d": {
+        "waste_pct": 2.018632815711316,
+        "lost_sales_pct": 10.909761035274617,
+        "fill_rate_pct": 89.09023896472537,
+        "gross_margin": 61502.6941985882,
+        "gross_margin_pct_of_sales": 18.351823107824504,
+        "profit_after_switch_penalty": 56577.9771073308,
+        "units_sold": 335131.25010651303,
+        "units_wasted": 6904.444778392944
+      }
+    },
+    {
+      "margin": 0.2,
+      "shelf_life": 3,
+      "a": {
+        "waste_pct": 0.14628130025854866,
+        "lost_sales_pct": 27.55395772249752,
+        "fill_rate_pct": 72.4460422775025,
+        "gross_margin": 54184.751832659065,
+        "gross_margin_pct_of_sales": 19.88280352326314,
+        "profit_after_switch_penalty": 41746.76661107427,
+        "units_sold": 272520.6823537848,
+        "units_wasted": 399.2307976223801
+      },
+      "b": {
+        "waste_pct": 1.6322711484634107,
+        "lost_sales_pct": 5.996393672708182,
+        "fill_rate_pct": 94.00360632729185,
+        "gross_margin": 66028.606685245,
+        "gross_margin_pct_of_sales": 18.672514925355692,
+        "profit_after_switch_penalty": 63321.806571987494,
+        "units_sold": 353613.89158984553,
+        "units_wasted": 5867.714540905119
+      },
+      "c1": {
+        "waste_pct": 0.06427725478920242,
+        "lost_sales_pct": 31.076584928564184,
+        "fill_rate_pct": 68.92341507143583,
+        "gross_margin": 51720.51232557814,
+        "gross_margin_pct_of_sales": 19.948545122385845,
+        "profit_after_switch_penalty": 37692.3967288409,
+        "units_sold": 259269.59589418102,
+        "units_wasted": 166.7585665725569
+      },
+      "d": {
+        "waste_pct": 0.8248709603698979,
+        "lost_sales_pct": 5.960396035769948,
+        "fill_rate_pct": 94.03960396423005,
+        "gross_margin": 68396.06481504999,
+        "gross_margin_pct_of_sales": 19.334614661270344,
+        "profit_after_switch_penalty": 65705.51420325281,
+        "units_sold": 353749.3041020149,
+        "units_wasted": 2942.2450066912506
+      }
+    },
+    {
+      "margin": 0.2,
+      "shelf_life": 5,
+      "a": {
+        "waste_pct": 0.01869044153351964,
+        "lost_sales_pct": 27.56106270659659,
+        "fill_rate_pct": 72.43893729340343,
+        "gross_margin": 54458.039223620784,
+        "gross_margin_pct_of_sales": 19.985044851589908,
+        "profit_after_switch_penalty": 42016.846779026004,
+        "units_sold": 272493.9554953682,
+        "units_wasted": 50.93984431605598
+      },
+      "b": {
+        "waste_pct": 0.21897472476165172,
+        "lost_sales_pct": 6.002246496078535,
+        "fill_rate_pct": 93.99775350392147,
+        "gross_margin": 70097.59417716076,
+        "gross_margin_pct_of_sales": 19.824435778920797,
+        "profit_after_switch_penalty": 67388.1520720951,
+        "units_sold": 353591.87499144423,
+        "units_wasted": 775.9760264101266
+      },
+      "c1": {
+        "waste_pct": 0.008425151234553039,
+        "lost_sales_pct": 31.070321576855182,
+        "fill_rate_pct": 68.92967842314484,
+        "gross_margin": 51841.15321082613,
+        "gross_margin_pct_of_sales": 19.99325931109912,
+        "profit_after_switch_penalty": 37815.8649203067,
+        "units_sold": 259293.15677932947,
+        "units_wasted": 21.847681299695964
+      },
+      "d": {
+        "waste_pct": 0.18286452093946023,
+        "lost_sales_pct": 5.234091342120155,
+        "fill_rate_pct": 94.76590865787986,
+        "gross_margin": 70773.83184137859,
+        "gross_margin_pct_of_sales": 19.853440377697208,
+        "profit_after_switch_penalty": 68411.1385608935,
+        "units_sold": 356481.4485296156,
+        "units_wasted": 653.0723306806174
+      }
+    },
+    {
+      "margin": 0.3,
+      "shelf_life": 1,
+      "a": {
+        "waste_pct": 12.036689575983187,
+        "lost_sales_pct": 26.817777316698272,
+        "fill_rate_pct": 73.18222268330175,
+        "gross_margin": 56217.97630300303,
+        "gross_margin_pct_of_sales": 20.42136697382896,
+        "profit_after_switch_penalty": 38059.47138148511,
+        "units_sold": 275289.97630300303,
+        "units_wasted": 37670.023696996985
+      },
+      "b": {
+        "waste_pct": 39.44234681708738,
+        "lost_sales_pct": 6.0230074149851625,
+        "fill_rate_pct": 93.97699258501484,
+        "gross_margin": -55121.02147330198,
+        "gross_margin_pct_of_sales": -15.592326189667638,
+        "profit_after_switch_penalty": -59199.24199455479,
+        "units_sold": 353513.778526698,
+        "units_wasted": 230250.221473302
+      },
+      "c1": {
+        "waste_pct": 11.635455625570371,
+        "lost_sales_pct": 23.491738867484088,
+        "fill_rate_pct": 76.50826113251591,
+        "gross_margin": 59812.95373662983,
+        "gross_margin_pct_of_sales": 20.782707028526083,
+        "profit_after_switch_penalty": 43906.53275316474,
+        "units_sold": 287801.5537366298,
+        "units_wasted": 37896.44626337018
+      },
+      "d": {
+        "waste_pct": 11.239410190292697,
+        "lost_sales_pct": 24.274354093511008,
+        "fill_rate_pct": 75.725645906489,
+        "gross_margin": 60207.98566449748,
+        "gross_margin_pct_of_sales": 21.136170737404854,
+        "profit_after_switch_penalty": 43771.65042804857,
+        "units_sold": 284857.58566449746,
+        "units_wasted": 36070.414335502544
+      }
+    },
+    {
+      "margin": 0.3,
+      "shelf_life": 2,
+      "a": {
+        "waste_pct": 0.8445119493127146,
+        "lost_sales_pct": 27.497106459923305,
+        "fill_rate_pct": 72.50289354007671,
+        "gross_margin": 80194.33699769294,
+        "gross_margin_pct_of_sales": 29.403806711922282,
+        "profit_after_switch_penalty": 61575.85355353656,
+        "units_sold": 272734.54006612266,
+        "units_wasted": 2322.8928887769357
+      },
+      "b": {
+        "waste_pct": 7.435144276355943,
+        "lost_sales_pct": 5.9752898845026055,
+        "fill_rate_pct": 94.02471011549741,
+        "gross_margin": 86221.03629090247,
+        "gross_margin_pct_of_sales": 24.37734661523408,
+        "profit_after_switch_penalty": 82175.12564387517,
+        "units_sold": 353693.2778279509,
+        "units_wasted": 28409.924367832573
+      },
+      "c1": {
+        "waste_pct": 0.7069407268983484,
+        "lost_sales_pct": 24.00847562855038,
+        "fill_rate_pct": 75.99152437144964,
+        "gross_margin": 84332.6597694543,
+        "gross_margin_pct_of_sales": 29.501618227445537,
+        "profit_after_switch_penalty": 68076.3527045238,
+        "units_sold": 285857.7421729331,
+        "units_wasted": 2035.2326891794983
+      },
+      "d": {
+        "waste_pct": 2.75453349807028,
+        "lost_sales_pct": 9.128439510973854,
+        "fill_rate_pct": 90.87156048902617,
+        "gross_margin": 95771.8051029839,
+        "gross_margin_pct_of_sales": 28.0172099348087,
+        "profit_after_switch_penalty": 89590.87475113902,
+        "units_sold": 341832.057245631,
+        "units_wasted": 9682.588672436299
+      }
+    },
+    {
+      "margin": 0.3,
+      "shelf_life": 3,
+      "a": {
+        "waste_pct": 0.14628130025854866,
+        "lost_sales_pct": 27.55395772249752,
+        "fill_rate_pct": 72.4460422775025,
+        "gross_margin": 81476.7431477998,
+        "gross_margin_pct_of_sales": 29.89745308285525,
+        "profit_after_switch_penalty": 62819.76531542261,
+        "units_sold": 272520.6823537848,
+        "units_wasted": 399.2307976223801
+      },
+      "b": {
+        "waste_pct": 1.6322711484634107,
+        "lost_sales_pct": 5.996393672708182,
+        "fill_rate_pct": 94.00360632729185,
+        "gross_margin": 101976.76729832008,
+        "gross_margin_pct_of_sales": 28.838450559686237,
+        "profit_after_switch_penalty": 97916.5671284338,
+        "units_sold": 353613.89158984553,
+        "units_wasted": 5867.714540905119
+      },
+      "c1": {
+        "waste_pct": 0.09555712995892762,
+        "lost_sales_pct": 24.06344246175742,
+        "fill_rate_pct": 75.9365575382426,
+        "gross_margin": 85504.03727111846,
+        "gross_margin_pct_of_sales": 29.933046029736378,
+        "profit_after_switch_penalty": 69210.51177829503,
+        "units_sold": 285650.9731290835,
+        "units_wasted": 273.22095372372456
+      },
+      "d": {
+        "waste_pct": 0.9859521433204647,
+        "lost_sales_pct": 5.697248613674387,
+        "fill_rate_pct": 94.30275138632562,
+        "gross_margin": 103949.0857889643,
+        "gross_margin_pct_of_sales": 29.302961029001334,
+        "profit_after_switch_penalty": 100091.43883452778,
+        "units_sold": 354739.18723123305,
+        "units_wasted": 3532.3862577223094
+      }
+    },
+    {
+      "margin": 0.3,
+      "shelf_life": 5,
+      "a": {
+        "waste_pct": 0.01869044153351964,
+        "lost_sales_pct": 27.56106270659659,
+        "fill_rate_pct": 72.43893729340343,
+        "gross_margin": 81712.52875758926,
+        "gross_margin_pct_of_sales": 29.98691424514119,
+        "profit_after_switch_penalty": 63050.74009069708,
+        "units_sold": 272493.9554953682,
+        "units_wasted": 50.93984431605598
+      },
+      "b": {
+        "waste_pct": 0.21897472476165172,
+        "lost_sales_pct": 6.002246496078535,
+        "fill_rate_pct": 93.99775350392147,
+        "gross_margin": 105534.3792789462,
+        "gross_margin_pct_of_sales": 29.846381306555696,
+        "profit_after_switch_penalty": 101470.21612134771,
+        "units_sold": 353591.87499144423,
+        "units_wasted": 775.9760264101266
+      },
+      "c1": {
+        "waste_pct": 0.012617666006287713,
+        "lost_sales_pct": 24.068414366603598,
+        "fill_rate_pct": 75.93158563339641,
+        "gross_margin": 85664.44981433896,
+        "gross_margin_pct_of_sales": 29.991166519216506,
+        "profit_after_switch_penalty": 69367.55780990823,
+        "units_sold": 285632.2702868207,
+        "units_wasted": 36.04467386752968
+      },
+      "d": {
+        "waste_pct": 0.19337918279073762,
+        "lost_sales_pct": 5.229144822957472,
+        "fill_rate_pct": 94.77085517704255,
+        "gross_margin": 106466.50392405127,
+        "gross_margin_pct_of_sales": 29.86437229630144,
+        "profit_after_switch_penalty": 102925.81332610676,
+        "units_sold": 356500.0558784108,
+        "units_wasted": 690.7326278171356
+      }
+    },
+    {
+      "margin": 0.4,
+      "shelf_life": 1,
+      "a": {
+        "waste_pct": 12.036689575983187,
+        "lost_sales_pct": 26.817777316698272,
+        "fill_rate_pct": 73.18222268330175,
+        "gross_margin": 87513.97630300303,
+        "gross_margin_pct_of_sales": 31.789743120424824,
+        "profit_after_switch_penalty": 63302.63640764581,
+        "units_sold": 275289.97630300303,
+        "units_wasted": 37670.023696996985
+      },
+      "b": {
+        "waste_pct": 39.44234681708738,
+        "lost_sales_pct": 6.0230074149851625,
+        "fill_rate_pct": 93.97699258501484,
+        "gross_margin": 3255.3785266980412,
+        "gross_margin_pct_of_sales": 0.920863265999175,
+        "profit_after_switch_penalty": -2182.248834972369,
+        "units_sold": 353513.778526698,
+        "units_wasted": 230250.221473302
+      },
+      "c1": {
+        "waste_pct": 14.957688799330873,
+        "lost_sales_pct": 18.955252312900424,
+        "fill_rate_pct": 81.0447476870996,
+        "gross_margin": 89773.68057705477,
+        "gross_margin_pct_of_sales": 29.446884553241183,
+        "profit_after_switch_penalty": 72660.70170746997,
+        "units_sold": 304866.4805770548,
+        "units_wasted": 53621.51942294527
+      },
+      "d": {
+        "waste_pct": 14.550017739756708,
+        "lost_sales_pct": 19.46083666212753,
+        "fill_rate_pct": 80.5391633378725,
+        "gross_margin": 90233.42110333781,
+        "gross_margin_pct_of_sales": 29.783484545068443,
+        "profit_after_switch_penalty": 72663.99596006094,
+        "units_sold": 302964.62110333785,
+        "units_wasted": 51587.37889666221
+      }
+    },
+    {
+      "margin": 0.4,
+      "shelf_life": 2,
+      "a": {
+        "waste_pct": 0.8445119493127146,
+        "lost_sales_pct": 27.497106459923305,
+        "fill_rate_pct": 72.50289354007671,
+        "gross_margin": 107700.0802931829,
+        "gross_margin_pct_of_sales": 39.48897718164767,
+        "profit_after_switch_penalty": 82875.4357009744,
+        "units_sold": 272734.54006612266,
+        "units_wasted": 2322.8928887769357
+      },
+      "b": {
+        "waste_pct": 7.435144276355943,
+        "lost_sales_pct": 5.9752898845026055,
+        "fill_rate_pct": 94.02471011549741,
+        "gross_margin": 124431.35651048081,
+        "gross_margin_pct_of_sales": 35.18058281305778,
+        "profit_after_switch_penalty": 119036.80898111107,
+        "units_sold": 353693.2778279509,
+        "units_wasted": 28409.924367832573
+      },
+      "c1": {
+        "waste_pct": 1.0476360125521624,
+        "lost_sales_pct": 19.0715244367409,
+        "fill_rate_pct": 80.9284755632591,
+        "gross_margin": 119837.79465021225,
+        "gross_margin_pct_of_sales": 39.36476342534774,
+        "profit_after_switch_penalty": 102619.84422100069,
+        "units_sold": 304429.0990786099,
+        "units_wasted": 3223.0749687194807
+      },
+      "d": {
+        "waste_pct": 3.517457972409276,
+        "lost_sales_pct": 7.8151124500707105,
+        "fill_rate_pct": 92.1848875499293,
+        "gross_margin": 131123.606886076,
+        "gross_margin_pct_of_sales": 37.81258376998189,
+        "profit_after_switch_penalty": 124068.05035674036,
+        "units_sold": 346772.40699475957,
+        "units_wasted": 12642.259853046391
+      }
+    },
+    {
+      "margin": 0.4,
+      "shelf_life": 3,
+      "a": {
+        "waste_pct": 0.14628130025854866,
+        "lost_sales_pct": 27.55395772249752,
+        "fill_rate_pct": 72.4460422775025,
+        "gross_margin": 108768.73446294051,
+        "gross_margin_pct_of_sales": 39.91210264244736,
+        "profit_after_switch_penalty": 83892.76401977093,
+        "units_sold": 272520.6823537848,
+        "units_wasted": 399.2307976223801
+      },
+      "b": {
+        "waste_pct": 1.6322711484634107,
+        "lost_sales_pct": 5.996393672708182,
+        "fill_rate_pct": 94.00360632729185,
+        "gross_margin": 137924.92791139512,
+        "gross_margin_pct_of_sales": 39.00438619401677,
+        "profit_after_switch_penalty": 132511.3276848801,
+        "units_sold": 353613.89158984553,
+        "units_wasted": 5867.714540905119
+      },
+      "c1": {
+        "waste_pct": 0.14481615687339477,
+        "lost_sales_pct": 19.0740740952556,
+        "fill_rate_pct": 80.92592590474442,
+        "gross_margin": 121502.91041864594,
+        "gross_margin_pct_of_sales": 39.912984293073315,
+        "profit_after_switch_penalty": 104282.6581339082,
+        "units_sold": 304419.5080139175,
+        "units_wasted": 441.4879782017412
+      },
+      "d": {
+        "waste_pct": 1.1248927917724538,
+        "lost_sales_pct": 5.529789934932683,
+        "fill_rate_pct": 94.47021006506733,
+        "gross_margin": 139721.84638358228,
+        "gross_margin_pct_of_sales": 39.3173856452645,
+        "profit_after_switch_penalty": 134729.5003705808,
+        "units_sold": 355369.1174794852,
+        "units_wasted": 4043.0010136863575
+      }
+    },
+    {
+      "margin": 0.4,
+      "shelf_life": 5,
+      "a": {
+        "waste_pct": 0.01869044153351964,
+        "lost_sales_pct": 27.56106270659659,
+        "fill_rate_pct": 72.43893729340343,
+        "gross_margin": 108967.01829155767,
+        "gross_margin_pct_of_sales": 39.988783638692446,
+        "profit_after_switch_penalty": 84084.63340236811,
+        "units_sold": 272493.9554953682,
+        "units_wasted": 50.93984431605598
+      },
+      "b": {
+        "waste_pct": 0.21897472476165172,
+        "lost_sales_pct": 6.002246496078535,
+        "fill_rate_pct": 93.99775350392147,
+        "gross_margin": 140971.1643807316,
+        "gross_margin_pct_of_sales": 39.86832683419059,
+        "profit_after_switch_penalty": 135552.28017060028,
+        "units_sold": 353591.87499144423,
+        "units_wasted": 775.9760264101266
+      },
+      "c1": {
+        "waste_pct": 0.01570635373230019,
+        "lost_sales_pct": 19.0899406596958,
+        "fill_rate_pct": 80.91005934030422,
+        "gross_margin": 121715.2422640234,
+        "gross_margin_pct_of_sales": 39.99057470739083,
+        "profit_after_switch_penalty": 104480.66549668231,
+        "units_sold": 304359.8226697369,
+        "units_wasted": 47.811339785661346
+      },
+      "d": {
+        "waste_pct": 0.1978953819008489,
+        "lost_sales_pct": 5.22777958098725,
+        "fill_rate_pct": 94.77222041901277,
+        "gross_margin": 142177.9328596688,
+        "gross_margin_pct_of_sales": 39.88102732943874,
+        "profit_after_switch_penalty": 137458.24461561436,
+        "units_sold": 356505.19151676464,
+        "units_wasted": 706.9062450618001
+      }
+    },
+    {
+      "margin": 0.5,
+      "shelf_life": 1,
+      "a": {
+        "waste_pct": 12.036689575983187,
+        "lost_sales_pct": 26.817777316698272,
+        "fill_rate_pct": 73.18222268330175,
+        "gross_margin": 118809.97630300303,
+        "gross_margin_pct_of_sales": 43.15811926702068,
+        "profit_after_switch_penalty": 88545.80143380651,
+        "units_sold": 275289.97630300303,
+        "units_wasted": 37670.023696996985
+      },
+      "b": {
+        "waste_pct": 39.44234681708738,
+        "lost_sales_pct": 6.0230074149851625,
+        "fill_rate_pct": 93.97699258501484,
+        "gross_margin": 61631.778526698006,
+        "gross_margin_pct_of_sales": 17.43405272166597,
+        "profit_after_switch_penalty": 54834.744324609994,
+        "units_sold": 353513.778526698,
+        "units_wasted": 230250.221473302
+      },
+      "c1": {
+        "waste_pct": 18.760876640375585,
+        "lost_sales_pct": 15.055063163450551,
+        "fill_rate_pct": 84.94493683654946,
+        "gross_margin": 122872.84391041071,
+        "gross_margin_pct_of_sales": 38.45329942980423,
+        "profit_after_switch_penalty": 105883.0293234365,
+        "units_sold": 319537.8439104107,
+        "units_wasted": 73792.15608958929
+      },
+      "d": {
+        "waste_pct": 18.42823433145915,
+        "lost_sales_pct": 15.369500245494052,
+        "fill_rate_pct": 84.63049975450595,
+        "gross_margin": 123217.02418055446,
+        "gross_margin_pct_of_sales": 38.70428132796553,
+        "profit_after_switch_penalty": 105872.3636746234,
+        "units_sold": 318355.02418055444,
+        "units_wasted": 71920.9758194455
+      }
+    },
+    {
+      "margin": 0.5,
+      "shelf_life": 2,
+      "a": {
+        "waste_pct": 0.8445119493127146,
+        "lost_sales_pct": 27.497106459923305,
+        "fill_rate_pct": 72.50289354007671,
+        "gross_margin": 135205.82358867285,
+        "gross_margin_pct_of_sales": 49.57414765137306,
+        "profit_after_switch_penalty": 104175.01784841222,
+        "units_sold": 272734.54006612266,
+        "units_wasted": 2322.8928887769357
+      },
+      "b": {
+        "waste_pct": 7.435144276355943,
+        "lost_sales_pct": 5.9752898845026055,
+        "fill_rate_pct": 94.02471011549741,
+        "gross_margin": 162641.67673005915,
+        "gross_margin_pct_of_sales": 45.98381901088148,
+        "profit_after_switch_penalty": 155898.49231834698,
+        "units_sold": 353693.2778279509,
+        "units_wasted": 28409.924367832573
+      },
+      "c1": {
+        "waste_pct": 1.5443151570250921,
+        "lost_sales_pct": 14.998402635799208,
+        "fill_rate_pct": 85.0015973642008,
+        "gross_margin": 157367.78369014247,
+        "gross_margin_pct_of_sales": 49.215730833883235,
+        "profit_after_switch_penalty": 140441.91117028185,
+        "units_sold": 319750.9841341226,
+        "units_wasted": 5015.416753837644
+      },
+      "d": {
+        "waste_pct": 4.304631849855878,
+        "lost_sales_pct": 6.912878387857105,
+        "fill_rate_pct": 93.08712161214288,
+        "gross_margin": 167207.46677236294,
+        "gross_margin_pct_of_sales": 47.7508671876877,
+        "profit_after_switch_penalty": 159406.2027858308,
+        "units_sold": 350166.3459118842,
+        "units_wasted": 15751.412367158307
+      }
+    },
+    {
+      "margin": 0.5,
+      "shelf_life": 3,
+      "a": {
+        "waste_pct": 0.14628130025854866,
+        "lost_sales_pct": 27.55395772249752,
+        "fill_rate_pct": 72.4460422775025,
+        "gross_margin": 136060.72577808122,
+        "gross_margin_pct_of_sales": 49.92675220203947,
+        "profit_after_switch_penalty": 104965.76272411924,
+        "units_sold": 272520.6823537848,
+        "units_wasted": 399.2307976223801
+      },
+      "b": {
+        "waste_pct": 1.6322711484634107,
+        "lost_sales_pct": 5.996393672708182,
+        "fill_rate_pct": 94.00360632729185,
+        "gross_margin": 173873.0885244702,
+        "gross_margin_pct_of_sales": 49.170321828347305,
+        "profit_after_switch_penalty": 167106.08824132642,
+        "units_sold": 353613.89158984553,
+        "units_wasted": 5867.714540905119
+      },
+      "c1": {
+        "waste_pct": 0.2506338364033858,
+        "lost_sales_pct": 14.94916986871051,
+        "fill_rate_pct": 85.0508301312895,
+        "gross_margin": 159566.1500879908,
+        "gross_margin_pct_of_sales": 49.874368206013294,
+        "profit_after_switch_penalty": 142695.83732071036,
+        "units_sold": 319936.18330939,
+        "units_wasted": 803.8831334083542
+      },
+      "d": {
+        "waste_pct": 1.268752346891975,
+        "lost_sales_pct": 5.415880931268621,
+        "fill_rate_pct": 94.58411906873138,
+        "gross_margin": 175612.70459660093,
+        "gross_margin_pct_of_sales": 49.35747173410097,
+        "profit_after_switch_penalty": 169500.81972116785,
+        "units_sold": 355797.6096155478,
+        "units_wasted": 4572.20042234593
+      }
+    },
+    {
+      "margin": 0.5,
+      "shelf_life": 5,
+      "a": {
+        "waste_pct": 0.01869044153351964,
+        "lost_sales_pct": 27.56106270659659,
+        "fill_rate_pct": 72.43893729340343,
+        "gross_margin": 136221.5078255261,
+        "gross_margin_pct_of_sales": 49.9906530322437,
+        "profit_after_switch_penalty": 105118.52671403912,
+        "units_sold": 272493.9554953682,
+        "units_wasted": 50.93984431605598
+      },
+      "b": {
+        "waste_pct": 0.21897472476165172,
+        "lost_sales_pct": 6.002246496078535,
+        "fill_rate_pct": 93.99775350392147,
+        "gross_margin": 176407.94948251706,
+        "gross_margin_pct_of_sales": 49.890272361825495,
+        "profit_after_switch_penalty": 169634.3442198529,
+        "units_sold": 353591.87499144423,
+        "units_wasted": 775.9760264101266
+      },
+      "c1": {
+        "waste_pct": 0.028665476260324764,
+        "lost_sales_pct": 14.935415919063184,
+        "fill_rate_pct": 85.06458408093684,
+        "gross_margin": 159948.08462786558,
+        "gross_margin_pct_of_sales": 49.98566315214412,
+        "profit_after_switch_penalty": 143093.29335337528,
+        "units_sold": 319987.9216186905,
+        "units_wasted": 91.75236295933473
+      },
+      "d": {
+        "waste_pct": 0.19761156321764858,
+        "lost_sales_pct": 5.225652885614132,
+        "fill_rate_pct": 94.77434711438588,
+        "gross_margin": 177903.64263772152,
+        "gross_margin_pct_of_sales": 49.90099858013778,
+        "profit_after_switch_penalty": 172006.43233321674,
+        "units_sold": 356513.1915186422,
+        "units_wasted": 705.9062431991549
+      }
+    }
+  ],
+  "sensitivity_one_factor": [
+    {
+      "case": "pack 1",
+      "a": {
+        "waste_pct": 0.11541538146952175,
+        "lost_sales_pct": 27.054739084703733,
+        "fill_rate_pct": 72.94526091529626,
+        "gross_margin": 82097.63387968199,
+        "gross_margin_pct_of_sales": 29.919115880255987,
+        "profit_after_switch_penalty": 63778.680484760596,
+        "units_sold": 274398.59589520586,
+        "units_wasted": 317.06412697111
+      },
+      "b": {
+        "waste_pct": 1.9392355500693859,
+        "lost_sales_pct": 4.492868769954877,
+        "fill_rate_pct": 95.50713123004513,
+        "gross_margin": 102807.50667519547,
+        "gross_margin_pct_of_sales": 28.61569008495575,
+        "profit_after_switch_penalty": 99765.3537515018,
+        "units_sold": 359269.70962424873,
+        "units_wasted": 7104.86601725591
+      },
+      "c1": {
+        "waste_pct": 0.07418013759422154,
+        "lost_sales_pct": 23.474456139067453,
+        "fill_rate_pct": 76.52554386093256,
+        "gross_margin": 86210.3810461596,
+        "gross_margin_pct_of_sales": 29.94803535623981,
+        "profit_after_switch_penalty": 70315.6623191979,
+        "units_sold": 287866.56627275975,
+        "units_wasted": 213.6983366690718
+      },
+      "d": {
+        "waste_pct": 0.9804127155944358,
+        "lost_sales_pct": 4.543576134014455,
+        "fill_rate_pct": 95.45642386598556,
+        "gross_margin": 105234.97024767147,
+        "gross_margin_pct_of_sales": 29.3069160155708,
+        "profit_after_switch_penalty": 102158.48301248884,
+        "units_sold": 359078.96344931005,
+        "units_wasted": 3555.312553030771
+      }
+    },
+    {
+      "case": "pack 12",
+      "a": {
+        "waste_pct": 0.2129671429075981,
+        "lost_sales_pct": 35.09394715619706,
+        "fill_rate_pct": 64.90605284380295,
+        "gross_margin": 72882.47914384666,
+        "gross_margin_pct_of_sales": 29.850604837355156,
+        "profit_after_switch_penalty": 49120.121636518736,
+        "units_sold": 244157.46193739184,
+        "units_wasted": 521.0849105298478
+      },
+      "b": {
+        "waste_pct": 1.540059099498291,
+        "lost_sales_pct": 12.27169661635606,
+        "fill_rate_pct": 87.72830338364393,
+        "gross_margin": 95389.14503856754,
+        "gross_margin_pct_of_sales": 28.905096468889603,
+        "profit_after_switch_penalty": 87079.89327724703,
+        "units_sold": 330008.0494152108,
+        "units_wasted": 5161.813979993841
+      },
+      "c1": {
+        "waste_pct": 0.18113055933525457,
+        "lost_sales_pct": 31.177856911208035,
+        "fill_rate_pct": 68.82214308879198,
+        "gross_margin": 77337.74800615519,
+        "gross_margin_pct_of_sales": 29.87297853377307,
+        "profit_after_switch_penalty": 56227.00264203288,
+        "units_sold": 258888.6405107564,
+        "units_wasted": 469.77735295961565
+      },
+      "d": {
+        "waste_pct": 1.035687431276454,
+        "lost_sales_pct": 11.887125273476153,
+        "fill_rate_pct": 88.11287472652384,
+        "gross_margin": 97008.27599581188,
+        "gross_margin_pct_of_sales": 29.267431680091683,
+        "profit_after_switch_penalty": 88959.42018527778,
+        "units_sold": 331454.69358624634,
+        "units_wasted": 3468.760114374342
+      }
+    },
+    {
+      "case": "switch prob 0",
+      "a": {
+        "waste_pct": 0.14628130025854866,
+        "lost_sales_pct": 27.55395772249752,
+        "fill_rate_pct": 72.4460422775025,
+        "gross_margin": 81476.7431477998,
+        "gross_margin_pct_of_sales": 29.89745308285525,
+        "profit_after_switch_penalty": 81476.7431477998,
+        "units_sold": 272520.6823537848,
+        "units_wasted": 399.2307976223801
+      },
+      "b": {
+        "waste_pct": 1.6322711484634107,
+        "lost_sales_pct": 5.996393672708182,
+        "fill_rate_pct": 94.00360632729185,
+        "gross_margin": 101976.76729832008,
+        "gross_margin_pct_of_sales": 28.838450559686237,
+        "profit_after_switch_penalty": 101976.76729832008,
+        "units_sold": 353613.89158984553,
+        "units_wasted": 5867.714540905119
+      },
+      "c1": {
+        "waste_pct": 0.06659674503426205,
+        "lost_sales_pct": 30.071385033018032,
+        "fill_rate_pct": 69.92861496698197,
+        "gross_margin": 78792.54854951345,
+        "gross_margin_pct_of_sales": 29.95335121190155,
+        "profit_after_switch_penalty": 78792.54854951345,
+        "units_sold": 263050.86196233804,
+        "units_wasted": 175.30005598281468
+      },
+      "d": {
+        "waste_pct": 0.8386116116364661,
+        "lost_sales_pct": 5.912980434674382,
+        "fill_rate_pct": 94.08701956532562,
+        "gross_margin": 104083.07452125358,
+        "gross_margin_pct_of_sales": 29.408007352774817,
+        "profit_after_switch_penalty": 104083.07452125358,
+        "units_sold": 353927.6676338043,
+        "units_wasted": 2993.1796698396192
+      }
+    },
+    {
+      "case": "salvage 20% of price",
+      "a": {
+        "waste_pct": 0.14628130025854866,
+        "lost_sales_pct": 27.55395772249752,
+        "fill_rate_pct": 72.4460422775025,
+        "gross_margin": 81556.58930732426,
+        "gross_margin_pct_of_sales": 29.926752202039463,
+        "profit_after_switch_penalty": 62899.611474947065,
+        "units_sold": 272520.6823537848,
+        "units_wasted": 399.2307976223801
+      },
+      "b": {
+        "waste_pct": 1.6322711484634107,
+        "lost_sales_pct": 5.996393672708182,
+        "fill_rate_pct": 94.00360632729185,
+        "gross_margin": 103150.3102065011,
+        "gross_margin_pct_of_sales": 29.170321828347312,
+        "profit_after_switch_penalty": 99090.11003661483,
+        "units_sold": 353613.89158984553,
+        "units_wasted": 5867.714540905119
+      },
+      "c1": {
+        "waste_pct": 0.1330064752251422,
+        "lost_sales_pct": 20.245749751018398,
+        "fill_rate_pct": 79.7542502489816,
+        "gross_margin": 89803.81932008584,
+        "gross_margin_pct_of_sales": 29.933408190969445,
+        "profit_after_switch_penalty": 76095.28031059908,
+        "units_sold": 300012.00914762047,
+        "units_wasted": 399.566848400607
+      },
+      "d": {
+        "waste_pct": 1.0941720326728612,
+        "lost_sales_pct": 5.565155939342188,
+        "fill_rate_pct": 94.43484406065782,
+        "gross_margin": 104605.87747225008,
+        "gross_margin_pct_of_sales": 29.44686169907283,
+        "profit_after_switch_penalty": 100837.67139311924,
+        "units_sold": 355236.08098293113,
+        "units_wasted": 3929.8936452585563
+      }
+    },
+    {
+      "case": "shelf cap 1.2 days",
+      "a": {
+        "waste_pct": 0.10067828824567578,
+        "lost_sales_pct": 29.33522919606472,
+        "fill_rate_pct": 70.66477080393528,
+        "gross_margin": 79558.4940875026,
+        "gross_margin_pct_of_sales": 29.929454173897884,
+        "profit_after_switch_penalty": 59695.40485978655,
+        "units_sold": 265820.06349079113,
+        "units_wasted": 267.892799621089
+      },
+      "b": {
+        "waste_pct": 0.3798475387940563,
+        "lost_sales_pct": 20.369282093084124,
+        "fill_rate_pct": 79.63071790691589,
+        "gross_margin": 89064.68194544618,
+        "gross_margin_pct_of_sales": 29.73309288272834,
+        "profit_after_switch_penalty": 75272.49832160988,
+        "units_sold": 299547.3168456786,
+        "units_wasted": 1142.1615832248747
+      },
+      "c1": {
+        "waste_pct": 0.08306814384835588,
+        "lost_sales_pct": 26.648398315750782,
+        "fill_rate_pct": 73.35160168424922,
+        "gross_margin": 82617.56039986474,
+        "gross_margin_pct_of_sales": 29.941803956933388,
+        "profit_after_switch_penalty": 64573.74318665261,
+        "units_sold": 275927.1302380351,
+        "units_wasted": 229.39810220829906
+      },
+      "d": {
+        "waste_pct": 0.3229030193979363,
+        "lost_sales_pct": 20.28675710017356,
+        "fill_rate_pct": 79.71324289982647,
+        "gross_margin": 89277.35501314522,
+        "gross_margin_pct_of_sales": 29.773235657512636,
+        "profit_after_switch_penalty": 75541.04964022501,
+        "units_sold": 299857.7515729903,
+        "units_wasted": 971.3863696455542
+      }
+    },
+    {
+      "case": "b service target 90%",
+      "a": {
+        "waste_pct": 0.14628130025854866,
+        "lost_sales_pct": 27.55395772249752,
+        "fill_rate_pct": 72.4460422775025,
+        "gross_margin": 81476.7431477998,
+        "gross_margin_pct_of_sales": 29.89745308285525,
+        "profit_after_switch_penalty": 62819.76531542261,
+        "units_sold": 272520.6823537848,
+        "units_wasted": 399.2307976223801
+      },
+      "b": {
+        "waste_pct": 1.4374560773737255,
+        "lost_sales_pct": 6.649600293214081,
+        "fill_rate_pct": 93.35039970678592,
+        "gross_margin": 101762.07772731269,
+        "gross_margin_pct_of_sales": 28.97910584070201,
+        "profit_after_switch_penalty": 97259.58677795011,
+        "units_sold": 351156.7205927549,
+        "units_wasted": 5121.340643591139
+      },
+      "c1": {
+        "waste_pct": 0.09555712995892762,
+        "lost_sales_pct": 24.06344246175742,
+        "fill_rate_pct": 75.9365575382426,
+        "gross_margin": 85504.03727111846,
+        "gross_margin_pct_of_sales": 29.933046029736378,
+        "profit_after_switch_penalty": 69210.51177829503,
+        "units_sold": 285650.9731290835,
+        "units_wasted": 273.22095372372456
+      },
+      "d": {
+        "waste_pct": 0.9859521433204647,
+        "lost_sales_pct": 5.697248613674387,
+        "fill_rate_pct": 94.30275138632562,
+        "gross_margin": 103949.0857889643,
+        "gross_margin_pct_of_sales": 29.302961029001334,
+        "profit_after_switch_penalty": 100091.43883452778,
+        "units_sold": 354739.18723123305,
+        "units_wasted": 3532.3862577223094
+      }
+    },
+    {
+      "case": "lead time 2 days",
+      "a": {
+        "waste_pct": 0.5737923893992495,
+        "lost_sales_pct": 27.436190891667998,
+        "fill_rate_pct": 72.563809108332,
+        "gross_margin": 80786.40734803284,
+        "gross_margin_pct_of_sales": 29.596027363175182,
+        "profit_after_switch_penalty": 62209.17026195074,
+        "units_sold": 272963.68649986864,
+        "units_wasted": 1575.283717039692
+      },
+      "b": {
+        "waste_pct": 6.870908033061476,
+        "lost_sales_pct": 4.562633503735069,
+        "fill_rate_pct": 95.43736649626494,
+        "gross_margin": 89161.31479795376,
+        "gross_margin_pct_of_sales": 24.835517536399397,
+        "profit_after_switch_penalty": 86071.92368420667,
+        "units_sold": 359007.27523506316,
+        "units_wasted": 26486.953960807492
+      },
+      "c1": {
+        "waste_pct": 0.600671019356662,
+        "lost_sales_pct": 21.977654617169026,
+        "fill_rate_pct": 78.02234538283098,
+        "gross_margin": 86807.60401840607,
+        "gross_margin_pct_of_sales": 29.576989384272874,
+        "profit_after_switch_penalty": 71926.38008935234,
+        "units_sold": 293497.092927804,
+        "units_wasted": 1773.605514193079
+      },
+      "d": {
+        "waste_pct": 2.6585017977761782,
+        "lost_sales_pct": 6.695096192817343,
+        "fill_rate_pct": 93.30490380718267,
+        "gross_margin": 98585.61598511471,
+        "gross_margin_pct_of_sales": 28.0882241461116,
+        "profit_after_switch_penalty": 94052.31944336099,
+        "units_sold": 350985.5784128041,
+        "units_wasted": 9585.79648389503
+      }
+    },
+    {
+      "case": "review every 2 days",
+      "a": {
+        "waste_pct": 1.0977204488725896,
+        "lost_sales_pct": 25.486755534149964,
+        "fill_rate_pct": 74.51324446585004,
+        "gross_margin": 81911.34786980075,
+        "gross_margin_pct_of_sales": 29.223067134854475,
+        "profit_after_switch_penalty": 64654.08712313106,
+        "units_sold": 280296.8883854931,
+        "units_wasted": 3111.0266369245296
+      },
+      "b": {
+        "waste_pct": 12.347675965471366,
+        "lost_sales_pct": 4.366631268115273,
+        "fill_rate_pct": 95.63336873188474,
+        "gross_margin": 72449.0528850652,
+        "gross_margin_pct_of_sales": 20.139025666421468,
+        "profit_after_switch_penalty": 69492.37625835782,
+        "units_sold": 359744.5779408393,
+        "units_wasted": 50677.600710266546
+      },
+      "c1": {
+        "waste_pct": 1.1694508691200864,
+        "lost_sales_pct": 19.62594593417862,
+        "fill_rate_pct": 80.37405406582138,
+        "gross_margin": 88198.74050347443,
+        "gross_margin_pct_of_sales": 29.171697804390444,
+        "profit_after_switch_penalty": 74909.87500106287,
+        "units_sold": 302343.5286313716,
+        "units_wasted": 3577.597265624374
+      },
+      "d": {
+        "waste_pct": 3.2498177684379432,
+        "lost_sales_pct": 10.14933899910159,
+        "fill_rate_pct": 89.85066100089841,
+        "gross_margin": 93450.37153325704,
+        "gross_margin_pct_of_sales": 27.64871508721103,
+        "profit_after_switch_penalty": 86578.18298500677,
+        "units_sold": 337991.73393226764,
+        "units_wasted": 11353.069494890386
+      }
+    }
+  ],
+  "frontier_shelf_life_3": {
+    "b_normal": [
+      {
+        "level": 0.3,
+        "waste_pct": 0.09706521544678731,
+        "fill_rate_pct": 70.46643963133357,
+        "profit_after_penalty": 59344.5381037993
+      },
+      {
+        "level": 0.4,
+        "waste_pct": 0.17624385828860087,
+        "fill_rate_pct": 77.66038894074406,
+        "profit_after_penalty": 72153.30267575408
+      },
+      {
+        "level": 0.5,
+        "waste_pct": 0.3012085251332466,
+        "fill_rate_pct": 82.9362044444619,
+        "profit_after_penalty": 81380.67175524245
+      },
+      {
+        "level": 0.6,
+        "waste_pct": 0.5373768476043354,
+        "fill_rate_pct": 86.83684719274522,
+        "profit_after_penalty": 87848.1378443797
+      },
+      {
+        "level": 0.7,
+        "waste_pct": 0.8183134624292474,
+        "fill_rate_pct": 89.66734907859124,
+        "profit_after_penalty": 92246.2665128075
+      },
+      {
+        "level": 0.8,
+        "waste_pct": 1.1206586913795893,
+        "fill_rate_pct": 91.8016232582014,
+        "profit_after_penalty": 95308.33819887339
+      },
+      {
+        "level": 0.9,
+        "waste_pct": 1.4374560773737255,
+        "fill_rate_pct": 93.35039970678592,
+        "profit_after_penalty": 97259.58677795011
+      },
+      {
+        "level": 0.95,
+        "waste_pct": 1.6322711484634107,
+        "fill_rate_pct": 94.00360632729185,
+        "profit_after_penalty": 97916.5671284338
+      },
+      {
+        "level": 0.98,
+        "waste_pct": 1.7972836746829857,
+        "fill_rate_pct": 94.45373754084247,
+        "profit_after_penalty": 98284.8074124085
+      }
+    ],
+    "c_sorted": [
+      {
+        "level": 0.3,
+        "waste_pct": 0.07121469840598503,
+        "fill_rate_pct": 70.48791041084152,
+        "profit_after_penalty": 59431.312773073485
+      },
+      {
+        "level": 0.4,
+        "waste_pct": 0.09287847736500592,
+        "fill_rate_pct": 75.53870269828394,
+        "profit_after_penalty": 68498.47779721784
+      },
+      {
+        "level": 0.5,
+        "waste_pct": 0.13343174604210645,
+        "fill_rate_pct": 79.89277827395627,
+        "profit_after_penalty": 76264.11287146737
+      },
+      {
+        "level": 0.6,
+        "waste_pct": 0.2132864548740625,
+        "fill_rate_pct": 83.84838805636831,
+        "profit_after_penalty": 83215.59574469371
+      },
+      {
+        "level": 0.7,
+        "waste_pct": 0.36163978865931623,
+        "fill_rate_pct": 87.5467126168904,
+        "profit_after_penalty": 89528.57446550627
+      },
+      {
+        "level": 0.8,
+        "waste_pct": 0.6201223168711879,
+        "fill_rate_pct": 90.85217825697006,
+        "profit_after_penalty": 94840.90549392416
+      },
+      {
+        "level": 0.9,
+        "waste_pct": 1.1279513417178748,
+        "fill_rate_pct": 93.47321237202118,
+        "profit_after_penalty": 98258.34441012423
+      },
+      {
+        "level": 0.95,
+        "waste_pct": 1.5775783388159361,
+        "fill_rate_pct": 94.40654620064697,
+        "profit_after_penalty": 98766.9495900124
+      },
+      {
+        "level": 0.98,
+        "waste_pct": 1.6029033358177833,
+        "fill_rate_pct": 94.43412358729843,
+        "profit_after_penalty": 98750.55421364718
+      }
+    ],
+    "d_conf": [
+      {
+        "level": 0.3,
+        "waste_pct": 0.06705691702332894,
+        "fill_rate_pct": 69.3151778448344,
+        "profit_after_penalty": 57323.60493972998
+      },
+      {
+        "level": 0.4,
+        "waste_pct": 0.09087166877855782,
+        "fill_rate_pct": 74.78241951188052,
+        "profit_after_penalty": 67138.7290950632
+      },
+      {
+        "level": 0.5,
+        "waste_pct": 0.12563494608049394,
+        "fill_rate_pct": 79.27284409695366,
+        "profit_after_penalty": 75163.24654355897
+      },
+      {
+        "level": 0.6,
+        "waste_pct": 0.20567089844490044,
+        "fill_rate_pct": 83.52508444359663,
+        "profit_after_penalty": 82650.47221179133
+      },
+      {
+        "level": 0.7,
+        "waste_pct": 0.3589077823313596,
+        "fill_rate_pct": 87.48220148646475,
+        "profit_after_penalty": 89419.04748870392
+      },
+      {
+        "level": 0.8,
+        "waste_pct": 0.6146275363050632,
+        "fill_rate_pct": 90.82834047529066,
+        "profit_after_penalty": 94811.56080151832
+      },
+      {
+        "level": 0.9,
+        "waste_pct": 1.1365087188507939,
+        "fill_rate_pct": 93.57961526061061,
+        "profit_after_penalty": 98425.69887037683
+      },
+      {
+        "level": 0.95,
+        "waste_pct": 1.6435589437527591,
+        "fill_rate_pct": 94.55468413141799,
+        "profit_after_penalty": 98858.47645300903
+      },
+      {
+        "level": 0.98,
+        "waste_pct": 1.6648654534656142,
+        "fill_rate_pct": 94.56936146292888,
+        "profit_after_penalty": 98829.47503842124
+      }
+    ]
+  }
+}

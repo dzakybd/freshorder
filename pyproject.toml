@@ -1,0 +1,11 @@
+[project]
+name = "open-fresh-ordering"
+version = "0.1.0"
+description = "Probabilistic fresh-demand forecasting and profit-maximising store orders, with a replay backtest"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = []
+
+[tool.pytest.ini_options]
+pythonpath = ["scripts"]
+testpaths = ["tests"]
