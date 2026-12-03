@@ -4,6 +4,8 @@ Forecast fresh demand as a distribution, recover the demand that stockouts hid, 
 
 It is a skill an AI coding agent can pick up (`SKILL.md`), made of small standalone scripts that run with `uv run`. Each writes a `metrics.json` and figures, so every number below can be rerun. MIT licence.
 
+**Code:** [github.com/dzakybd/open-fresh-ordering](https://github.com/dzakybd/open-fresh-ordering) · **Demo:** [huggingface.co/spaces/dzakybd/open-fresh-ordering](https://huggingface.co/spaces/dzakybd/open-fresh-ordering) (a static page built from the results in `results/`, with a newsvendor calculator; no install)
+
 > **TL;DR**
 >
 > - **Data:** [FreshRetailNet-50K](https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-50K) (CC BY 4.0): hourly sales of perishable SKUs in Chinese online-grocery stores, with an hourly stockout flag. I use all 161 SKUs of each of 4 stores in one city: 647 series, 97 days.
@@ -278,6 +280,7 @@ scripts/                 fetch, audit, uncensor, forecast, order, simulate, stoc
 tests/test_core.py       17 tests: newsvendor math, pack rounding, FIFO ageing, conformal coverage, crossing
 results/                 metrics.json and figures from the runs described here
 docs/                    blog draft and LinkedIn draft (not published)
+space/                   Hugging Face static Space: build.py packs results/ into space/data, index.html is the page
 data/                    gitignored cache
 ```
 

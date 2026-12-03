@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>open-fresh-ordering</title>
+<meta name="description" content="How much of each fresh item to order tomorrow: recover the demand stockouts hid, forecast it as a distribution, order with a newsvendor that knows shelf life, and replay what it changes in waste and availability.">
+<style>
+:root {
+  --bg: #f7f7f5; --panel: #ffffff; --fg: #1d1d1b; --muted: #66665f; --line: #e2e2dc; --accent: #2a7348; --accent-fg: #ffffff; --warn: #9a5b00;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #141413; --panel: #1d1d1b; --fg: #ecece6; --muted: #a3a39b; --line: #33332f; --accent: #7fcf9b; --accent-fg: #141413; --warn: #e0a64a; }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 56px; }
+h1 { font-size: 28px; margin: 0 0 4px; }
+h2 { font-size: 20px; margin: 40px 0 10px; }
+h3 { font-size: 16px; margin: 0 0 6px; }
+p { margin: 0 0 10px; }
+a { color: var(--accent); }
+.muted { color: var(--muted); }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+.lead { max-width: 760px; }
+nav { display: flex; flex-wrap: wrap; gap: 6px; margin: 18px 0 0; }
+nav a { border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 999px; padding: 4px 12px; font-size: 13px; text-decoration: none; }
+nav a:hover { border-color: var(--accent); }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
+@media (max-width: 800px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+.stat { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.stat b { display: block; font-size: 20px; line-height: 1.25; }
+.stat span { font-size: 13px; color: var(--muted); }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+@media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }
+.cols > *, .calc > * { min-width: 0; }
+.step { margin-top: 16px; scroll-margin-top: 12px; }
+.step .tag { display: inline-block; font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; margin-left: 6px; vertical-align: 2px; }
+.step h3 { font-size: 18px; }
+.step .q { color: var(--muted); margin-bottom: 8px; }
+img.fig { width: 100%; height: auto; border-radius: 6px; display: block; background: #fff; }
+.cap { font-size: 13px; color: var(--muted); margin-top: 6px; }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { text-align: left; font-weight: 600; font-size: 13px; color: var(--muted); border-bottom: 1px solid var(--line); padding: 4px 6px; }
+td { padding: 4px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.two td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.limit { border-left: 3px solid var(--warn); padding-left: 10px; margin-top: 10px; font-size: 14px; }
+.limit b { color: var(--warn); }
+.note { font-size: 14px; }
+.calc { display: grid; grid-template-columns: 300px 1fr; gap: 16px; align-items: start; }
+@media (max-width: 860px) { .calc { grid-template-columns: 1fr; } }
+.fields { display: grid; gap: 8px; }
+.fields label { display: grid; grid-template-columns: minmax(0, 1fr) 100px; gap: 8px; align-items: center; font-size: 14px; }
+.fields input { width: 100%; font: inherit; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
+.fields small { grid-column: 1 / -1; color: var(--muted); font-size: 12px; margin-top: -4px; }
+.results .stats { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 560px) { .results .stats { grid-template-columns: 1fr; } }
+svg { width: 100%; height: auto; display: block; }
+svg text { fill: var(--muted); font-size: 11px; }
+.best td { font-weight: 600; }
+ul.plain { margin: 0; padding-left: 18px; }
+ul.plain li { margin-bottom: 6px; }
+footer { margin-top: 40px; font-size: 13px; }
+.err { color: var(--warn); }
+</style>
+</head>
+<body>
+<main>
+  <h1>open-fresh-ordering</h1>
+  <p class="muted lead">Forecast fresh demand as a distribution, recover the demand that stockouts hid, turn the distribution into profit-maximising store orders under pack, shelf-life, lead-time and shelf-capacity limits, and replay the result day by day. This page shows precomputed runs from the repo's <code>metrics.json</code> files and calls no model.</p>
+  <p>Code: <a href="https://github.com/dzakybd/open-fresh-ordering">github.com/dzakybd/open-fresh-ordering</a> &middot; Write-up: <a href="https://dzaky.ai.id">dzaky.ai.id</a></p>
+  <nav aria-label="Sections">
+    <a href="#problem">Problem</a><a href="#pipeline">Pipeline</a><a href="#headline">Headline</a><a href="#sensitivity">Sensitivity</a><a href="#calculator">Calculator</a><a href="#limits">Limits</a><a href="#data">Data</a>
+  </nav>
+
+  <section id="problem">
+    <h2>The problem</h2>
+    <div class="panel">
+      <p>Picture the fresh department manager of a supermarket. Before the doors open she has to order about 400 items: tomatoes, cabbage, raspberries, chicken, tofu, bread. Each has a different delivery day, a case that comes in sixes or twelves, a shelf that holds only so much, and a use-by date measured in days. She does not compute any of it. She looks at the shelf, remembers last Saturday, and types a number.</p>
+      <p>Two things go wrong in opposite directions. Order too little and the shelf is empty by 5 p.m., and some customers do not come back. Order too much and the surplus is binned that evening with its purchase cost. Both mistakes are invisible in the data the store keeps, and a stockout is worse: a missing sale leaves no row, so the next order is based on sales that understate demand.</p>
+      <p class="muted" style="margin:0">This is an illustration of the problem, not a description of a real store. The numbers below come from public data of a Chinese online grocer.</p>
+    </div>
+    <div class="stats" id="hero-stats"></div>
+  </section>
+
+  <section id="pipeline">
+    <h2>The pipeline, step by step</h2>
+    <p class="muted">Seven standalone scripts. Each writes a <code>metrics.json</code> and figures, and each number below is read from that file.</p>
+    <div id="steps"></div>
+  </section>
+
+  <section id="headline">
+    <h2>The headline: same availability, less waste</h2>
+    <div id="headline-body"></div>
+  </section>
+
+  <section id="sensitivity">
+    <h2>Sensitivity: shelf life, lead time, review period</h2>
+    <div id="sensitivity-body"></div>
+  </section>
+
+  <section id="calculator">
+    <h2>Newsvendor calculator</h2>
+    <p class="muted">The single-period textbook model with normal demand, a stockout penalty and a case pack. Defaults are the repo's assumptions and a typical series. It is the model of step 5 at a one-day shelf life; for a unit that can be sold on later days, the shelf-aware rule in <code>order.py</code> orders more.</p>
+    <div class="calc panel">
+      <div class="fields" id="fields"></div>
+      <div>
+        <div class="results" id="results"></div>
+        <svg id="curve" viewBox="0 0 600 220" role="img" aria-label="Expected profit against order quantity"></svg>
+        <p class="cap" id="curve-cap"></p>
+        <div class="scroll"><table id="packs"></table></div>
+        <p class="cap" id="calc-note"></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="limits">
+    <h2>Honest limits</h2>
+    <div class="panel"><ul class="plain" id="limits-list"></ul></div>
+  </section>
+
+  <section id="data">
+    <h2>Data and licence</h2>
+    <div class="panel" id="data-body"></div>
+  </section>
+
+  <footer class="muted">Code: MIT. Data: FreshRetailNet-50K by Dingdong-Inc, CC BY 4.0, used with attribution. Quantities in the dataset are globally normalised, so "units" here are the dataset's quantity times 10. Costs, prices, pack sizes, shelf lives and lead times are assumptions. All results are measured against policies written for the comparison, not against any retailer.</footer>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+
+function el(tag, attrs = {}, text = "") {
+  const e = document.createElement(tag);
+  Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v));
+  if (text) e.textContent = text;
+  return e;
+}
+
+function statGrid(stats) {
+  const g = el("div", { class: "stats" });
+  stats.forEach(([v, l]) => {
+    const d = el("div", { class: "stat" });
+    d.append(el("b", {}, v), el("span", {}, l));
+    g.append(d);
+  });
+  return g;
+}
+
+function table(head, rows, opts = {}) {
+  const t = el("table", opts.two ? { class: "two" } : {});
+  const numFrom = opts.numFrom ?? Infinity;
+  if (head && head.some(Boolean)) {
+    const tr = el("tr");
+    head.forEach((h, i) => tr.append(el("th", i >= numFrom ? { class: "num" } : {}, h)));
+    const th = el("thead"); th.append(tr); t.append(th);
+  }
+  const body = el("tbody");
+  rows.forEach((r) => {
+    const tr = el("tr");
+    r.forEach((c, i) => tr.append(el("td", i >= numFrom ? { class: "num" } : {}, c)));
+    body.append(tr);
+  });
+  t.append(body);
+  const w = el("div", { class: "scroll" });
+  w.append(t);
+  return w;
+}
+
+function figure(src, caption, alt) {
+  const f = el("div");
+  const img = el("img", { class: "fig", src: `data/${src}`, alt: alt || caption });
+  f.append(img, el("p", { class: "cap" }, caption));
+  return f;
+}
+
+function stepCard(s) {
+  const sec = el("article", { class: "panel step", id: `step-${s.id}` });
+  const h = el("h3", {}, s.title);
+  h.append(el("span", { class: "tag" }, s.script));
+  sec.append(h, el("p", { class: "q" }, s.question), statGrid(s.stats));
+  const left = el("div");
+  if (s.table) left.append(table(s.table.head, s.table.rows, s.id === "simulate" ? { numFrom: 1 } : { two: true }));
+  left.append(el("p", { class: "note", style: "margin-top:10px" }, s.note));
+  const lim = el("div", { class: "limit" });
+  lim.append(el("b", {}, "Checks and limits. "), document.createTextNode(s.limits));
+  left.append(lim);
+  if (s.image) {
+    const cols = el("div", { class: "cols" });
+    cols.append(left, figure(s.image, s.caption));
+    sec.append(cols);
+  } else {
+    sec.append(left);
+  }
+  if (s.id === "simulate") sec.append(el("p", { class: "note", style: "margin-top:10px" }, s.policy_note));
+  return sec;
+}
+
+function renderHeadline(sim) {
+  const b = $("headline-body");
+  b.append(el("p", { class: "lead" }, `Waste alone is the wrong number: the naive rules look cheap because they run out of stock. The fair question is how much waste each rule needs to reach the same fill rate, ${sim.matched_fill}%. ${sim.matched_note}`));
+  const p = el("div", { class: "panel" });
+  p.append(table(["Policy d (shelf-aware newsvendor, conformal quantiles) against", "Waste of the alternative", "Waste of d", "Waste cut by d", "Profit gain of d, 95% interval"],
+    sim.matched.map((m) => [m.against, m.waste_alt, m.waste_d, m.cut, m.gain]), { numFrom: 1 }));
+  p.append(el("p", { class: "cap" }, "Profit is after the stockout penalty. Intervals resample series, not days."));
+  b.append(p);
+  const more = el("div", { class: "panel", style: "margin-top:12px" });
+  more.append(el("h3", {}, "Other comparisons, for honesty"), table(null, sim.extra, { two: true }));
+  b.append(more);
+  const a = el("div", { class: "panel", style: "margin-top:12px" });
+  a.append(el("h3", {}, "Assumptions of the replay"), table(null, sim.assumptions, { two: true }));
+  b.append(a);
+}
+
+function renderSensitivity(sim) {
+  const b = $("sensitivity-body");
+  b.append(el("p", { class: "lead" }, "The base case (shelf life of three days, daily delivery) is the gentlest for a safety-stock rule. Change shelf life, lead time or review period and the gap grows. Each cell reads waste % / fill rate % / profit after penalty."));
+  const t1 = el("div", { class: "panel" });
+  t1.append(table(sim.shelf_head, sim.shelf_rows, { numFrom: 1 }));
+  t1.append(el("p", { class: "cap" }, "With a one-day shelf life d lets the fill rate fall instead of chasing availability: binning a unit costs more than missing a sale, and a rule that targets high availability on such an item loses money."));
+  b.append(t1);
+  const cols = el("div", { class: "cols", style: "margin-top:12px" });
+  const g = el("div", { class: "panel" });
+  g.append(el("h3", {}, "Profit of d over b, by margin and shelf life"), table(sim.grid_head, sim.grid_rows, { numFrom: 1 }));
+  const pk = el("div", { class: "panel" });
+  pk.append(el("h3", {}, "Pack size"), table(sim.pack_head, sim.pack_rows, { numFrom: 1 }));
+  pk.append(el("p", { class: "cap" }, "A larger case costs every policy fill rate."));
+  cols.append(g, pk);
+  b.append(cols);
+  const fig = el("div", { class: "panel", style: "margin-top:12px" });
+  fig.append(figure(sim.image2, sim.caption2));
+  b.append(fig);
+  const roi = el("div", { class: "panel", style: "margin-top:12px" });
+  roi.append(el("h3", {}, "An illustration in money, with its assumptions"),
+    el("p", { class: "note" }, `Assuming ${sim.roi.assumptions}, policy d against the equal-availability alternatives, per store per year:`),
+    table(["Against", "Gross margin gain", "Waste avoided, units"], sim.roi.rows, { numFrom: 1 }),
+    el("p", { class: "cap" }, sim.roi.note));
+  b.append(roi);
+}
+
+/* ---- calculator: single-period newsvendor with normal demand ---- */
+const SQRT2PI = Math.sqrt(2 * Math.PI);
+const phi = (z) => Math.exp(-0.5 * z * z) / SQRT2PI;
+function Phi(z) {
+  const x = Math.abs(z) / Math.SQRT2, t = 1 / (1 + 0.3275911 * x);
+  const poly = t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429))));
+  const erf = 1 - poly * Math.exp(-x * x);
+  return 0.5 * (1 + (z < 0 ? -erf : erf));
+}
+function PhiInv(p) {
+  const a = [-39.69683028665376, 220.9460984245205, -275.9285104469687, 138.357751867269, -30.66479806614716, 2.506628277459239];
+  const b = [-54.47609879822406, 161.5858368580409, -155.6989798598866, 66.80131188771972, -13.28068155288572];
+  const c = [-0.007784894002430293, -0.3223964580411365, -2.400758277161838, -2.549732539343734, 4.374664141464968, 2.938163982698783];
+  const d = [0.007784695709041462, 0.3224671290700398, 2.445134137142996, 3.754408661907416];
+  const lo = 0.02425;
+  let q, r;
+  if (p < lo) { q = Math.sqrt(-2 * Math.log(p)); return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+  if (p > 1 - lo) { q = Math.sqrt(-2 * Math.log(1 - p)); return -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+  q = p - 0.5; r = q * q;
+  return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+}
+
+function model(v) {
+  const margin = v.price - v.cost;
+  const penalty = v.switchPct / 100 * margin;
+  const cu = margin + penalty, co = v.cost - v.salvage;
+  const sd = Math.max(v.sd, 0.01);
+  const expected = (q) => {
+    const z = (q - v.mean) / sd;
+    const short = sd * (phi(z) - z * (1 - Phi(z)));
+    const sold = v.mean - short, left = q - sold;
+    return v.price * sold + v.salvage * left - penalty * short - v.cost * q;
+  };
+  return { margin, penalty, cu, co, sd, cr: cu / (cu + co), expected };
+}
+
+function calcValues() {
+  const v = {};
+  document.querySelectorAll("#fields input").forEach((i) => { v[i.dataset.key] = parseFloat(i.value); });
+  return v;
+}
+
+function fmt(x, d = 2) { return Number.isFinite(x) ? x.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }) : "n/a"; }
+
+function renderCalc() {
+  const v = calcValues();
+  const res = $("results"), packs = $("packs"), svg = $("curve");
+  res.replaceChildren(); packs.replaceChildren(); svg.replaceChildren();
+  const bad = Object.values(v).some((x) => !Number.isFinite(x)) || v.mean <= 0 || v.sd < 0 || v.pack <= 0 || v.price <= 0
+    || v.cost < 0 || v.salvage < 0 || v.switchPct < 0;
+  if (bad) { res.append(el("p", { class: "err" }, "Enter a positive price, mean demand and pack size, and non-negative cost, salvage, switch share and sd.")); return; }
+  const m = model(v);
+  if (m.cu <= 0) {
+    res.append(el("p", { class: "err" }, "The price does not cover the cost: the underage cost is not positive, so the best order is zero."));
+    return;
+  }
+  const z = PhiInv(m.cr);
+  const qStar = Math.max(0, v.mean + m.sd * z);
+  const lo = Math.floor(qStar / v.pack) * v.pack, hi = lo + v.pack;
+  const nearest = qStar - lo <= hi - qStar ? lo : hi;
+  const pStar = m.expected(qStar);
+  const cand = [["continuous optimum", qStar], ["lower pack", lo], ["upper pack", hi]].map(([k, q]) => [k, q, m.expected(q)]);
+  const bestN = cand[1][2] >= cand[2][2] ? 1 : 2;
+
+  res.append(statGrid([
+    [fmt(m.cr, 3), `critical ratio Cu / (Cu + Co), with Cu ${fmt(m.cu)} and Co ${fmt(m.co)}`],
+    [fmt(qStar, 1), `order quantity, ${fmt(Math.abs(z), 2)} sd ${z >= 0 ? "above" : "below"} the mean`],
+    [fmt(pStar), "expected profit at the continuous optimum"],
+  ]));
+
+  const head = el("thead"), hr = el("tr");
+  ["Order", "Units", "Expected profit", "Loss vs continuous"].forEach((h, i) => hr.append(el("th", i ? { class: "num" } : {}, h)));
+  head.append(hr); packs.append(head);
+  const body = el("tbody");
+  cand.forEach(([k, q, p], i) => {
+    const tr = el("tr", i === bestN ? { class: "best" } : {});
+    const label = k + (i === bestN ? " (better neighbour)" : "") + (i && q === nearest ? " (nearest)" : "");
+    [label, fmt(q, 1), fmt(p), i === 0 ? "-" : `${fmt(pStar - p)} (${fmt((pStar - p) / Math.abs(pStar) * 100, 2)}%)`]
+      .forEach((c, j) => tr.append(el("td", j ? { class: "num" } : {}, c)));
+    body.append(tr);
+  });
+  packs.append(body);
+  const loPack = cand[1][2], hiPack = cand[2][2];
+  const nearestP = nearest === lo ? loPack : hiPack, bestP = Math.max(loPack, hiPack);
+  $("calc-note").textContent = `Expected profit is concave in the order, so the best pack multiple is one of the two next to the optimum, not always the nearest. Here the better neighbour earns ${fmt(bestP - nearestP)} more than nearest rounding. Normal demand is not truncated at zero, so keep the sd well below the mean.`;
+  drawCurve(svg, m, v, qStar, pStar, bestN === 1 ? lo : hi);
+}
+
+function drawCurve(svg, m, v, qStar, pStar, qPack) {
+  const W = 600, H = 220, L = 46, R = 10, T = 10, B = 28;
+  const x0 = Math.max(0, v.mean - 3 * m.sd), x1 = v.mean + 3 * m.sd + v.pack;
+  const pts = [];
+  for (let i = 0; i <= 120; i++) { const q = x0 + (x1 - x0) * i / 120; pts.push([q, m.expected(q)]); }
+  const ys = pts.map((p) => p[1]);
+  const yMax = Math.max(...ys), yMin = Math.min(...ys, yMax - 1e-9);
+  const sx = (q) => L + (q - x0) / (x1 - x0) * (W - L - R);
+  const sy = (p) => T + (1 - (p - yMin) / (yMax - yMin)) * (H - T - B);
+  const ns = "http://www.w3.org/2000/svg";
+  const mk = (tag, attrs, text) => { const e = document.createElementNS(ns, tag); Object.entries(attrs).forEach(([k, a]) => e.setAttribute(k, a)); if (text) e.textContent = text; return e; };
+  svg.append(mk("rect", { x: L, y: T, width: W - L - R, height: H - T - B, fill: "none", stroke: "var(--line)" }));
+  for (let k = Math.ceil(x0 / v.pack); k * v.pack <= x1; k++) {
+    const x = sx(k * v.pack);
+    svg.append(mk("line", { x1: x, x2: x, y1: T, y2: H - B, stroke: "var(--line)", "stroke-dasharray": "2 3" }));
+  }
+  svg.append(mk("polyline", { points: pts.map(([q, p]) => `${sx(q).toFixed(1)},${sy(p).toFixed(1)}`).join(" "), fill: "none", stroke: "var(--accent)", "stroke-width": 2 }));
+  svg.append(mk("line", { x1: sx(qStar), x2: sx(qStar), y1: T, y2: H - B, stroke: "var(--accent)", "stroke-width": 1 }));
+  svg.append(mk("circle", { cx: sx(qPack), cy: sy(m.expected(qPack)), r: 4, fill: "var(--warn)" }));
+  svg.append(mk("text", { x: L, y: H - 8 }, fmt(x0, 0)));
+  svg.append(mk("text", { x: W - R, y: H - 8, "text-anchor": "end" }, `${fmt(x1, 0)} units ordered`));
+  svg.append(mk("text", { x: L - 4, y: T + 8, "text-anchor": "end" }, fmt(yMax, 1)));
+  svg.append(mk("text", { x: L - 4, y: H - B, "text-anchor": "end" }, fmt(yMin, 1)));
+  $("curve-cap").textContent = "Expected profit against units ordered. Dotted lines are pack multiples, the green line the continuous optimum, the orange dot the better neighbouring pack.";
+}
+
+function initCalc(c) {
+  const defs = [
+    ["price", "Selling price per unit", c.price, "0.05", ""],
+    ["cost", "Unit cost", c.cost, "0.05", ""],
+    ["salvage", "Salvage value of a leftover unit", c.salvage, "0.05", ""],
+    ["switchPct", "Customers who switch store after a stockout, %", c.switch * 100, "5", "Penalty per lost unit = this share times the unit margin (the repo's 60% switch factor)."],
+    ["pack", "Pack size, units", c.pack, "1", ""],
+    ["mean", "Demand mean, units", c.mean, "0.5", "Default: median daily sales of a series in the data."],
+    ["sd", "Demand sd, units", c.sd, "0.1", `Default: the mean times the forecast WAPE (${(c.wape * 100).toFixed(1)}%).`],
+  ];
+  const f = $("fields");
+  defs.forEach(([key, label, val, step, hint]) => {
+    const lab = el("label");
+    lab.append(el("span", {}, label));
+    const inp = el("input", { type: "number", step, min: "0", value: String(val), "data-key": key, "aria-label": label });
+    inp.addEventListener("input", renderCalc);
+    lab.append(inp);
+    if (hint) lab.append(el("small", {}, hint));
+    f.append(lab);
+  });
+  renderCalc();
+}
+
+function renderData(d) {
+  const b = $("data-body");
+  const p = el("p");
+  p.append(document.createTextNode("Dataset: "));
+  p.append(el("a", { href: `https://huggingface.co/datasets/${d.name}` }, d.name));
+  p.append(document.createTextNode(` (revision ${d.revision.slice(0, 7)}), Dingdong-Inc, licence ${d.license.toUpperCase().replace(/-/g, " ")}. Paper: `));
+  p.append(el("a", { href: `https://arxiv.org/abs/${d.paper.replace("arXiv:", "")}` }, d.paper));
+  p.append(document.createTextNode(". Downloaded only through the Hugging Face hub. Attribution: Dingdong-Inc."));
+  b.append(p, el("p", {}, "Not used: real costs, prices, stock records, orders, write-offs or deliveries."));
+  const links = el("p", { style: "margin:0" });
+  links.append(el("a", { href: "https://github.com/dzakybd/open-fresh-ordering" }, "GitHub: dzakybd/open-fresh-ordering"),
+    document.createTextNode(" (MIT, with the scripts, tests and every metrics.json) · "),
+    el("a", { href: "https://github.com/dzakybd/open-fresh-ordering/blob/main/SKILL.md" }, "SKILL.md"));
+  b.append(links);
+}
+
+fetch("data/index.json").then((r) => r.json()).then((data) => {
+  const sim = data.steps.find((s) => s.id === "simulate");
+  $("hero-stats").replaceWith(statGrid([
+    ...data.steps.find((s) => s.id === "audit").stats.slice(0, 1),
+    ...data.steps.find((s) => s.id === "uncensor").stats.slice(0, 1),
+    ...data.steps.find((s) => s.id === "forecast").stats.slice(0, 1),
+    [`${sim.headline.cut_a} / ${sim.headline.cut_b}`, `less waste at the same ${sim.headline.fill}% fill rate, against a naive and a safety-stock rule`],
+  ]));
+  data.steps.forEach((s) => $("steps").append(stepCard(s)));
+  renderHeadline(sim);
+  renderSensitivity(sim);
+  initCalc(data.calculator);
+  const ul = $("limits-list");
+  data.limits.forEach(([b, t]) => { const li = el("li"); li.append(el("b", {}, b + " "), document.createTextNode(t)); ul.append(li); });
+  renderData(data.dataset);
+}).catch((e) => {
+  console.error(e);
+  document.querySelector("main").append(el("p", { class: "err" }, "Could not load data/index.json."));
+});
+</script>
+</body>
+</html>
