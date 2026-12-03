@@ -6,6 +6,8 @@ It is a skill an AI coding agent can pick up (`SKILL.md`), made of small standal
 
 **Code:** [github.com/dzakybd/open-fresh-ordering](https://github.com/dzakybd/open-fresh-ordering) · **Demo:** [huggingface.co/spaces/dzakybd/open-fresh-ordering](https://huggingface.co/spaces/dzakybd/open-fresh-ordering) (a static page built from the results in `results/`, with a newsvendor calculator; no install)
 
+**Install as an agent skill:** `npx skills add dzakybd/open-fresh-ordering` (Claude Code, Codex, Cursor and other agents that read `SKILL.md`).
+
 > **TL;DR**
 >
 > - **Data:** [FreshRetailNet-50K](https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-50K) (CC BY 4.0): hourly sales of perishable SKUs in Chinese online-grocery stores, with an hourly stockout flag. I use all 161 SKUs of each of 4 stores in one city: 647 series, 97 days.
