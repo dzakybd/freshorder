@@ -22,7 +22,7 @@ This is the problem that fresh-ordering systems exist to solve, and the way it i
 >
 > - **What it is:** a skill for an AI coding agent, made of standalone `uv run` scripts, each writing `metrics.json` and figures. It goes from a data audit to demand recovery, quantile forecasts, newsvendor orders with pack, shelf-life, lead-time and shelf-capacity limits, and a day-by-day replay with FIFO ageing.
 > - **Data:** FreshRetailNet-50K (CC BY 4.0), hourly sales and hourly stockout flags for perishable SKUs in Chinese online-grocery stores. I use 647 store-SKU series in 4 stores, 97 days.
-> - **What I found:** 44.7% of series-days have a stockout hour; fixing that raises the accuracy of recovered demand on days with known answers from 34.2% error to 19.0%. Quantile models cross on 37.7% of forecasts until you sort them. At the same fill rate (94.3%), an order rule that understands shelf life wastes 34 to 42% less than a naive or safety-stock rule and earns 1.3 to 1.9% more. With a one- or two-day shelf life or a two-day lead time the gap is 9% or more.
+> - **What I found:** 44.7% of series-days have a stockout hour; fixing that raises the accuracy of recovered demand on days with known answers from 34.2% error to 19.0%. Quantile models cross on 37.7% of forecasts until you sort them. At the same fill rate (94.3%), an order rule that understands shelf life wastes 34 to 43% less than a naive or safety-stock rule and earns 1.3 to 1.9% more. With a one- or two-day shelf life or a two-day lead time the gap is 9% or more.
 > - **The honest framing:** this is public Chinese e-grocery data, not an Indonesian supermarket. The dataset has no costs, packs, shelf lives or lead times, so all of those are my assumptions. "Demand" in the replay is itself an estimate.
 
 ## What It Is Useful For
@@ -172,7 +172,7 @@ The first thing the table says is that waste is the wrong number to look at alon
 | Against | Waste of the alternative | Waste of d | Waste cut | Profit gain of d (95% interval) |
 |---|---|---|---|---|
 | a, scaled 2.61 times | 1.49% | 0.99% | 34% | +1.3% (0.6 to 2.0) |
-| b, at 97.0% service | 1.72% | 0.99% | 42% | +1.9% (1.1 to 3.1) |
+| b, at 97.0% service | 1.72% | 0.99% | 43% | +1.9% (1.1 to 3.1) |
 
 The intervals are from 300 bootstrap resamples of the series. This is the honest version of the headline: at equal availability, the shelf-aware newsvendor on conformal quantiles wastes a third to two-fifths less, and earns about 1 to 2% more profit. The oracle, which knows demand, earns 3.4% more than d (95% interval 2.8 to 4.2%). The step from sorted to conformal quantiles (c to d) adds 0.1% of profit, and the interval just clears zero. That small gain is a finding too.
 

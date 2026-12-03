@@ -9,7 +9,7 @@ It is a skill an AI coding agent can pick up (`SKILL.md`), made of small standal
 > **TL;DR**
 >
 > - **Data:** [FreshRetailNet-50K](https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-50K) (CC BY 4.0): hourly sales of perishable SKUs in Chinese online-grocery stores, with an hourly stockout flag. I use all 161 SKUs of each of 4 stores in one city: 647 series, 97 days.
-> - **What it shows:** 44.7% of series-days had at least one stockout hour. Recovering the hidden demand moves the daily error of a stockout day from 34.2% to 19.0% on a test with known answers. LightGBM quantile models cross on 37.7% of forecasts, sorting fixes that, and conformal recalibration moves 80% interval coverage from 78.3% to 79.8%. A newsvendor that knows a unit has several days of shelf life earns 1.3 to 1.9% more profit than a naive or safety-stock rule at the same fill rate, and cuts waste by 34 to 42%. When shelf life is one or two days, or lead time is two days, the gap is far larger.
+> - **What it shows:** 44.7% of series-days had at least one stockout hour. Recovering the hidden demand moves the daily error of a stockout day from 34.2% to 19.0% on a test with known answers. LightGBM quantile models cross on 37.7% of forecasts, sorting fixes that, and conformal recalibration moves 80% interval coverage from 78.3% to 79.8%. A newsvendor that knows a unit has several days of shelf life earns 1.3 to 1.9% more profit than a naive or safety-stock rule at the same fill rate, and cuts waste by 34 to 43%. When shelf life is one or two days, or lead time is two days, the gap is far larger.
 > - **Honest framing:** the data is public Chinese e-grocery data, not an Indonesian supermarket. It has no costs, no pack sizes and no shelf lives, so all of those are assumptions, stated and swept. "True demand" in the replay is itself an estimate.
 > - **What it is not:** a forecast of what a retailer would save. Gains are measured against policies I wrote.
 
@@ -79,7 +79,7 @@ The forecast files for horizons 2 to 5 exist because the ordering rule needs the
 | Forecast | Is the model better, and calibrated? | WAPE 31.8% vs 35.2% (7-day mean); CRPS 24.4% vs 27.2%; 80% interval covers 79.8% vs 74.7% | rolling-origin backtest, 27,174 forecasts |
 | Crossing | Do independent quantile models cross? | 37.7% of forecasts; 0% after sorting | the data |
 | Order | Does pack rounding cost money? | 2.1% of expected profit; evaluating both neighbouring packs beats nearest rounding by 0.08% | expected-profit curve, tests |
-| Replay | What changes versus a rule with the same fill rate? | waste 1.49% to 0.99% (-34%) and profit +1.3% versus the naive rule; waste 1.72% to 0.99% (-42%) and profit +1.9% versus point forecast plus safety stock | 300 bootstrap resamples of series |
+| Replay | What changes versus a rule with the same fill rate? | waste 1.49% to 0.99% (-34%) and profit +1.3% versus the naive rule; waste 1.72% to 0.99% (-43%) and profit +1.9% versus point forecast plus safety stock | 300 bootstrap resamples of series |
 | Stock | Does a wrong book stock cost money? (synthetic) | fill rate 79.8% on book stock, 93.6% when counts reset it, 94.0% with the filter, 94.3% with the true stock | corruption known by construction |
 
 ## 1. Audit: how much of the sales data is censored
@@ -208,7 +208,7 @@ Currency units at price 1.00 per unit, summed over 647 series and 38 days. The o
 | | Parameter | Waste % | Fill rate % | Gross margin | Profit after penalty | Waste cut by d | Profit gain of d, 95% CI |
 |---|---|---|---|---|---|---|---|
 | a, scaled 2.61 times | 2.61 | 1.49 | 94.3 | 102,660 | 98,802 | 34% | +1.3% (0.6 to 2.0) |
-| b at 97.0% service | 0.97 | 1.72 | 94.3 | 102,077 | 98,220 | 42% | +1.9% (1.1 to 3.1) |
+| b at 97.0% service | 0.97 | 1.72 | 94.3 | 102,077 | 98,220 | 43% | +1.9% (1.1 to 3.1) |
 | d | | 0.99 | 94.3 | 103,949 | 100,091 | | |
 
 The intervals come from 300 bootstrap resamples of the 647 series. Policy d against the unscaled b: waste -0.64 points (-1.00 to -0.36), profit +2.2% (1.4 to 3.3). Against the unscaled naive rule a, profit is 59% higher (56 to 63), but that gap is the naive rule running out of stock and should not be quoted as a saving. Against the single-period newsvendor c1 it is 45% higher. Conformal over sorted quantiles (d against c): profit +0.1% (0.01 to 0.21).
