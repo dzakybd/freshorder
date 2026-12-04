@@ -169,7 +169,8 @@ export function mountStoreScene(host: HTMLElement, data: StoreData[], opts: Scen
   const OFFSETS: [number, number][] = [[0, -14], [74, -62], [-74, -62], [0, 148]];
 
   function drawStreet(): void {
-    const [x, y, w, h] = street.viewBox;
+    const [x, y, w, h0] = street.viewBox;
+    const h = h0 + 90; // room under the slab for the last pin
     const at = (i: number): [number, number] => {
       const [ax, ay] = street.anchors[i] as [number, number];
       const [dx, dy] = OFFSETS[i] as [number, number];

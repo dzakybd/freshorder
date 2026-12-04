@@ -92,7 +92,7 @@ export async function createOrders(ctx: AppContext): Promise<View> {
           [
             { label: "Order tomorrow", value: `${fmtInt(t.total_packs)} packs`, sub: `${fmtInt(t.total_units_ordered)} units of product across ${fmtInt(t.n_series)} items`, tone: "accent" },
             { label: "Expected profit from this order", value: fmtNum(t.expected_profit, 0), sub: PLAIN_MONEY, tone: "good" },
-            { label: "Items held back", value: `${fmtShare(t.series_capped_share)} shelf full`, sub: `${fmtShare(t.series_zero_order_share)} of items need no order today (skip today)` },
+            { label: "Limited by shelf space", value: `${fmtShare(t.series_capped_share)} of items`, sub: `${fmtShare(t.series_zero_order_share)} of items need no order today (skip today)` },
           ],
           "biz-tiles",
         );
