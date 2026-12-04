@@ -1,0 +1,316 @@
+{
+ "scope": "all",
+ "counted_days": 38,
+ "day_range": [
+  55,
+  92
+ ],
+ "policies": [
+  {
+   "policy": "a",
+   "label": "a  naive, historical sales",
+   "kind": "baseline",
+   "waste_pct": 0.1463,
+   "lost_sales_pct": 27.554,
+   "fill_rate_pct": 72.446,
+   "gross_margin": 81476.7431,
+   "gross_margin_pct_of_sales": 29.8975,
+   "profit_after_switch_penalty": 62819.7653,
+   "units_sold": 272520.6824,
+   "units_wasted": 399.2308,
+   "parameter": null,
+   "parameter_meaning": null
+  },
+  {
+   "policy": "a2",
+   "label": "a2 naive, own sales",
+   "kind": "baseline",
+   "waste_pct": 0.0215,
+   "lost_sales_pct": 44.114,
+   "fill_rate_pct": 55.886,
+   "gross_margin": 63036.2751,
+   "gross_margin_pct_of_sales": 29.9849,
+   "profit_after_switch_penalty": 33166.3433,
+   "units_sold": 210226.4937,
+   "units_wasted": 45.2471,
+   "parameter": null,
+   "parameter_meaning": null
+  },
+  {
+   "policy": "b",
+   "label": "b  point + 95% safety stock",
+   "kind": "baseline",
+   "waste_pct": 1.6323,
+   "lost_sales_pct": 5.9964,
+   "fill_rate_pct": 94.0036,
+   "gross_margin": 101976.7673,
+   "gross_margin_pct_of_sales": 28.8385,
+   "profit_after_switch_penalty": 97916.5671,
+   "units_sold": 353613.8916,
+   "units_wasted": 5867.7145,
+   "parameter": null,
+   "parameter_meaning": null
+  },
+  {
+   "policy": "c1",
+   "label": "c1 newsvendor, single period",
+   "kind": "model",
+   "waste_pct": 0.0956,
+   "lost_sales_pct": 24.0634,
+   "fill_rate_pct": 75.9366,
+   "gross_margin": 85504.0373,
+   "gross_margin_pct_of_sales": 29.933,
+   "profit_after_switch_penalty": 69210.5118,
+   "units_sold": 285650.9731,
+   "units_wasted": 273.221,
+   "parameter": null,
+   "parameter_meaning": null
+  },
+  {
+   "policy": "c0",
+   "label": "c0 shelf-aware newsvendor, empirical quantiles",
+   "kind": "model",
+   "waste_pct": 0.689,
+   "lost_sales_pct": 8.8829,
+   "fill_rate_pct": 91.1171,
+   "gross_margin": 101162.1449,
+   "gross_margin_pct_of_sales": 29.5143,
+   "profit_after_switch_penalty": 95147.4939,
+   "units_sold": 342755.8315,
+   "units_wasted": 2378.0065,
+   "parameter": null,
+   "parameter_meaning": null
+  },
+  {
+   "policy": "c",
+   "label": "c  shelf-aware newsvendor, LightGBM quantiles",
+   "kind": "model",
+   "waste_pct": 1.0394,
+   "lost_sales_pct": 5.6814,
+   "fill_rate_pct": 94.3186,
+   "gross_margin": 103830.9836,
+   "gross_margin_pct_of_sales": 29.2647,
+   "profit_after_switch_penalty": 99984.0751,
+   "units_sold": 354798.8453,
+   "units_wasted": 3726.6714,
+   "parameter": null,
+   "parameter_meaning": null
+  },
+  {
+   "policy": "d",
+   "label": "d  shelf-aware newsvendor, conformal quantiles",
+   "kind": "model",
+   "waste_pct": 0.986,
+   "lost_sales_pct": 5.6972,
+   "fill_rate_pct": 94.3028,
+   "gross_margin": 103949.0858,
+   "gross_margin_pct_of_sales": 29.303,
+   "profit_after_switch_penalty": 100091.4388,
+   "units_sold": 354739.1872,
+   "units_wasted": 3532.3863,
+   "parameter": null,
+   "parameter_meaning": null
+  },
+  {
+   "policy": "o",
+   "label": "oracle",
+   "kind": "oracle",
+   "waste_pct": 0.012,
+   "lost_sales_pct": 5.0766,
+   "fill_rate_pct": 94.9234,
+   "gross_margin": 107092.3013,
+   "gross_margin_pct_of_sales": 29.9916,
+   "profit_after_switch_penalty": 103654.9113,
+   "units_sold": 357073.9477,
+   "units_wasted": 42.6899,
+   "parameter": null,
+   "parameter_meaning": null
+  },
+  {
+   "policy": "a_matched",
+   "label": "a  naive, multiplier tuned to d's fill rate",
+   "kind": "matched",
+   "waste_pct": 1.4925,
+   "lost_sales_pct": 5.6971,
+   "fill_rate_pct": 94.3029,
+   "gross_margin": 102659.5679,
+   "gross_margin_pct_of_sales": 28.9394,
+   "profit_after_switch_penalty": 98801.9969,
+   "units_sold": 354739.6094,
+   "units_wasted": 5374.7356,
+   "parameter": 2.6138,
+   "parameter_meaning": "multiplier on 7-day mean"
+  },
+  {
+   "policy": "b_matched",
+   "label": "b  safety stock, service level tuned to d's fill rate",
+   "kind": "matched",
+   "waste_pct": 1.7196,
+   "lost_sales_pct": 5.697,
+   "fill_rate_pct": 94.303,
+   "gross_margin": 102077.3139,
+   "gross_margin_pct_of_sales": 28.7752,
+   "profit_after_switch_penalty": 98219.8217,
+   "units_sold": 354740.0469,
+   "units_wasted": 6206.7145,
+   "parameter": 0.969724,
+   "parameter_meaning": "service level of normal safety stock"
+  }
+ ],
+ "comparisons": {
+  "d_vs_a_matched": {
+   "profit_after_penalty_pct": [
+    0.6192,
+    1.3163,
+    2.0382
+   ],
+   "waste_pp": [
+    -0.7287,
+    -0.5044,
+    -0.326
+   ],
+   "fill_rate_pp": [
+    -0.2255,
+    -0.002,
+    0.276
+   ],
+   "gross_margin_pct": [
+    0.7121,
+    1.2702,
+    1.9079
+   ]
+  },
+  "d_vs_b_matched": {
+   "profit_after_penalty_pct": [
+    1.0718,
+    1.8798,
+    3.0631
+   ],
+   "waste_pp": [
+    -1.1178,
+    -0.7325,
+    -0.4229
+   ],
+   "fill_rate_pp": [
+    -0.1779,
+    -0.0042,
+    0.1846
+   ],
+   "gross_margin_pct": [
+    1.0531,
+    1.8161,
+    2.9427
+   ]
+  },
+  "d_vs_a": {
+   "profit_after_penalty_pct": [
+    55.8234,
+    59.2887,
+    63.332
+   ],
+   "waste_pp": [
+    0.6412,
+    0.8318,
+    1.1007
+   ],
+   "fill_rate_pp": [
+    21.1515,
+    21.8289,
+    22.6139
+   ],
+   "gross_margin_pct": [
+    26.2103,
+    27.5668,
+    29.097
+   ]
+  },
+  "d_vs_b": {
+   "profit_after_penalty_pct": [
+    1.4302,
+    2.1995,
+    3.2833
+   ],
+   "waste_pp": [
+    -0.9951,
+    -0.6427,
+    -0.3635
+   ],
+   "fill_rate_pp": [
+    0.0896,
+    0.2942,
+    0.4921
+   ],
+   "gross_margin_pct": [
+    1.2016,
+    1.9033,
+    2.9065
+   ]
+  },
+  "d_vs_c1": {
+   "profit_after_penalty_pct": [
+    41.6704,
+    44.524,
+    47.103
+   ],
+   "waste_pp": [
+    0.679,
+    0.8869,
+    1.1607
+   ],
+   "fill_rate_pp": [
+    17.743,
+    18.3218,
+    18.9586
+   ],
+   "gross_margin_pct": [
+    20.256,
+    21.5265,
+    22.6067
+   ]
+  },
+  "d_vs_c": {
+   "profit_after_penalty_pct": [
+    0.0097,
+    0.1027,
+    0.211
+   ],
+   "waste_pp": [
+    -0.089,
+    -0.0524,
+    -0.0266
+   ],
+   "fill_rate_pp": [
+    -0.0522,
+    -0.0169,
+    0.0161
+   ],
+   "gross_margin_pct": [
+    0.0347,
+    0.1103,
+    0.2038
+   ]
+  },
+  "d_vs_oracle": {
+   "profit_after_penalty_pct": [
+    -4.1667,
+    -3.444,
+    -2.7791
+   ],
+   "waste_pp": [
+    0.7457,
+    0.9682,
+    1.2469
+   ],
+   "fill_rate_pp": [
+    -0.7489,
+    -0.6192,
+    -0.5144
+   ],
+   "gross_margin_pct": [
+    -3.6098,
+    -2.9446,
+    -2.3361
+   ]
+  }
+ }
+}

@@ -1,0 +1,810 @@
+{
+ "_fixture": "FIXTURE ONLY: values in this file are invented placeholders, not results. The live API serves real data. (demand is the real recovered demand of series 0; delivered/sold/wasted/lost/on_hand_end are invented until simulate.py --export-ledger exists)",
+ "series": {
+  "series_id": 0,
+  "label": "S18 · SKU 4 · cat 29/78",
+  "store_id": 18,
+  "product_id": 4,
+  "cat1": 29,
+  "cat2": 78,
+  "cat3": 82,
+  "mean_sales": 24.67,
+  "mean_demand": 31.901,
+  "adi": 1.0104,
+  "cv2": 0.8068,
+  "sb_class": "erratic",
+  "oos_day_share": 0.3711
+ },
+ "policies": [
+  {
+   "policy": "b_matched",
+   "label": "b  safety stock, service level tuned to d's fill rate",
+   "days": [
+    {
+     "day": 55,
+     "dt": "2024-05-22",
+     "delivered": 36.0,
+     "sold": 31.0,
+     "wasted": 1.0,
+     "lost": 0.0,
+     "demand": 31.0,
+     "on_hand_end": 4.0
+    },
+    {
+     "day": 56,
+     "dt": "2024-05-23",
+     "delivered": 30.0,
+     "sold": 26.0,
+     "wasted": 0.8,
+     "lost": 0.0,
+     "demand": 26.0,
+     "on_hand_end": 3.2
+    },
+    {
+     "day": 57,
+     "dt": "2024-05-24",
+     "delivered": 36.0,
+     "sold": 36.0,
+     "wasted": 0.0,
+     "lost": 2.0,
+     "demand": 38.0,
+     "on_hand_end": 0.0
+    },
+    {
+     "day": 58,
+     "dt": "2024-05-25",
+     "delivered": 66.0,
+     "sold": 66.0,
+     "wasted": 0.0,
+     "lost": 12.064,
+     "demand": 78.064,
+     "on_hand_end": 0.0
+    },
+    {
+     "day": 59,
+     "dt": "2024-05-26",
+     "delivered": 318.0,
+     "sold": 263.362,
+     "wasted": 10.928,
+     "lost": 0.0,
+     "demand": 263.362,
+     "on_hand_end": 43.711
+    },
+    {
+     "day": 60,
+     "dt": "2024-05-27",
+     "delivered": 30.0,
+     "sold": 23.0,
+     "wasted": 1.4,
+     "lost": 0.0,
+     "demand": 23.0,
+     "on_hand_end": 5.6
+    },
+    {
+     "day": 61,
+     "dt": "2024-05-28",
+     "delivered": 24.0,
+     "sold": 18.0,
+     "wasted": 1.2,
+     "lost": 0.0,
+     "demand": 18.0,
+     "on_hand_end": 4.8
+    },
+    {
+     "day": 62,
+     "dt": "2024-05-29",
+     "delivered": 36.0,
+     "sold": 27.0,
+     "wasted": 1.8,
+     "lost": 0.0,
+     "demand": 27.0,
+     "on_hand_end": 7.2
+    },
+    {
+     "day": 63,
+     "dt": "2024-05-30",
+     "delivered": 12.0,
+     "sold": 11.0,
+     "wasted": 0.2,
+     "lost": 0.0,
+     "demand": 11.0,
+     "on_hand_end": 0.8
+    },
+    {
+     "day": 64,
+     "dt": "2024-05-31",
+     "delivered": 30.0,
+     "sold": 20.0,
+     "wasted": 2.0,
+     "lost": 0.0,
+     "demand": 20.0,
+     "on_hand_end": 8.0
+    },
+    {
+     "day": 65,
+     "dt": "2024-06-01",
+     "delivered": 84.0,
+     "sold": 68.0,
+     "wasted": 3.2,
+     "lost": 0.0,
+     "demand": 68.0,
+     "on_hand_end": 12.8
+    },
+    {
+     "day": 66,
+     "dt": "2024-06-02",
+     "delivered": 60.0,
+     "sold": 60.0,
+     "wasted": 0.0,
+     "lost": 8.0,
+     "demand": 68.0,
+     "on_hand_end": 0.0
+    },
+    {
+     "day": 67,
+     "dt": "2024-06-03",
+     "delivered": 6.0,
+     "sold": 3.0,
+     "wasted": 0.6,
+     "lost": 0.0,
+     "demand": 3.0,
+     "on_hand_end": 2.4
+    },
+    {
+     "day": 68,
+     "dt": "2024-06-04",
+     "delivered": 12.0,
+     "sold": 8.0,
+     "wasted": 0.8,
+     "lost": 0.0,
+     "demand": 8.0,
+     "on_hand_end": 3.2
+    },
+    {
+     "day": 69,
+     "dt": "2024-06-05",
+     "delivered": 24.0,
+     "sold": 19.0,
+     "wasted": 1.0,
+     "lost": 0.0,
+     "demand": 19.0,
+     "on_hand_end": 4.0
+    },
+    {
+     "day": 70,
+     "dt": "2024-06-06",
+     "delivered": 18.0,
+     "sold": 18.0,
+     "wasted": 0.0,
+     "lost": 1.0,
+     "demand": 19.0,
+     "on_hand_end": 0.0
+    },
+    {
+     "day": 71,
+     "dt": "2024-06-07",
+     "delivered": 24.0,
+     "sold": 18.0,
+     "wasted": 1.2,
+     "lost": 0.0,
+     "demand": 18.0,
+     "on_hand_end": 4.8
+    },
+    {
+     "day": 72,
+     "dt": "2024-06-08",
+     "delivered": 24.0,
+     "sold": 22.0,
+     "wasted": 0.4,
+     "lost": 0.0,
+     "demand": 22.0,
+     "on_hand_end": 1.6
+    },
+    {
+     "day": 73,
+     "dt": "2024-06-09",
+     "delivered": 30.0,
+     "sold": 29.0,
+     "wasted": 0.2,
+     "lost": 0.0,
+     "demand": 29.0,
+     "on_hand_end": 0.8
+    },
+    {
+     "day": 74,
+     "dt": "2024-06-10",
+     "delivered": 42.0,
+     "sold": 36.0,
+     "wasted": 1.2,
+     "lost": 0.0,
+     "demand": 36.0,
+     "on_hand_end": 4.8
+    },
+    {
+     "day": 75,
+     "dt": "2024-06-11",
+     "delivered": 6.0,
+     "sold": 3.0,
+     "wasted": 0.6,
+     "lost": 0.0,
+     "demand": 3.0,
+     "on_hand_end": 2.4
+    },
+    {
+     "day": 76,
+     "dt": "2024-06-12",
+     "delivered": 6.0,
+     "sold": 4.0,
+     "wasted": 0.4,
+     "lost": 0.0,
+     "demand": 4.0,
+     "on_hand_end": 1.6
+    },
+    {
+     "day": 77,
+     "dt": "2024-06-13",
+     "delivered": 6.0,
+     "sold": 4.0,
+     "wasted": 0.4,
+     "lost": 0.0,
+     "demand": 4.0,
+     "on_hand_end": 1.6
+    },
+    {
+     "day": 78,
+     "dt": "2024-06-14",
+     "delivered": 18.0,
+     "sold": 14.0,
+     "wasted": 0.8,
+     "lost": 0.0,
+     "demand": 14.0,
+     "on_hand_end": 3.2
+    },
+    {
+     "day": 79,
+     "dt": "2024-06-15",
+     "delivered": 42.0,
+     "sold": 33.737,
+     "wasted": 1.653,
+     "lost": 0.0,
+     "demand": 33.737,
+     "on_hand_end": 6.611
+    },
+    {
+     "day": 80,
+     "dt": "2024-06-16",
+     "delivered": 36.0,
+     "sold": 33.0,
+     "wasted": 0.6,
+     "lost": 0.0,
+     "demand": 33.0,
+     "on_hand_end": 2.4
+    },
+    {
+     "day": 81,
+     "dt": "2024-06-17",
+     "delivered": 0.0,
+     "sold": 0.0,
+     "wasted": 0.0,
+     "lost": 0.0,
+     "demand": 0.0,
+     "on_hand_end": 0.0
+    },
+    {
+     "day": 82,
+     "dt": "2024-06-18",
+     "delivered": 6.0,
+     "sold": 4.0,
+     "wasted": 0.4,
+     "lost": 0.0,
+     "demand": 4.0,
+     "on_hand_end": 1.6
+    },
+    {
+     "day": 83,
+     "dt": "2024-06-19",
+     "delivered": 18.0,
+     "sold": 11.664,
+     "wasted": 1.267,
+     "lost": 0.0,
+     "demand": 11.664,
+     "on_hand_end": 5.069
+    },
+    {
+     "day": 84,
+     "dt": "2024-06-20",
+     "delivered": 6.0,
+     "sold": 5.0,
+     "wasted": 0.2,
+     "lost": 0.0,
+     "demand": 5.0,
+     "on_hand_end": 0.8
+    },
+    {
+     "day": 85,
+     "dt": "2024-06-21",
+     "delivered": 18.0,
+     "sold": 14.0,
+     "wasted": 0.8,
+     "lost": 0.0,
+     "demand": 14.0,
+     "on_hand_end": 3.2
+    },
+    {
+     "day": 86,
+     "dt": "2024-06-22",
+     "delivered": 6.0,
+     "sold": 6.0,
+     "wasted": 0.0,
+     "lost": 0.0,
+     "demand": 6.0,
+     "on_hand_end": 0.0
+    },
+    {
+     "day": 87,
+     "dt": "2024-06-23",
+     "delivered": 18.0,
+     "sold": 16.0,
+     "wasted": 0.4,
+     "lost": 0.0,
+     "demand": 16.0,
+     "on_hand_end": 1.6
+    },
+    {
+     "day": 88,
+     "dt": "2024-06-24",
+     "delivered": 18.0,
+     "sold": 12.0,
+     "wasted": 1.2,
+     "lost": 0.0,
+     "demand": 12.0,
+     "on_hand_end": 4.8
+    },
+    {
+     "day": 89,
+     "dt": "2024-06-25",
+     "delivered": 18.0,
+     "sold": 16.569,
+     "wasted": 0.286,
+     "lost": 0.0,
+     "demand": 16.569,
+     "on_hand_end": 1.144
+    },
+    {
+     "day": 90,
+     "dt": "2024-06-26",
+     "delivered": 6.0,
+     "sold": 2.0,
+     "wasted": 0.8,
+     "lost": 0.0,
+     "demand": 2.0,
+     "on_hand_end": 3.2
+    },
+    {
+     "day": 91,
+     "dt": "2024-06-27",
+     "delivered": 12.0,
+     "sold": 8.581,
+     "wasted": 0.684,
+     "lost": 0.0,
+     "demand": 8.581,
+     "on_hand_end": 2.735
+    },
+    {
+     "day": 92,
+     "dt": "2024-06-28",
+     "delivered": 12.0,
+     "sold": 7.0,
+     "wasted": 1.0,
+     "lost": 0.0,
+     "demand": 7.0,
+     "on_hand_end": 4.0
+    }
+   ],
+   "totals": {
+    "delivered": 1194.0,
+    "sold": 996.913,
+    "wasted": 39.418,
+    "lost": 23.064,
+    "demand": 1019.977,
+    "fill_rate_pct": 97.739,
+    "waste_pct": 3.301
+   }
+  },
+  {
+   "policy": "d",
+   "label": "d  shelf-aware newsvendor, conformal quantiles",
+   "days": [
+    {
+     "day": 55,
+     "dt": "2024-05-22",
+     "delivered": 42.0,
+     "sold": 31.0,
+     "wasted": 2.2,
+     "lost": 0.0,
+     "demand": 31.0,
+     "on_hand_end": 8.8
+    },
+    {
+     "day": 56,
+     "dt": "2024-05-23",
+     "delivered": 30.0,
+     "sold": 26.0,
+     "wasted": 0.8,
+     "lost": 0.0,
+     "demand": 26.0,
+     "on_hand_end": 3.2
+    },
+    {
+     "day": 57,
+     "dt": "2024-05-24",
+     "delivered": 42.0,
+     "sold": 38.0,
+     "wasted": 0.8,
+     "lost": 0.0,
+     "demand": 38.0,
+     "on_hand_end": 3.2
+    },
+    {
+     "day": 58,
+     "dt": "2024-05-25",
+     "delivered": 78.0,
+     "sold": 78.0,
+     "wasted": 0.0,
+     "lost": 0.064,
+     "demand": 78.064,
+     "on_hand_end": 0.0
+    },
+    {
+     "day": 59,
+     "dt": "2024-05-26",
+     "delivered": 294.0,
+     "sold": 263.362,
+     "wasted": 6.128,
+     "lost": 0.0,
+     "demand": 263.362,
+     "on_hand_end": 24.511
+    },
+    {
+     "day": 60,
+     "dt": "2024-05-27",
+     "delivered": 24.0,
+     "sold": 23.0,
+     "wasted": 0.2,
+     "lost": 0.0,
+     "demand": 23.0,
+     "on_hand_end": 0.8
+    },
+    {
+     "day": 61,
+     "dt": "2024-05-28",
+     "delivered": 18.0,
+     "sold": 18.0,
+     "wasted": 0.0,
+     "lost": 0.0,
+     "demand": 18.0,
+     "on_hand_end": 0.0
+    },
+    {
+     "day": 62,
+     "dt": "2024-05-29",
+     "delivered": 36.0,
+     "sold": 27.0,
+     "wasted": 1.8,
+     "lost": 0.0,
+     "demand": 27.0,
+     "on_hand_end": 7.2
+    },
+    {
+     "day": 63,
+     "dt": "2024-05-30",
+     "delivered": 12.0,
+     "sold": 11.0,
+     "wasted": 0.2,
+     "lost": 0.0,
+     "demand": 11.0,
+     "on_hand_end": 0.8
+    },
+    {
+     "day": 64,
+     "dt": "2024-05-31",
+     "delivered": 24.0,
+     "sold": 20.0,
+     "wasted": 0.8,
+     "lost": 0.0,
+     "demand": 20.0,
+     "on_hand_end": 3.2
+    },
+    {
+     "day": 65,
+     "dt": "2024-06-01",
+     "delivered": 60.0,
+     "sold": 60.0,
+     "wasted": 0.0,
+     "lost": 8.0,
+     "demand": 68.0,
+     "on_hand_end": 0.0
+    },
+    {
+     "day": 66,
+     "dt": "2024-06-02",
+     "delivered": 84.0,
+     "sold": 68.0,
+     "wasted": 3.2,
+     "lost": 0.0,
+     "demand": 68.0,
+     "on_hand_end": 12.8
+    },
+    {
+     "day": 67,
+     "dt": "2024-06-03",
+     "delivered": 6.0,
+     "sold": 3.0,
+     "wasted": 0.6,
+     "lost": 0.0,
+     "demand": 3.0,
+     "on_hand_end": 2.4
+    },
+    {
+     "day": 68,
+     "dt": "2024-06-04",
+     "delivered": 12.0,
+     "sold": 8.0,
+     "wasted": 0.8,
+     "lost": 0.0,
+     "demand": 8.0,
+     "on_hand_end": 3.2
+    },
+    {
+     "day": 69,
+     "dt": "2024-06-05",
+     "delivered": 24.0,
+     "sold": 19.0,
+     "wasted": 1.0,
+     "lost": 0.0,
+     "demand": 19.0,
+     "on_hand_end": 4.0
+    },
+    {
+     "day": 70,
+     "dt": "2024-06-06",
+     "delivered": 18.0,
+     "sold": 18.0,
+     "wasted": 0.0,
+     "lost": 1.0,
+     "demand": 19.0,
+     "on_hand_end": 0.0
+    },
+    {
+     "day": 71,
+     "dt": "2024-06-07",
+     "delivered": 18.0,
+     "sold": 18.0,
+     "wasted": 0.0,
+     "lost": 0.0,
+     "demand": 18.0,
+     "on_hand_end": 0.0
+    },
+    {
+     "day": 72,
+     "dt": "2024-06-08",
+     "delivered": 24.0,
+     "sold": 22.0,
+     "wasted": 0.4,
+     "lost": 0.0,
+     "demand": 22.0,
+     "on_hand_end": 1.6
+    },
+    {
+     "day": 73,
+     "dt": "2024-06-09",
+     "delivered": 30.0,
+     "sold": 29.0,
+     "wasted": 0.2,
+     "lost": 0.0,
+     "demand": 29.0,
+     "on_hand_end": 0.8
+    },
+    {
+     "day": 74,
+     "dt": "2024-06-10",
+     "delivered": 48.0,
+     "sold": 36.0,
+     "wasted": 2.4,
+     "lost": 0.0,
+     "demand": 36.0,
+     "on_hand_end": 9.6
+    },
+    {
+     "day": 75,
+     "dt": "2024-06-11",
+     "delivered": 6.0,
+     "sold": 3.0,
+     "wasted": 0.6,
+     "lost": 0.0,
+     "demand": 3.0,
+     "on_hand_end": 2.4
+    },
+    {
+     "day": 76,
+     "dt": "2024-06-12",
+     "delivered": 6.0,
+     "sold": 4.0,
+     "wasted": 0.4,
+     "lost": 0.0,
+     "demand": 4.0,
+     "on_hand_end": 1.6
+    },
+    {
+     "day": 77,
+     "dt": "2024-06-13",
+     "delivered": 6.0,
+     "sold": 4.0,
+     "wasted": 0.4,
+     "lost": 0.0,
+     "demand": 4.0,
+     "on_hand_end": 1.6
+    },
+    {
+     "day": 78,
+     "dt": "2024-06-14",
+     "delivered": 18.0,
+     "sold": 14.0,
+     "wasted": 0.8,
+     "lost": 0.0,
+     "demand": 14.0,
+     "on_hand_end": 3.2
+    },
+    {
+     "day": 79,
+     "dt": "2024-06-15",
+     "delivered": 30.0,
+     "sold": 30.0,
+     "wasted": 0.0,
+     "lost": 3.737,
+     "demand": 33.737,
+     "on_hand_end": 0.0
+    },
+    {
+     "day": 80,
+     "dt": "2024-06-16",
+     "delivered": 36.0,
+     "sold": 33.0,
+     "wasted": 0.6,
+     "lost": 0.0,
+     "demand": 33.0,
+     "on_hand_end": 2.4
+    },
+    {
+     "day": 81,
+     "dt": "2024-06-17",
+     "delivered": 0.0,
+     "sold": 0.0,
+     "wasted": 0.0,
+     "lost": 0.0,
+     "demand": 0.0,
+     "on_hand_end": 0.0
+    },
+    {
+     "day": 82,
+     "dt": "2024-06-18",
+     "delivered": 6.0,
+     "sold": 4.0,
+     "wasted": 0.4,
+     "lost": 0.0,
+     "demand": 4.0,
+     "on_hand_end": 1.6
+    },
+    {
+     "day": 83,
+     "dt": "2024-06-19",
+     "delivered": 12.0,
+     "sold": 11.664,
+     "wasted": 0.067,
+     "lost": 0.0,
+     "demand": 11.664,
+     "on_hand_end": 0.269
+    },
+    {
+     "day": 84,
+     "dt": "2024-06-20",
+     "delivered": 12.0,
+     "sold": 5.0,
+     "wasted": 1.4,
+     "lost": 0.0,
+     "demand": 5.0,
+     "on_hand_end": 5.6
+    },
+    {
+     "day": 85,
+     "dt": "2024-06-21",
+     "delivered": 18.0,
+     "sold": 14.0,
+     "wasted": 0.8,
+     "lost": 0.0,
+     "demand": 14.0,
+     "on_hand_end": 3.2
+    },
+    {
+     "day": 86,
+     "dt": "2024-06-22",
+     "delivered": 6.0,
+     "sold": 6.0,
+     "wasted": 0.0,
+     "lost": 0.0,
+     "demand": 6.0,
+     "on_hand_end": 0.0
+    },
+    {
+     "day": 87,
+     "dt": "2024-06-23",
+     "delivered": 18.0,
+     "sold": 16.0,
+     "wasted": 0.4,
+     "lost": 0.0,
+     "demand": 16.0,
+     "on_hand_end": 1.6
+    },
+    {
+     "day": 88,
+     "dt": "2024-06-24",
+     "delivered": 18.0,
+     "sold": 12.0,
+     "wasted": 1.2,
+     "lost": 0.0,
+     "demand": 12.0,
+     "on_hand_end": 4.8
+    },
+    {
+     "day": 89,
+     "dt": "2024-06-25",
+     "delivered": 18.0,
+     "sold": 16.569,
+     "wasted": 0.286,
+     "lost": 0.0,
+     "demand": 16.569,
+     "on_hand_end": 1.144
+    },
+    {
+     "day": 90,
+     "dt": "2024-06-26",
+     "delivered": 6.0,
+     "sold": 2.0,
+     "wasted": 0.8,
+     "lost": 0.0,
+     "demand": 2.0,
+     "on_hand_end": 3.2
+    },
+    {
+     "day": 91,
+     "dt": "2024-06-27",
+     "delivered": 12.0,
+     "sold": 8.581,
+     "wasted": 0.684,
+     "lost": 0.0,
+     "demand": 8.581,
+     "on_hand_end": 2.735
+    },
+    {
+     "day": 92,
+     "dt": "2024-06-28",
+     "delivered": 12.0,
+     "sold": 7.0,
+     "wasted": 1.0,
+     "lost": 0.0,
+     "demand": 7.0,
+     "on_hand_end": 4.0
+    }
+   ],
+   "totals": {
+    "delivered": 1164.0,
+    "sold": 1007.176,
+    "wasted": 31.365,
+    "lost": 12.801,
+    "demand": 1019.977,
+    "fill_rate_pct": 98.745,
+    "waste_pct": 2.695
+   }
+  }
+ ]
+}

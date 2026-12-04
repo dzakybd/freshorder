@@ -1,4 +1,37 @@
-# open-fresh-ordering
+# freshorder
+
+Fresh ordering for 4 stores, end to end: an audit of what the sales data hides, a forecast → order → replay method built around it, and a console that a store manager and a CFO can use. The data is the public [FreshRetailNet-50K](https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-50K) dataset (CC BY 4.0), presented as a client's extract and labelled public everywhere.
+
+## Start here
+
+| What | Where |
+|---|---|
+| Client readout (the story, results, ROI, limits) | [`report.md`](report.md); PDF printed by `make report-pdf` to `webapp/data/report/freshorder-report.pdf` |
+| Console (overview, data audit, forecast, today's orders, replay, stock, report, database, downloads, agent panel) | deploy target `https://freshorder.dzaky.ai.id` (Caddy block in `webapp/deploy/`); run it locally as below |
+| Method write-up (every script, check and number) | this README, from [What each script answers](#what-each-script-answers) down |
+
+### Run it locally
+
+Needs `uv`, Node (tested with 26) and Homebrew `postgresql` (no Docker; `docker-compose.yml` is an alternative for machines that have it).
+
+```bash
+make setup         # uv sync --all-extras, npm ci in webapp/viewer
+# data/ (git-ignored) must hold the script outputs. Run the pipeline below once, plus the loader's exports:
+#   uv run scripts/simulate.py --export-ledger data/replay_days.parquet --ledger-only
+#   uv run scripts/order.py --origin 80 --pack 6 --shelf-life 3 --export-explain data/orders_explain.json
+#   uv run scripts/stock_hmm.py --export-trace data/stock_trace.parquet --trace-only
+make load-local    # initdb/start .pgdata on port 5442, apply pipeline/sql/schema.sql, load every table, verify
+make api           # FastAPI on 127.0.0.1:8320 as the read-only role fresh_reader
+make viewer        # Vite dev server; proxies /api to :8320 and serves webapp/data at /web/
+make report-pdf    # site export (webapp/data) + the Report tab printed to PDF
+make check         # ruff, pytest, viewer type-check + build
+```
+
+The agent panel needs `GEMINI_API_KEY` in the environment or in `.env` (copy `.env.example`; `.env` is git-ignored). Agent evals run against a live API with `cd webapp && EVAL_API_URL=http://127.0.0.1:8320 uv run --project .. --extra app python -m api.evals` (start the API with `AGENT_RATE=100/minute` for them). Stop the database with `make db-down`.
+
+---
+
+# Method write-up (open-fresh-ordering)
 
 Forecast fresh demand as a distribution, recover the demand that stockouts hid, turn the distribution into profit-maximising store orders under case-pack, shelf-life, lead-time and shelf-capacity limits, and replay the result day by day to see what it changes in waste, availability and margin.
 
@@ -276,9 +309,12 @@ A drifting book stock costs 14.5 points of fill rate and 24.6% of profit (75,769
 
 ```
 scripts/                 fetch, audit, uncensor, forecast, order, simulate, stock_hmm, fresh_core
-tests/test_core.py       17 tests: newsvendor math, pack rounding, FIFO ageing, conformal coverage, crossing
+tests/                   test_core.py (17 tests: newsvendor math, pack rounding, FIFO ageing, conformal coverage, crossing), test_load.py, test_api.py
 results/                 metrics.json and figures from the runs described here
-docs/                    write-up draft and LinkedIn draft (not published)
+docs/                    write-up drafts, console spec and API contract
+report.md                client readout, rendered by the console's Report tab
+pipeline/                freshops loader (load, export, pilot, site), sql/schema.sql, report scripts
+webapp/                  api/ (FastAPI + agent), viewer/ (Vite TS console), deploy/, data/ (site export)
 space/                   Hugging Face static Space: build.py packs results/ into space/data, index.html is the page
 data/                    gitignored cache
 ```

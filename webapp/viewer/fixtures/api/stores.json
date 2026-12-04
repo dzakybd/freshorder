@@ -1,0 +1,30 @@
+[
+ {
+  "store_id": 18,
+  "label": "S18",
+  "city_id": 0,
+  "n_series": 164,
+  "kpis": null
+ },
+ {
+  "store_id": 182,
+  "label": "S182",
+  "city_id": 0,
+  "n_series": 160,
+  "kpis": null
+ },
+ {
+  "store_id": 235,
+  "label": "S235",
+  "city_id": 0,
+  "n_series": 162,
+  "kpis": null
+ },
+ {
+  "store_id": 263,
+  "label": "S263",
+  "city_id": 0,
+  "n_series": 161,
+  "kpis": null
+ }
+]

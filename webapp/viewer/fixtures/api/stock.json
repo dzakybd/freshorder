@@ -1,0 +1,395 @@
+{
+ "_fixture": "modes and corruption are real (results/stock_hmm/metrics.json); trace points are invented until stock_hmm.py --export-trace exists.",
+ "synthetic": true,
+ "banner": "SYNTHETIC: the book-stock errors here are simulated, not observed in the client's data.",
+ "policy": "d (shelf-aware newsvendor, conformal quantiles), shelf life 3, lead 1, pack 6",
+ "corruption": {
+  "loss_probability_per_series_day": 0.15,
+  "loss_fraction_of_shelf": 0.4,
+  "count_every_days": 3,
+  "count_noise_sd_units": 1.0,
+  "filter_knows_true_loss_model": true,
+  "seeds": 3,
+  "grid_size": 381
+ },
+ "modes": [
+  {
+   "mode": "truth",
+   "label": "true stock known (best case)",
+   "waste_pct": 0.8117,
+   "lost_sales_pct": 5.7011,
+   "fill_rate_pct": 94.2989,
+   "gross_margin": 104385.3477,
+   "gross_margin_pct_of_sales": 29.4271,
+   "profit_after_switch_penalty": 100525.1157,
+   "units_sold": 354724.8254,
+   "units_wasted": 2902.9998,
+   "stock_mae_units": 0.0
+  },
+  {
+   "mode": "book",
+   "label": "book stock, never corrected",
+   "waste_pct": 0.2543,
+   "lost_sales_pct": 20.2403,
+   "fill_rate_pct": 79.7597,
+   "gross_margin": 89473.9146,
+   "gross_margin_pct_of_sales": 29.8215,
+   "profit_after_switch_penalty": 75769.0654,
+   "units_sold": 300032.5078,
+   "units_wasted": 765.4825,
+   "stock_mae_units": 8.5957
+  },
+  {
+   "mode": "book_reset",
+   "label": "book stock, reset at each count",
+   "waste_pct": 0.7609,
+   "lost_sales_pct": 6.4377,
+   "fill_rate_pct": 93.5623,
+   "gross_margin": 103697.1105,
+   "gross_margin_pct_of_sales": 29.4633,
+   "profit_after_switch_penalty": 99338.0971,
+   "units_sold": 351953.8178,
+   "units_wasted": 2698.6212,
+   "stock_mae_units": 1.1747
+  },
+  {
+   "mode": "hmm",
+   "label": "HMM-filtered stock",
+   "waste_pct": 0.8124,
+   "lost_sales_pct": 6.0482,
+   "fill_rate_pct": 93.9518,
+   "gross_margin": 103999.4623,
+   "gross_margin_pct_of_sales": 29.4267,
+   "profit_after_switch_penalty": 99904.1598,
+   "units_sold": 353418.8787,
+   "units_wasted": 2894.5734,
+   "stock_mae_units": 1.1546
+  }
+ ],
+ "series_ids": [
+  0
+ ],
+ "trace": {
+  "series": {
+   "series_id": 0,
+   "label": "S18 · SKU 4 · cat 29/78",
+   "store_id": 18,
+   "product_id": 4,
+   "cat1": 29,
+   "cat2": 78,
+   "cat3": 82,
+   "mean_sales": 24.67,
+   "mean_demand": 31.901,
+   "adi": 1.0104,
+   "cv2": 0.8068,
+   "sb_class": "erratic",
+   "oos_day_share": 0.3711
+  },
+  "points": [
+   {
+    "day": 55,
+    "true_stock": 16.039,
+    "book_stock": 21.039,
+    "filtered_stock": 15.377,
+    "counted_stock": 16.974,
+    "loss_units": null
+   },
+   {
+    "day": 56,
+    "true_stock": 22.046,
+    "book_stock": 27.246,
+    "filtered_stock": 22.234,
+    "counted_stock": null,
+    "loss_units": null
+   },
+   {
+    "day": 57,
+    "true_stock": 20.913,
+    "book_stock": 26.313,
+    "filtered_stock": 19.822,
+    "counted_stock": null,
+    "loss_units": null
+   },
+   {
+    "day": 58,
+    "true_stock": 22.804,
+    "book_stock": 28.404,
+    "filtered_stock": 23.386,
+    "counted_stock": 24.099,
+    "loss_units": null
+   },
+   {
+    "day": 59,
+    "true_stock": 27.872,
+    "book_stock": 33.672,
+    "filtered_stock": 27.584,
+    "counted_stock": null,
+    "loss_units": null
+   },
+   {
+    "day": 60,
+    "true_stock": 26.573,
+    "book_stock": 32.573,
+    "filtered_stock": 25.838,
+    "counted_stock": null,
+    "loss_units": null
+   },
+   {
+    "day": 61,
+    "true_stock": 19.039,
+    "book_stock": 25.239,
+    "filtered_stock": 19.2,
+    "counted_stock": 18.453,
+    "loss_units": 10.629
+   },
+   {
+    "day": 62,
+    "true_stock": 14.834,
+    "book_stock": 21.234,
+    "filtered_stock": 15.337,
+    "counted_stock": null,
+    "loss_units": null
+   },
+   {
+    "day": 63,
+    "true_stock": 14.341,
+    "book_stock": 20.941,
+    "filtered_stock": 13.267,
+    "counted_stock": null,
+    "loss_units": null
+   },
+   {
+    "day": 64,
+    "true_stock": 10.5,
+    "book_stock": 17.3,
+    "filtered_stock": 9.787,
+    "counted_stock": 11.121,
+    "loss_units": null
+   },
+   {
+    "day": 65,
+    "true_stock": 11.659,
+    "book_stock": 18.659,
+    "filtered_stock": 11.078,
+    "counted_stock": null,
+    "loss_units": null
+   },
+   {
+    "day": 66,
+    "true_stock": 6.768,
+    "book_stock": 13.968,
+    "filtered_stock": 6.97,
+    "counted_stock": null,
+    "loss_units": 4.664
+   },
+   {
+    "day": 67,
+    "true_stock": 4.493,
+    "book_stock": 11.893,
+    "filtered_stock": 5.914,
+    "counted_stock": 5.219,
+    "loss_units": null
+   },
+   {
+    "day": 68,
+    "true_stock": 7.988,
+    "book_stock": 15.588,
+    "filtered_stock": 8.775,
+    "counted_stock": null,
+    "loss_units": null
+   },
+   {
+    "day": 69,
+    "true_stock": 8.214,
+    "book_stock": 16.014,
+    "filtered_stock": 6.788,
+    "counted_stock": null,
+    "loss_units": null
+   },
+   {
+    "day": 70,
+    "true_stock": 5.906,
+    "book_stock": 13.906,
+    "filtered_stock": 4.483,
+    "counted_stock": 6.164,
+    "loss_units": null
+   },
+   {
+    "day": 71,
+    "true_stock": 2.816,
+    "book_stock": 11.016,
+    "filtered_stock": 1.773,
+    "counted_stock": null,
+    "loss_units": null
+   },
+   {
+    "day": 72,
+    "true_stock": 3.892,
+    "book_stock": 12.292,
+    "filtered_stock": 5.215,
+    "counted_stock": null,
+    "loss_units": null
+   },
+   {
+    "day": 73,
+    "true_stock": 7.018,
+    "book_stock": 15.618,
+    "filtered_stock": 8.42,
+    "counted_stock": 8.168,
+    "loss_units": null
+   },
+   {
+    "day": 74,
+    "true_stock": 10.704,
+    "book_stock": 19.504,
+    "filtered_stock": 11.044,
+    "counted_stock": null,
+    "loss_units": null
+   },
+   {
+    "day": 75,
+    "true_stock": 11.818,
+    "book_stock": 20.818,
+    "filtered_stock": 12.2,
+    "counted_stock": null,
+    "loss_units": null
+   },
+   {
+    "day": 76,
+    "true_stock": 10.741,
+    "book_stock": 19.941,
+    "filtered_stock": 8.839,
+    "counted_stock": 10.632,
+    "loss_units": null
+   },
+   {
+    "day": 77,
+    "true_stock": 13.981,
+    "book_stock": 23.381,
+    "filtered_stock": 13.693,
+    "counted_stock": null,
+    "loss_units": null
+   },
+   {
+    "day": 78,
+    "true_stock": 11.433,
+    "book_stock": 21.033,
+    "filtered_stock": 10.922,
+    "counted_stock": null,
+    "loss_units": null
+   },
+   {
+    "day": 79,
+    "true_stock": 2.404,
+    "book_stock": 12.204,
+    "filtered_stock": 2.704,
+    "counted_stock": 2.297,
+    "loss_units": 4.573
+   },
+   {
+    "day": 80,
+    "true_stock": 0.0,
+    "book_stock": 10.0,
+    "filtered_stock": 0.513,
+    "counted_stock": null,
+    "loss_units": null
+   },
+   {
+    "day": 81,
+    "true_stock": 0.0,
+    "book_stock": 10.2,
+    "filtered_stock": -0.236,
+    "counted_stock": null,
+    "loss_units": null
+   },
+   {
+    "day": 82,
+    "true_stock": 0.0,
+    "book_stock": 10.4,
+    "filtered_stock": 0.087,
+    "counted_stock": -1.487,
+    "loss_units": null
+   },
+   {
+    "day": 83,
+    "true_stock": 2.752,
+    "book_stock": 13.352,
+    "filtered_stock": 3.819,
+    "counted_stock": null,
+    "loss_units": null
+   },
+   {
+    "day": 84,
+    "true_stock": 5.502,
+    "book_stock": 16.302,
+    "filtered_stock": 5.873,
+    "counted_stock": null,
+    "loss_units": null
+   },
+   {
+    "day": 85,
+    "true_stock": 5.046,
+    "book_stock": 16.046,
+    "filtered_stock": 3.572,
+    "counted_stock": 6.075,
+    "loss_units": null
+   },
+   {
+    "day": 86,
+    "true_stock": 4.326,
+    "book_stock": 15.526,
+    "filtered_stock": 4.122,
+    "counted_stock": null,
+    "loss_units": null
+   },
+   {
+    "day": 87,
+    "true_stock": 6.165,
+    "book_stock": 17.565,
+    "filtered_stock": 5.965,
+    "counted_stock": null,
+    "loss_units": null
+   },
+   {
+    "day": 88,
+    "true_stock": 7.725,
+    "book_stock": 19.325,
+    "filtered_stock": 7.248,
+    "counted_stock": 9.114,
+    "loss_units": null
+   },
+   {
+    "day": 89,
+    "true_stock": 6.302,
+    "book_stock": 18.102,
+    "filtered_stock": 4.358,
+    "counted_stock": null,
+    "loss_units": null
+   },
+   {
+    "day": 90,
+    "true_stock": 9.562,
+    "book_stock": 21.562,
+    "filtered_stock": 9.512,
+    "counted_stock": null,
+    "loss_units": null
+   },
+   {
+    "day": 91,
+    "true_stock": 14.492,
+    "book_stock": 26.692,
+    "filtered_stock": 13.21,
+    "counted_stock": 13.907,
+    "loss_units": null
+   },
+   {
+    "day": 92,
+    "true_stock": 16.251,
+    "book_stock": 28.651,
+    "filtered_stock": 15.588,
+    "counted_stock": null,
+    "loss_units": null
+   }
+  ]
+ }
+}

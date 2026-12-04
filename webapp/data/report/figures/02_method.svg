@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1010 240" width="1010" height="240" role="img" aria-label="Method: audit, uncensor, forecast, order and replay, with the check behind each step" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title>Method: audit, uncensor, forecast, order and replay, with the check behind each step</title>
+<rect width="1010" height="240" fill="#ffffff"/>
+<text x="24.0" y="32.0" font-size="16" fill="#0f172a" text-anchor="start" font-weight="600">Five steps, each with the check behind it</text>
+<text x="24.0" y="52.0" font-size="12" fill="#64748b" text-anchor="start" font-weight="400">Numbers from results/*/metrics.json</text>
+<rect x="24" y="70" width="178" height="150" rx="10" fill="#f8fafc" stroke="#dc2626" stroke-width="1.5"/>
+<text x="36.0" y="96.0" font-size="15" fill="#dc2626" text-anchor="start" font-weight="700">1  Audit</text>
+<text x="36.0" y="116.0" font-size="12" fill="#64748b" text-anchor="start" font-weight="400">what the extract hides</text>
+<line x1="36" y1="132" x2="190" y2="132" stroke="#cbd5e1"/>
+<text x="36.0" y="154.0" font-size="11" fill="#64748b" text-anchor="start" font-weight="400">checked:</text>
+<text x="36.0" y="174.0" font-size="12" fill="#0f172a" text-anchor="start" font-weight="600">44.7% of series-days</text>
+<text x="36.0" y="192.0" font-size="12" fill="#0f172a" text-anchor="start" font-weight="400">had a stockout hour</text>
+<path d="M205 145 l12 0 m-6 -5 l6 5 l-6 5" fill="none" stroke="#64748b" stroke-width="1.5"/>
+<rect x="222" y="70" width="178" height="150" rx="10" fill="#f8fafc" stroke="#0f766e" stroke-width="1.5"/>
+<text x="234.0" y="96.0" font-size="15" fill="#0f766e" text-anchor="start" font-weight="700">2  Uncensor</text>
+<text x="234.0" y="116.0" font-size="12" fill="#64748b" text-anchor="start" font-weight="400">sales → demand</text>
+<line x1="234" y1="132" x2="388" y2="132" stroke="#cbd5e1"/>
+<text x="234.0" y="154.0" font-size="11" fill="#64748b" text-anchor="start" font-weight="400">checked:</text>
+<text x="234.0" y="174.0" font-size="12" fill="#0f172a" text-anchor="start" font-weight="600">WAPE 34.2% → 19.0%</text>
+<text x="234.0" y="192.0" font-size="12" fill="#0f172a" text-anchor="start" font-weight="400">on blanked-out known days</text>
+<path d="M403 145 l12 0 m-6 -5 l6 5 l-6 5" fill="none" stroke="#64748b" stroke-width="1.5"/>
+<rect x="420" y="70" width="178" height="150" rx="10" fill="#f8fafc" stroke="#0f766e" stroke-width="1.5"/>
+<text x="432.0" y="96.0" font-size="15" fill="#0f766e" text-anchor="start" font-weight="700">3  Forecast</text>
+<text x="432.0" y="116.0" font-size="12" fill="#64748b" text-anchor="start" font-weight="400">19 quantiles + conformal</text>
+<line x1="432" y1="132" x2="586" y2="132" stroke="#cbd5e1"/>
+<text x="432.0" y="154.0" font-size="11" fill="#64748b" text-anchor="start" font-weight="400">checked:</text>
+<text x="432.0" y="174.0" font-size="12" fill="#0f172a" text-anchor="start" font-weight="600">80% interval covers 79.8%</text>
+<text x="432.0" y="192.0" font-size="12" fill="#0f172a" text-anchor="start" font-weight="400">crossing 37.7% → 0</text>
+<path d="M601 145 l12 0 m-6 -5 l6 5 l-6 5" fill="none" stroke="#64748b" stroke-width="1.5"/>
+<rect x="618" y="70" width="178" height="150" rx="10" fill="#f8fafc" stroke="#0f766e" stroke-width="1.5"/>
+<text x="630.0" y="96.0" font-size="15" fill="#0f766e" text-anchor="start" font-weight="700">4  Order</text>
+<text x="630.0" y="116.0" font-size="12" fill="#64748b" text-anchor="start" font-weight="400">shelf-aware newsvendor</text>
+<line x1="630" y1="132" x2="784" y2="132" stroke="#cbd5e1"/>
+<text x="630.0" y="154.0" font-size="11" fill="#64748b" text-anchor="start" font-weight="400">checked:</text>
+<text x="630.0" y="174.0" font-size="12" fill="#0f172a" text-anchor="start" font-weight="600">11,496 units at day 80</text>
+<text x="630.0" y="192.0" font-size="12" fill="#0f172a" text-anchor="start" font-weight="400">pack costs 2.1%</text>
+<path d="M799 145 l12 0 m-6 -5 l6 5 l-6 5" fill="none" stroke="#64748b" stroke-width="1.5"/>
+<rect x="816" y="70" width="178" height="150" rx="10" fill="#f8fafc" stroke="#0f766e" stroke-width="1.5"/>
+<text x="828.0" y="96.0" font-size="15" fill="#0f766e" text-anchor="start" font-weight="700">5  Replay</text>
+<text x="828.0" y="116.0" font-size="12" fill="#64748b" text-anchor="start" font-weight="400">FIFO, 38 days</text>
+<line x1="828" y1="132" x2="982" y2="132" stroke="#cbd5e1"/>
+<text x="828.0" y="154.0" font-size="11" fill="#64748b" text-anchor="start" font-weight="400">checked:</text>
+<text x="828.0" y="174.0" font-size="12" fill="#0f172a" text-anchor="start" font-weight="600">fill 94.3%, waste 0.99%</text>
+<text x="828.0" y="192.0" font-size="12" fill="#0f172a" text-anchor="start" font-weight="400">vs 1.72% at equal fill</text>
+</svg>

@@ -1,0 +1,449 @@
+{
+ "groups": [
+  {
+   "title": "Numbers behind the report",
+   "blurb": "Each step's metrics.json, written by its script in scripts/. Every number in the report comes from one of these.",
+   "items": [
+    {
+     "path": "results/fetch/metrics.json",
+     "title": "fetch/metrics.json",
+     "desc": "The extract: dataset revision, licence, stores, series and days.",
+     "size": "1 KB",
+     "kind": "json",
+     "document": "previews/results_fetch_metrics_json.md",
+     "facts": [
+      [
+       "Lines",
+       "39"
+      ]
+     ]
+    },
+    {
+     "path": "results/audit/metrics.json",
+     "title": "audit/metrics.json",
+     "desc": "Data audit: gaps, zero days, stockout shares, censoring, intermittency.",
+     "size": "2 KB",
+     "kind": "json",
+     "document": "previews/results_audit_metrics_json.md",
+     "facts": [
+      [
+       "Lines",
+       "61"
+      ]
+     ]
+    },
+    {
+     "path": "results/uncensor/metrics.json",
+     "title": "uncensor/metrics.json",
+     "desc": "Recovering hidden demand: the test with known answers, and the uplift.",
+     "size": "3 KB",
+     "kind": "json",
+     "document": "previews/results_uncensor_metrics_json.md",
+     "facts": [
+      [
+       "Lines",
+       "104"
+      ]
+     ]
+    },
+    {
+     "path": "results/forecast/metrics.json",
+     "title": "forecast/metrics.json",
+     "desc": "Forecast backtest, next day: error, bias, CRPS, coverage, quantile crossing.",
+     "size": "6 KB",
+     "kind": "json",
+     "document": "previews/results_forecast_metrics_json.md",
+     "facts": [
+      [
+       "Lines",
+       "195"
+      ]
+     ]
+    },
+    {
+     "path": "results/forecast/metrics_h2.json",
+     "title": "forecast/metrics_h2.json",
+     "desc": "Forecast backtest, demand over the next 2 days.",
+     "size": "5 KB",
+     "kind": "json",
+     "document": "previews/results_forecast_metrics_h2_json.md",
+     "facts": [
+      [
+       "Lines",
+       "177"
+      ]
+     ]
+    },
+    {
+     "path": "results/forecast/metrics_h3.json",
+     "title": "forecast/metrics_h3.json",
+     "desc": "Forecast backtest, demand over the next 3 days.",
+     "size": "5 KB",
+     "kind": "json",
+     "document": "previews/results_forecast_metrics_h3_json.md",
+     "facts": [
+      [
+       "Lines",
+       "177"
+      ]
+     ]
+    },
+    {
+     "path": "results/forecast/metrics_h4.json",
+     "title": "forecast/metrics_h4.json",
+     "desc": "Forecast backtest, demand over the next 4 days.",
+     "size": "5 KB",
+     "kind": "json",
+     "document": "previews/results_forecast_metrics_h4_json.md",
+     "facts": [
+      [
+       "Lines",
+       "177"
+      ]
+     ]
+    },
+    {
+     "path": "results/forecast/metrics_h5.json",
+     "title": "forecast/metrics_h5.json",
+     "desc": "Forecast backtest, demand over the next 5 days.",
+     "size": "5 KB",
+     "kind": "json",
+     "document": "previews/results_forecast_metrics_h5_json.md",
+     "facts": [
+      [
+       "Lines",
+       "177"
+      ]
+     ]
+    },
+    {
+     "path": "results/order/metrics.json",
+     "title": "order/metrics.json",
+     "desc": "Orders for day 80: totals, shelf-cap and pack-rounding effects.",
+     "size": "1 KB",
+     "kind": "json",
+     "document": "previews/results_order_metrics_json.md",
+     "facts": [
+      [
+       "Lines",
+       "38"
+      ]
+     ]
+    },
+    {
+     "path": "results/simulate/metrics.json",
+     "title": "simulate/metrics.json",
+     "desc": "Replay of every policy, matched fill rate, bootstrap intervals, sensitivity.",
+     "size": "54 KB",
+     "kind": "json",
+     "document": "previews/results_simulate_metrics_json.md",
+     "facts": [
+      [
+       "Lines",
+       "1,557"
+      ]
+     ]
+    },
+    {
+     "path": "results/replay_by_store/metrics.json",
+     "title": "replay_by_store/metrics.json",
+     "desc": "The replay totals per store, from the day-by-day ledger.",
+     "size": "20 KB",
+     "kind": "json",
+     "document": "previews/results_replay_by_store_metrics_json.md",
+     "facts": [
+      [
+       "Lines",
+       "507"
+      ]
+     ]
+    },
+    {
+     "path": "results/pilot/metrics.json",
+     "title": "pilot/metrics.json",
+     "desc": "Simulated pilot: 2 pilot against 2 control stores, DiD against the known effect.",
+     "size": "5 KB",
+     "kind": "json",
+     "document": "previews/results_pilot_metrics_json.md",
+     "facts": [
+      [
+       "Lines",
+       "205"
+      ]
+     ]
+    },
+    {
+     "path": "results/stock_hmm/metrics.json",
+     "title": "stock_hmm/metrics.json",
+     "desc": "Stock reliability on a synthetic corruption (not real stock data).",
+     "size": "2 KB",
+     "kind": "json",
+     "document": "previews/results_stock_hmm_metrics_json.md",
+     "facts": [
+      [
+       "Lines",
+       "60"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Orders",
+   "blurb": "The order proposal for day 80 (2024-06-16), one row per series.",
+   "items": [
+    {
+     "path": "results/order/orders.csv",
+     "title": "order/orders.csv",
+     "desc": "Units, packs and expected profit per series; the same rows are in the Orders tab.",
+     "size": "22 KB",
+     "kind": "csv",
+     "facts": [
+      [
+       "Rows",
+       "647"
+      ],
+      [
+       "Columns",
+       "7: series_id, inventory_position, median_demand, order_continuous_no_pack_no_cap, order_units, packs, expected_profit"
+      ]
+     ],
+     "sample": {
+      "columns": [
+       "series_id",
+       "inventory_position",
+       "median_demand",
+       "order_continuous_no_pack_no_cap",
+       "order_units",
+       "packs",
+       "expected_profit"
+      ],
+      "rows": [
+       [
+        "0",
+        "13.93",
+        "21.1",
+        "21.4",
+        "24.0",
+        "4",
+        "3.574"
+       ],
+       [
+        "1",
+        "3.95",
+        "7.61",
+        "9.89",
+        "12.0",
+        "2",
+        "1.92"
+       ],
+       [
+        "2",
+        "10.03",
+        "27.09",
+        "39.35",
+        "36.0",
+        "6",
+        "9.282"
+       ],
+       [
+        "3",
+        "1.98",
+        "3.87",
+        "6.62",
+        "6.0",
+        "1",
+        "1.177"
+       ],
+       [
+        "4",
+        "2.61",
+        "6.49",
+        "9.94",
+        "6.0",
+        "1",
+        "1.789"
+       ],
+       [
+        "5",
+        "4.77",
+        "10.56",
+        "13.69",
+        "12.0",
+        "2",
+        "2.895"
+       ],
+       [
+        "6",
+        "3.63",
+        "8.25",
+        "10.89",
+        "12.0",
+        "2",
+        "2.26"
+       ],
+       [
+        "7",
+        "2.53",
+        "4.93",
+        "5.37",
+        "6.0",
+        "1",
+        "1.152"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "title": "Figures",
+   "blurb": "The charts in the report, as the scripts drew them.",
+   "items": [
+    {
+     "path": "results/audit/audit.png",
+     "title": "audit/audit.png",
+     "desc": "Stockout hours per day, by hour, intermittency classes, daily totals.",
+     "size": "146 KB",
+     "kind": "image",
+     "image": "previews/results_audit_audit_png.png"
+    },
+    {
+     "path": "results/uncensor/uncensor.png",
+     "title": "uncensor/uncensor.png",
+     "desc": "Recovery error by in-stock share, bias, one series observed vs recovered.",
+     "size": "117 KB",
+     "kind": "image",
+     "image": "previews/results_uncensor_uncensor_png.png"
+    },
+    {
+     "path": "results/forecast/forecast.png",
+     "title": "forecast/forecast.png",
+     "desc": "Calibration curves, CRPS by model, the worst quantile crossing.",
+     "size": "147 KB",
+     "kind": "image",
+     "image": "previews/results_forecast_forecast_png.png"
+    },
+    {
+     "path": "results/order/order.png",
+     "title": "order/order.png",
+     "desc": "Expected profit against order size with the pack multiples marked.",
+     "size": "66 KB",
+     "kind": "image",
+     "image": "previews/results_order_order_png.png"
+    },
+    {
+     "path": "results/simulate/policies.png",
+     "title": "simulate/policies.png",
+     "desc": "Waste, fill rate and profit by policy; the waste against fill-rate frontier.",
+     "size": "116 KB",
+     "kind": "image",
+     "image": "previews/results_simulate_policies_png.png"
+    },
+    {
+     "path": "results/simulate/sensitivity.png",
+     "title": "simulate/sensitivity.png",
+     "desc": "Gain of d over margin and shelf life.",
+     "size": "73 KB",
+     "kind": "image",
+     "image": "previews/results_simulate_sensitivity_png.png"
+    },
+    {
+     "path": "results/stock_hmm/stock_hmm.png",
+     "title": "stock_hmm/stock_hmm.png",
+     "desc": "True, book and filtered stock for one series (synthetic).",
+     "size": "122 KB",
+     "kind": "image",
+     "image": "previews/results_stock_hmm_stock_hmm_png.png"
+    },
+    {
+     "path": "figures/01_trap_one_day.svg",
+     "title": "01_trap_one_day.svg",
+     "desc": "One real day: sales stop when the shelf is flagged empty.",
+     "size": "6 KB",
+     "kind": "image",
+     "image": "previews/figures_01_trap_one_day_svg.svg"
+    },
+    {
+     "path": "figures/02_method.svg",
+     "title": "02_method.svg",
+     "desc": "The five steps and the check behind each.",
+     "size": "5 KB",
+     "kind": "image",
+     "image": "previews/figures_02_method_svg.svg"
+    },
+    {
+     "path": "figures/03_roi_readout.svg",
+     "title": "03_roi_readout.svg",
+     "desc": "Waste and profit at equal fill rate.",
+     "size": "3 KB",
+     "kind": "image",
+     "image": "previews/figures_03_roi_readout_svg.svg"
+    }
+   ]
+  },
+  {
+   "title": "Database",
+   "blurb": "How the database is built, and example queries. The live tables are in the Database tab.",
+   "items": [
+    {
+     "path": "pipeline/sql/schema.sql",
+     "title": "schema.sql",
+     "desc": "Creates the tables and the read-only role.",
+     "size": "16 KB",
+     "kind": "text",
+     "document": "previews/pipeline_sql_schema_sql.md",
+     "facts": [
+      [
+       "Lines",
+       "260"
+      ]
+     ]
+    },
+    {
+     "path": "pipeline/sql/queries.sql",
+     "title": "queries.sql",
+     "desc": "Example questions in SQL.",
+     "size": "5 KB",
+     "kind": "text",
+     "document": "previews/pipeline_sql_queries_sql.md",
+     "facts": [
+      [
+       "Lines",
+       "105"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Documents",
+   "blurb": "",
+   "items": [
+    {
+     "path": "report.md",
+     "title": "report.md",
+     "desc": "The client readout, as shown in the Report tab.",
+     "size": "33 KB",
+     "kind": "report"
+    },
+    {
+     "path": "webapp/data/report/freshorder-report.pdf",
+     "title": "freshorder-report.pdf",
+     "desc": "The same readout as a PDF, printed from the Report tab.",
+     "size": "2.5 MB",
+     "kind": "pdf",
+     "href": "report/freshorder-report.pdf"
+    },
+    {
+     "path": "README.md",
+     "title": "README.md",
+     "desc": "The method write-up: every step, its check and its limits.",
+     "size": "29 KB",
+     "kind": "markdown",
+     "document": "previews/README.md"
+    }
+   ]
+  }
+ ]
+}

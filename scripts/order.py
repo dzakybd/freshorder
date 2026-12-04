@@ -55,6 +55,8 @@ def main():
     ap.add_argument("--pack", type=float, default=6.0, help="case pack in units")
     ap.add_argument("--cap-days", type=float, default=2.0, help="shelf capacity as days of mean demand (0 = none)")
     ap.add_argument("--stock-days", type=float, default=0.4, help="demo inventory position as days of mean demand")
+    ap.add_argument("--export-explain", default=None, help="also write the per-series decision details (quantiles, "
+                    "optimum, cap, both pack neighbours, profit curve) to this JSON file, e.g. data/orders_explain.json")
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -122,6 +124,8 @@ def main():
             w.writerow([int(z["sid"][rows][i]), round(ip[i], 2), round(q[i, 1], 2), round(free["q_cont"][i], 2),
                         packed["q"][i], int(round(packed["q"][i] / a.pack)), round(packed["ep"][i], 3)])
     print(json.dumps(m, indent=1))
+    if a.export_explain:
+        export_explain(a, z, rows, h_eff, m["selling_window_days"], ip, q, cap, econ, free, capped, packed, profit, scen_h, scen_w)
 
     # one series, expected profit vs order
     i = int(np.argsort(mean_dem)[n // 2])
@@ -146,6 +150,47 @@ def main():
     ax[1].set(title="Order as a multiple of mean daily demand, all series", xlabel="order / mean demand", ylabel="series")
     fig.tight_layout()
     fig.savefig(out / "order.png", dpi=130)
+
+
+def export_explain(a, z, rows, h_eff, w, ip, q, cap, econ, free, capped, packed, profit, scen_h, scen_w):
+    """Per-series "why this order" numbers, from the same arrays that produced orders.csv (no recomputation of the order).
+
+    dh_q / dw_q are the 19 forecast quantiles of demand over the protection horizon and the selling window, sorted and
+    floored at 0 as quantiles_to_scenarios uses them. The pack neighbours are the two candidates the shelf-life-aware
+    newsvendor compares; the curve is expected profit at every whole unit from 0 to the shelf cap (or 1.5 x the p95)."""
+    def quant(hh):
+        zz = z if hh == h_eff else np.load(Path(a.data_dir) / f"forecast_h{hh}.npz")
+        rr = np.where(zz["origin"] == a.origin)[0]
+        return np.sort(np.maximum(zz[f"Q_{a.variant}"][rr] * UNIT_SCALE, 0.0), axis=1)
+    dh, dw = quant(h_eff), quant(w)
+    pack = a.pack
+    room = np.full(ip.shape, np.inf) if cap is None else np.maximum(cap - ip, 0.0)
+    k0, kmax = np.floor(packed["q_cont_capped"] / pack), np.floor(room / pack)
+    lo, hi = np.minimum(k0, kmax) * pack, np.minimum(k0 + 1, kmax) * pack
+    p_lo, p_hi = profit(lo), profit(hi)
+    out = []
+    for i in range(len(rows)):
+        top = max(cap[i] if cap is not None else 0.0, 1.5 * dh[i, -1], hi[i])
+        g = np.arange(0, np.ceil(top) + 1, 1.0)
+        tot = np.broadcast_to(ip[i] + g, (1, len(g)))
+        if a.single_period:
+            cv = expected_profit(tot, scen_h[i:i + 1], econ, np.broadcast_to(g, (1, len(g))))[0]
+        else:
+            cv = _marginal_profit_integral(ip[i:i + 1], tot, scen_h[i:i + 1], scen_w[i:i + 1], econ)[0]
+        out.append({
+            "series_id": int(z["sid"][rows][i]), "origin": a.origin, "ip": float(ip[i]), "median_demand": float(q[i, 1]),
+            "cu": econ.underage, "co": econ.overage, "critical_ratio": econ.critical_ratio,
+            "dh_q": dh[i].tolist(), "dw_q": dw[i].tolist(),
+            "q_cont": float(free["q_cont"][i]), "q_cont_capped": float(capped["q_cont_capped"][i]),
+            "cap": None if cap is None else float(cap[i]),
+            "cap_binds": bool(capped["q_cont"][i] > capped["q_cont_capped"][i] + 1e-9), "pack": pack,
+            "pack_lo_units": float(lo[i]), "pack_hi_units": float(hi[i]), "profit_lo": float(p_lo[i]), "profit_hi": float(p_hi[i]),
+            "order_units": float(packed["q"][i]), "packs": int(round(packed["q"][i] / pack)), "expected_profit": float(packed["ep"][i]),
+            "curve_units": g.tolist(), "curve_profit": cv.tolist(),
+        })
+    Path(a.export_explain).parent.mkdir(parents=True, exist_ok=True)
+    Path(a.export_explain).write_text(json.dumps({"origin": a.origin, "variant": a.variant, "horizon_days": h_eff,
+                                                  "selling_window_days": w, "rows": out}))
 
 
 if __name__ == "__main__":

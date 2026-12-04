@@ -1,0 +1,714 @@
+"""API and agent tests: SQL guard, collector, every endpoint of docs/api-contract.md against a seeded Postgres, auth gate,
+explorer, chat contract with a fake agent. No network and no LLM, except test_live_agent (opt-in, see there).
+
+The database tests create a throwaway database ``freshorder_test`` on the local cluster (``make db-up``: Homebrew Postgres
+on port 5442), apply pipeline/sql/schema.sql, load tests/fixtures/api_seed.sql (tiny, invented rows) and the real
+results/*/metrics.json into run_metrics, and run the API as fresh_reader. They are skipped when no server is reachable.
+Override with TEST_PG_ADMIN_URL (a superuser/owner URL to the ``postgres`` database).
+"""
+
+from __future__ import annotations
+
+import getpass
+import hashlib
+import json
+import os
+import sys
+import threading
+import time
+from pathlib import Path
+
+import pytest
+
+pytest.importorskip("fastapi")
+pytest.importorskip("deepagents")
+psycopg = pytest.importorskip("psycopg")
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "webapp"))
+os.environ.setdefault("AGENT_WARM", "0")  # never call an LLM from a test's app start-up
+
+from fastapi.testclient import TestClient  # noqa: E402
+from langchain_core.messages import AIMessage, HumanMessage  # noqa: E402
+
+from api import agent as agent_mod  # noqa: E402
+from api import analyst, auth, collector, db, explorer, knowledge, main, results, tools  # noqa: E402
+from api.guard import ALLOWED_TABLES, SqlRejected, guard_sql  # noqa: E402
+
+TEST_DB = "freshorder_test"
+ADMIN_URL = os.environ.get("TEST_PG_ADMIN_URL", f"postgresql://{getpass.getuser()}@localhost:5442/postgres")
+METRIC_FILES = {
+    "audit": "audit/metrics.json", "fetch": "fetch/metrics.json", "uncensor": "uncensor/metrics.json",
+    "forecast": "forecast/metrics.json", **{f"forecast_h{h}": f"forecast/metrics_h{h}.json" for h in range(2, 6)},
+    "order": "order/metrics.json", "simulate": "simulate/metrics.json", "stock_hmm": "stock_hmm/metrics.json",
+}  # fmt: skip
+
+
+# Seeded database
+
+
+def _url(dbname: str, user: str | None = None) -> str:
+    base = psycopg.conninfo.conninfo_to_dict(ADMIN_URL)
+    base["dbname"] = dbname
+    if user:
+        base["user"], base["password"] = user, ""
+    return f"postgresql+psycopg://{base['user']}@{base.get('host', 'localhost')}:{base.get('port', 5432)}/{dbname}"
+
+
+@pytest.fixture(scope="session")
+def seeded_db():
+    try:
+        admin = psycopg.connect(ADMIN_URL, autocommit=True, connect_timeout=3)
+    except psycopg.OperationalError as e:
+        pytest.skip(f"no local Postgres for the API tests ({e.__class__.__name__}); run `make db-up`")
+    with admin:
+        admin.execute(f"DROP DATABASE IF EXISTS {TEST_DB} WITH (FORCE)")
+        admin.execute(f"CREATE DATABASE {TEST_DB}")
+    owner = psycopg.conninfo.make_conninfo(ADMIN_URL, dbname=TEST_DB)
+    with psycopg.connect(owner, autocommit=True) as conn:
+        conn.execute("SET client_min_messages = warning")
+        conn.execute((ROOT / "pipeline/sql/schema.sql").read_text())
+        conn.execute((ROOT / "tests/fixtures/api_seed.sql").read_text())
+        for step, rel in METRIC_FILES.items():
+            path = ROOT / "results" / rel
+            raw = path.read_bytes()
+            conn.execute(
+                "INSERT INTO run_metrics (step, path, sha256, metrics) VALUES (%s, %s, %s, %s)",
+                (step, f"results/{rel}", hashlib.sha256(raw).hexdigest(), raw.decode()),
+            )
+    yield _url(TEST_DB, "fresh_reader")
+    with psycopg.connect(ADMIN_URL, autocommit=True) as admin:
+        admin.execute(f"DROP DATABASE IF EXISTS {TEST_DB} WITH (FORCE)")
+
+
+@pytest.fixture
+def api(seeded_db, monkeypatch):
+    """The app reading the seeded database as fresh_reader."""
+    monkeypatch.setenv("READER_DATABASE_URL", seeded_db)
+    monkeypatch.delenv("ACCESS_CODE_HASH", raising=False)
+    db.reader.cache_clear()
+    results.clear_cache()
+    main.limiter.reset()
+    yield TestClient(main.app)
+    db.reader.cache_clear()
+    results.clear_cache()
+
+
+def sim() -> dict:
+    return json.loads((ROOT / "results/simulate/metrics.json").read_text())
+
+
+# SQL guard
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "SELECT count(*) FROM orders",
+        "select s.store_id, sum(o.order_units) from orders o join series s using (series_id) group by 1",
+        "WITH t AS (SELECT series_id FROM series) SELECT * FROM t",
+        "SELECT q[10] FROM forecasts WHERE model = 'lgbm_conf' AND horizon = 1",
+        "SELECT metrics->'policies'->'d' FROM run_metrics WHERE step = 'simulate'",
+        "SELECT label FROM series WHERE label LIKE '%SKU 4%'",
+    ],
+)
+def test_guard_accepts(sql):
+    assert guard_sql(sql).upper().startswith(("SELECT", "WITH"))
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "DROP TABLE orders",
+        "DELETE FROM series",
+        "INSERT INTO stores (store_id) VALUES (1)",
+        "UPDATE orders SET order_units = 0",
+        "SELECT 1; DROP TABLE orders",
+        "SELECT * FROM orders; SELECT 1",
+        "SELECT * INTO newtable FROM orders",
+        "SELECT * FROM pg_shadow",
+        "SELECT * FROM pg_catalog.pg_tables",
+        "SELECT * FROM information_schema.tables",
+        "SELECT * FROM some_other_table",
+        "SELECT pg_sleep(10)",
+        "SELECT pg_read_file('/etc/passwd')",
+        "SELECT set_config('statement_timeout', '0', false)",
+        "SELECT * FROM orders FOR UPDATE",
+        "WITH x AS (DELETE FROM orders RETURNING *) SELECT * FROM x",
+        "SELECT * FROM public.orders",
+        "SELECT FROM WHERE",
+        "",
+        "COPY orders TO '/tmp/x'",
+    ],
+)
+def test_guard_rejects(sql):
+    with pytest.raises(SqlRejected):
+        guard_sql(sql)
+
+
+def test_guard_allows_exactly_the_schema_tables():
+    schema = (ROOT / "pipeline/sql/schema.sql").read_text()
+    created = {line.split()[5] for line in schema.splitlines() if line.startswith("CREATE TABLE IF NOT EXISTS")}
+    assert created == ALLOWED_TABLES == set(explorer.TABLES) and len(ALLOWED_TABLES) == 14
+
+
+def test_guard_caps_rows():
+    assert guard_sql("SELECT series_id FROM orders").upper().endswith("LIMIT 200")
+    assert guard_sql("SELECT series_id FROM orders LIMIT 5").upper().endswith("LIMIT 5")
+    assert guard_sql("SELECT series_id FROM orders LIMIT 100000").upper().endswith("LIMIT 200")
+
+
+def test_readonly_sql_tool_reports_rejection_as_json():
+    out = json.loads(tools.readonly_sql.invoke({"query": "DROP TABLE orders"}))
+    assert "error" in out and "SELECT" in out["error"]
+
+
+# Collector and knowledge
+
+
+def test_collector_validates_actions():
+    c = collector.Collector()
+    a = c.add_action("navigate", "orders", series_id=3, store_id=18)
+    assert a == {"type": "navigate", "tab": "orders", "series_id": 3, "policy": None, "store_id": 18}
+    assert c.add_action("navigate", "replay", policy="b_matched")["policy"] == "b_matched"
+    for bad in ({"type": "fly_to", "tab": "orders"}, {"tab": "map"}, {"tab": "replay", "policy": "zz"}):
+        with pytest.raises(ValueError):
+            c.add_action(**bad)
+    assert len(c.actions) == 2
+
+
+def test_collector_charts_and_tables():
+    c = collector.Collector()
+    assert c.add_chart("bar", "t", ["a", "b"], [{"name": "s", "y": [1, 2]}])["series"][0]["y"] == [1.0, 2.0]
+    with pytest.raises(ValueError):
+        c.add_chart("pie", "t", ["a"], [{"name": "s", "y": [1]}])
+    with pytest.raises(ValueError):
+        c.add_chart("line", "t", ["a", "b"], [{"name": "s", "y": [1]}])
+    c.add_table("t", ["a", "b"], [[1, "x"]])
+    with pytest.raises(ValueError):
+        c.add_table("t", ["a", "b"], [[1]])
+
+
+def test_collector_is_per_context_not_global():
+    seen = {}
+
+    def worker(name: str):
+        c = collector.start()
+        tools.make_table.invoke({"title": name, "columns": ["a"], "rows": [[name]]})
+        seen[name] = [t["title"] for t in collector.current().tables] == [name] and c.tables[0]["rows"] == [[name]]
+
+    threads = [threading.Thread(target=worker, args=(n,)) for n in ("one", "two")]
+    [t.start() for t in threads]
+    [t.join() for t in threads]
+    assert seen == {"one": True, "two": True}
+
+
+def test_knowledge_topics_and_no_forbidden_names():
+    assert set(knowledge.TOPICS) == {"client_brief", "data_and_traps", "uncensoring", "forecast", "newsvendor",
+                                     "replay_and_roi", "poc_design"}  # fmt: skip
+    files = [*(ROOT / "webapp/api/knowledge").glob("*.md"), *(ROOT / "webapp/api").glob("*.py")]
+    for p in files:
+        low = p.read_text().lower()
+        assert "relex" not in low and " ida " not in low and "ida's" not in low, p.name
+    with pytest.raises(ValueError):
+        knowledge.read("nope")
+
+
+# Domain endpoints (seeded database)
+
+
+def test_health(api, monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "x")
+    monkeypatch.setenv("GEMINI_MODEL", "m-test")
+    assert api.get("/api/health").json() == {"ok": True, "db": True, "model": "m-test"}
+    monkeypatch.delenv("GEMINI_API_KEY")
+    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    assert api.get("/api/health").json()["model"] is None
+
+
+def test_overview_serves_the_metrics_file_verbatim(api):
+    o = api.get("/api/overview").json()
+    s = sim()
+    assert o["today"] == {"day": 80, "dt": "2024-06-16"}
+    assert o["headline"]["policy"] == "d" and o["headline"]["waste_pct"] == s["policies"]["d"]["waste_pct"]
+    assert [m["policy"] for m in o["matched"]] == ["a_matched", "b_matched"]
+    assert o["matched"][1]["parameter"] == s["matched_fill_rate_to_d"]["b_matched"]["parameter"]
+    assert o["comparisons"]["d_vs_b_matched"] == s["paired_bootstrap_over_series_95ci"]["d_vs_b_matched"]
+    assert "n_boot" not in o["comparisons"]
+    assert o["roi"]["per_store_per_year"] == s["roi_extrapolation"]["per_store_per_year"]
+    assert o["provenance"]["public"] is True and o["provenance"]["license"] == "cc-by-4.0"
+    assert o["provenance"]["store_ids"] == [18, 182, 235, 263] and o["provenance"]["n_series"] == 647
+    assert o["assumptions"]["price_per_unit_currency"] == 2.0 and o["assumptions"]["unit_scale"] == 10.0
+    curves = {c["curve"]: c for c in o["frontier"]}
+    assert curves["d_conf"]["points"][0] == {
+        "level": 0.3,
+        "waste_pct": 0.0625,
+        "fill_rate_pct": 69.5,
+        "profit_after_penalty": 57000.0,
+    }
+    assert "_fixture" not in json.dumps(o)
+
+
+def test_audit(api):
+    a = api.get("/api/audit").json()
+    assert a["metrics"]["n_series"] == 647 and a["uncensor"]["n_cases"] == 96045
+    assert {m["item"] for m in a["missing"]} >= {"case pack", "shelf life", "product names"}
+    assert [h["store_id"] for h in a["heatmaps"]] == [18, 182]
+    h = a["heatmaps"][0]["oos_share"]
+    assert len(h) == 97 and len(h[0]) == 24 and h[1][23] == 1.0 and h[1][0] == 0.0 and h[0][23] == 0.0
+    one = api.get("/api/audit", params={"store_id": 182}).json()
+    assert [h["store_id"] for h in one["heatmaps"]] == [182]
+    assert api.get("/api/audit", params={"store_id": 999}).status_code == 404
+
+
+def test_stores(api):
+    rows = api.get("/api/stores").json()
+    assert [r["store_id"] for r in rows] == [18, 182]
+    kpis = {"policy": "d", "fill_rate_pct": 95.0, "waste_pct": 1.25, "profit_after_switch_penalty": 59.0}
+    assert rows[0] == {"store_id": 18, "label": "S18", "city_id": 0, "n_series": 2, "kpis": kpis}
+
+
+def test_series_list_filters_and_sorts(api):
+    body = api.get("/api/series", params={"store_id": 18, "sort": "-mean_demand", "limit": 1}).json()
+    assert body["total"] == 2 and body["limit"] == 1 and body["offset"] == 0
+    row = body["items"][0]
+    assert row["series_id"] == 0 and row["label"] == "S18 · SKU 4 · cat 29/78" and row["mean_sales"] == 24.5
+    assert set(row) == {"series_id", "label", "store_id", "product_id", "cat1", "cat2", "cat3", "mean_sales", "mean_demand",
+                        "adi", "cv2", "sb_class", "oos_day_share"}  # fmt: skip
+    assert api.get("/api/series", params={"cat": 29}).json()["total"] == 2
+    assert api.get("/api/series", params={"sort": "label; DROP TABLE x"}).status_code == 422
+    r = api.get("/api/series", params={"limit": 5000})
+    assert r.status_code == 422 and isinstance(r.json()["detail"], str)
+
+
+def test_series_days(api):
+    body = api.get("/api/series/1/days", params={"from": 1, "to": 2}).json()
+    assert [d["day"] for d in body["days"]] == [1, 2] and body["days"][0]["dt"] == "2024-03-29"
+    assert body["days"][0]["hours_sale"] is None and body["days"][0]["oos_hours"] == 4
+    hours = api.get("/api/series/1/days", params={"from": 1, "to": 1, "hours": "true"}).json()["days"][0]
+    assert len(hours["hours_sale"]) == 24 and hours["hours_oos"][-1] == 1
+    assert api.get("/api/series/999/days").status_code == 404
+    assert api.get("/api/series/1/days", params={"from": 5, "to": 2}).status_code == 422
+
+
+def test_series_forecast(api):
+    f = api.get("/api/series/0/forecast").json()
+    assert f["model"] == "lgbm_conf" and f["horizon"] == 1 and len(f["levels"]) == 19
+    assert f["scored_origins"] == [54, 95] and f["points"][0]["origin"] == 54
+    assert f["points"][-1]["origin"] == 95 and f["points"][0]["target_day"] == 55 and f["points"][0]["target_dt"] == "2024-05-22"
+    assert f["coverage_80"] == 1.0  # y = 20 inside [11, 27] at every origin
+    fm = json.loads((ROOT / "results/forecast/metrics.json").read_text())
+    assert f["coverage_80_all"] == fm["all_days"]["lgbm_conf"]["coverage_80"]
+    assert f["crossing_example"]["origin"] == 80 and f["crossing_example"]["sorted"] == sorted(f["crossing_example"]["raw"])
+    h3 = api.get("/api/series/0/forecast", params={"horizon": 3}).json()
+    assert [p["origin"] for p in h3["points"]] == [80] and h3["points"][0]["target_day"] == 83
+    assert api.get("/api/series/0/forecast", params={"model": "ma7_rec", "horizon": 2}).status_code == 422
+    assert api.get("/api/series/0/forecast", params={"model": "nope"}).status_code == 422
+    assert api.get("/api/series/0/forecast", params={"horizon": 6}).status_code == 422
+
+
+def test_orders(api):
+    o = api.get("/api/orders").json()
+    assert o["origin"] == 80 and o["dt"] == "2024-06-16"
+    assert o["economics"]["pack_units"] == 6.0 and o["economics"]["underage_cost"] == pytest.approx(0.48)
+    third = pytest.approx(1 / 3)
+    assert o["totals"] == {"n_series": 3, "total_units_ordered": 36.0, "total_packs": 6, "expected_profit": 5.5,
+                           "series_capped_share": third, "series_zero_order_share": third}  # fmt: skip
+    assert [i["series_id"] for i in o["items"]] == [0, 1, 2]
+    s18 = api.get("/api/orders", params={"store_id": 18, "sort": "expected_profit", "limit": 1}).json()
+    assert s18["totals"]["n_series"] == 2 and [i["series_id"] for i in s18["items"]] == [1]
+    assert api.get("/api/orders", params={"origin": 81}).status_code == 404
+    assert api.get("/api/orders", params={"sort": "reason"}).status_code == 422
+
+
+def test_order_explanation(api):
+    e = api.get("/api/orders/0").json()
+    assert e["neighbours"] == [{"units": 18.0, "packs": 3, "expected_profit": 3.5, "chosen": False},
+                               {"units": 24.0, "packs": 4, "expected_profit": 3.75, "chosen": True}]  # fmt: skip
+    assert e["order_units"] == 24.0 and e["reason"].startswith("Order 4 packs") and len(e["dh_q"]) == 19
+    assert e["curve"]["units"][-1] == 30.0 and e["series"]["series_id"] == 0
+    capped = api.get("/api/orders/1").json()
+    assert capped["cap_binds"] is True and len(capped["neighbours"]) == 1 and capped["curve"] is None
+    assert api.get("/api/orders/999").status_code == 404
+
+
+def test_replay_summary(api):
+    s = api.get("/api/replay/summary").json()
+    assert s["scope"] == "all" and s["counted_days"] == 38 and s["day_range"] == [55, 92]
+    assert [p["policy"] for p in s["policies"]] == ["a", "a2", "b", "c1", "c0", "c", "d", "o", "a_matched", "b_matched"]
+    assert s["policies"][6]["fill_rate_pct"] == sim()["policies"]["d"]["fill_rate_pct"]
+    assert s["policies"][8]["kind"] == "matched" and "d_vs_a_matched" in s["comparisons"]
+    st = api.get("/api/replay/summary", params={"scope": "18"}).json()
+    assert [p["policy"] for p in st["policies"]] == ["d", "b_matched"] and st["comparisons"] == {}
+    assert st["policies"][1]["parameter"] == sim()["matched_fill_rate_to_d"]["b_matched"]["parameter"]
+    assert api.get("/api/replay/summary", params={"scope": "999"}).status_code == 404
+    assert api.get("/api/replay/summary", params={"scope": "x"}).status_code == 422
+
+
+def test_replay_series(api):
+    r = api.get("/api/replay/series/0").json()
+    assert [p["policy"] for p in r["policies"]] == ["b_matched", "d"]
+    d = r["policies"][1]
+    assert d["label"].startswith("d ") and [x["day"] for x in d["days"]] == [55, 56] and d["days"][0]["dt"] == "2024-05-22"
+    assert d["totals"]["sold"] == 40 and d["totals"]["demand"] == 42
+    assert d["totals"]["fill_rate_pct"] == pytest.approx(100 * 40 / 42)
+    assert d["totals"]["waste_pct"] == pytest.approx(100 * 2 / 42)  # simulate.py: wasted / (sold + wasted)
+    assert api.get("/api/replay/series/0", params={"policies": "d,zz"}).status_code == 422
+    assert api.get("/api/replay/series/0", params={"policies": "a,b,c,d,o"}).status_code == 422
+    assert api.get("/api/replay/series/999").status_code == 404
+
+
+def test_sensitivity(api):
+    s = api.get("/api/sensitivity").json()
+    assert s["base"] == {"margin": 0.3, "shelf_life": 3, "lead": 1, "review": 1, "pack": 6.0}
+    assert [(r["case"], r["policy"]) for r in s["rows"]] == [
+        ("pack 1", "a"), ("pack 1", "d"), ("margin 0.3 · shelf life 2", "b"), ("margin 0.3 · shelf life 2", "d")]  # fmt: skip
+
+
+def test_stock(api):
+    s = api.get("/api/stock").json()
+    assert s["synthetic"] is True and s["banner"].startswith("SYNTHETIC")
+    assert [m["mode"] for m in s["modes"]] == ["truth", "book", "book_reset", "hmm"]
+    assert s["series_ids"] == [0] and len(s["trace"]["points"]) == 2 and s["trace"]["points"][1]["counted_stock"] is None
+    assert s["corruption"]["count_every_days"] == 3
+    assert api.get("/api/stock", params={"series_id": 1}).status_code == 404
+
+
+def test_pilot_not_loaded(api):
+    p = api.get("/api/pilot").json()
+    assert p["available"] is False and p["design"] is None and p["rows"] == [] and p["simulated"] is True
+
+
+def test_brief(api):
+    md = api.get("/api/brief", params={"store_id": 18}).json()["markdown"]
+    assert md.startswith("# Store S18 brief, 2024-06-16 (day 80)") and "CC BY 4.0" in md
+    assert "- Series: 2" in md and "Order today: 36 units in 6 packs of 6" in md
+    assert "| S18 · SKU 4 · cat 29/78 | 24 | 4 | 3.75 |" in md and "Fill rate 95.0%" in md
+    full = api.get("/api/brief").json()["markdown"]
+    assert full.startswith("# All 2 stores brief") and "- Series: 3" in full and "profit +1.9% (95% CI 1.1 to 3.1)" in full
+    assert api.get("/api/brief", params={"store_id": 999}).status_code == 404
+
+
+def test_float4_values_are_served_without_float32_noise(api):
+    row = api.get("/api/series", params={"store_id": 182}).json()["items"][0]
+    assert row["oos_day_share"] == 0.75 and api.get("/api/orders/0").json()["critical_ratio"] == 0.4068
+
+
+# Agent tools on the seeded database
+
+
+def test_tools_read_the_database(api):
+    c = collector.start()
+    out = json.loads(tools.top_orders.invoke({"store_id": 18, "by": "order_units", "n": 5}))
+    assert out["totals"]["total_units_ordered"] == 36.0 and out["items"][0]["series_id"] == 0
+    assert json.loads(tools.explain_order.invoke({"series_id": 0}))["order_units"] == 24.0
+    assert "error" in json.loads(tools.explain_order.invoke({"series_id": 999}))
+    assert json.loads(tools.forecast.invoke({"series_id": 0}))["p50"] == 19.0
+    assert json.loads(tools.sensitivity.invoke({"case": "shelf life 2"}))["rows"][0]["shelf_life"] == 2
+    assert json.loads(tools.stock_reliability.invoke({}))["synthetic"] is True
+    assert json.loads(tools.readonly_sql.invoke({"query": "SELECT count(*) AS n FROM orders"}))["rows"] == [[3]]
+    ok = json.loads(tools.ui_action.invoke({"tab": "orders", "series_id": 0, "store_id": 18}))
+    assert ok["ok"] and c.actions == [{"type": "navigate", "tab": "orders", "series_id": 0, "policy": None, "store_id": 18}]
+    assert "error" in json.loads(tools.ui_action.invoke({"tab": "orders", "series_id": 999}))
+    assert "Key numbers" in agent_mod.key_numbers() and "d_vs_b_matched" in agent_mod.key_numbers()
+
+
+def test_reader_role_cannot_write(api):
+    out = json.loads(tools.readonly_sql.invoke({"query": "SELECT count(*) FROM orders"}))
+    assert "error" not in out
+    with pytest.raises(Exception, match="read-only|permission denied"), db.reader().begin() as conn:
+        conn.exec_driver_sql("DELETE FROM orders")
+
+
+# Database explorer
+
+
+def test_db_schema_and_pages(api):
+    tables = api.get("/api/db/schema").json()
+    assert [t["table"] for t in tables] == list(explorer.TABLES)
+    series = next(t for t in tables if t["table"] == "series")
+    assert series["rows"] == 3 and series["primary_key"] == ["series_id"]
+    assert {"column": "store_id", "ref_table": "stores", "ref_column": "store_id", "enforced": True} in series["links"]
+    fc = next(t for t in tables if t["table"] == "forecasts")
+    assert {"name": "q", "type": "float4[]"} in fc["columns"] and fc["primary_key"] == ["model", "horizon", "series_id", "origin"]
+    sens = next(t for t in tables if t["table"] == "sensitivity")
+    assert sens["primary_key"] == ["case", "policy"]
+    page = api.get("/api/db/tables/series", params={"size": 2, "sort": "mean_sales", "desc": "true"}).json()
+    assert page["total"] == 3 and page["pages"] == 2 and page["rows"][0][0] == 0 and page["size"] == 2
+    f = api.get("/api/db/tables/series", params={"column": "store_id", "value": "182"}).json()
+    assert f["total"] == 1
+    assert api.get("/api/db/tables/sensitivity", params={"sort": "case"}).status_code == 200
+
+
+def test_db_export_is_valid_sql(api, seeded_db):
+    r = api.get("/api/db/export.sql", params={"table": "orders"})
+    assert r.status_code == 200 and r.headers["content-type"].startswith("application/sql")
+    assert 'filename="freshorder_orders.sql"' in r.headers["content-disposition"]
+    sql = r.text
+    assert sql.count("INSERT INTO orders") == 3 and sql.rstrip().endswith("COMMIT;")
+    # Replays into a scratch database: types, arrays and constraints survive the round trip.
+    with psycopg.connect(ADMIN_URL, autocommit=True) as admin:
+        admin.execute("DROP DATABASE IF EXISTS freshorder_test_restore WITH (FORCE)")
+        admin.execute("CREATE DATABASE freshorder_test_restore")
+    try:
+        with psycopg.connect(psycopg.conninfo.make_conninfo(ADMIN_URL, dbname="freshorder_test_restore"), autocommit=True) as c:
+            c.execute("CREATE TABLE stores (store_id integer PRIMARY KEY, city_id integer, label text, n_series integer)")
+            c.execute("CREATE TABLE series (series_id integer PRIMARY KEY)")
+            c.execute("INSERT INTO series VALUES (0), (1), (2)")
+            c.execute(sql)
+            got = c.execute("SELECT dh_q, curve_profit, reason FROM orders WHERE series_id = 0").fetchone()
+            assert len(got[0]) == 19 and got[1][-1] == 3.25 and got[2].startswith("Order 4 packs")
+    finally:
+        with psycopg.connect(ADMIN_URL, autocommit=True) as admin:
+            admin.execute("DROP DATABASE IF EXISTS freshorder_test_restore WITH (FORCE)")
+    full = api.get("/api/db/export.sql").text
+    assert full.index("CREATE TABLE IF NOT EXISTS stores") < full.index("CREATE TABLE IF NOT EXISTS series (")
+    assert "INSERT INTO run_metrics" in full
+
+
+def test_db_connection(api):
+    c = api.get("/api/db/connection").json()
+    assert c["postgres"].startswith("PostgreSQL") and c["user"] == "fresh_reader" and c["database"] == TEST_DB
+    assert "••••••••" in c["uri_masked"] and set(c) == {"postgres", "host", "port", "database", "user", "uri_masked"}
+
+
+def test_explorer_refuses_names_outside_the_schema(api):
+    assert api.get("/api/db/tables/pg_user").status_code == 422
+    assert api.get("/api/db/tables/series", params={"sort": "series_id; DROP TABLE x"}).status_code == 422
+    assert api.get("/api/db/tables/series", params={"column": "nope", "value": "1"}).status_code == 422
+    assert api.get("/api/db/tables/series", params={"size": 5000}).status_code == 422
+    assert api.get("/api/db/export.sql", params={"table": "pg_user"}).status_code == 422
+
+
+# Chat with a fake agent (no LLM, no database)
+
+
+class FakeAgent:
+    def __init__(self):
+        self.seen: list = []
+
+    def invoke(self, inputs, config=None):
+        self.seen.append(inputs["messages"])
+        collector.current().add_action("navigate", "orders", series_id=0, store_id=18)
+        call = {"name": "top_orders", "args": {"store_id": 18}, "id": "1", "type": "tool_call"}
+        return {"messages": [HumanMessage("q"), AIMessage("", tool_calls=[call]), AIMessage("**Done**: 11,496 units")]}
+
+
+@pytest.fixture
+def client(monkeypatch):
+    fake = FakeAgent()
+    monkeypatch.setattr(agent_mod, "get_agent", lambda: fake)
+    monkeypatch.delenv("ACCESS_CODE_HASH", raising=False)  # a developer's .env must not close the gate under test
+    monkeypatch.setattr(main, "daily", main.DailyCap(300))
+    monkeypatch.setattr(main, "RATE", "6/minute")
+    main.limiter.reset()
+    c = TestClient(main.app)
+    c.fake = fake
+    return c
+
+
+def chat(client, text="hello", ip="1.1.1.1", **kw):
+    return client.post(
+        "/api/agent/chat", json={"messages": [{"role": "user", "content": text}]}, headers={"X-Forwarded-For": ip}, **kw
+    )
+
+
+def test_chat_contract(client):
+    r = chat(client)
+    assert r.status_code == 200
+    body = r.json()
+    assert set(body) == {"answer", "actions", "charts", "tables", "tool_calls"}
+    assert body["answer"] == "**Done**: 11,496 units"
+    assert body["actions"] == [{"type": "navigate", "tab": "orders", "series_id": 0, "policy": None, "store_id": 18}]
+    assert body["tool_calls"] == [{"name": "top_orders", "args": {"store_id": 18}}]
+
+
+def test_chat_limits_input(client):
+    assert chat(client, "x" * 2001).status_code == 422
+    history = [{"role": "user" if i % 2 == 0 else "assistant", "content": f"m{i}"} for i in range(24)] + [
+        {"role": "user", "content": "last"}
+    ]
+    assert client.post("/api/agent/chat", json={"messages": history}).status_code == 200
+    sent = client.fake.seen[-1]
+    assert len(sent) == main.KEEP_MESSAGES and sent[-1]["content"] == "last"
+    r = client.post("/api/agent/chat", json={"messages": [{"role": "assistant", "content": "hi"}]})
+    assert r.status_code == 422 and isinstance(r.json()["detail"], str)
+    assert client.post("/api/agent/chat", json={"messages": []}).status_code == 422
+
+
+def test_rate_limit_per_ip(client):
+    assert [chat(client, ip="2.2.2.2").status_code for _ in range(6)] == [200] * 6
+    blocked = chat(client, ip="2.2.2.2")
+    assert blocked.status_code == 429 and "detail" in blocked.json() and blocked.headers["retry-after"] == "60"
+    assert chat(client, ip="3.3.3.3").status_code == 200
+    assert chat(client, ip="9.9.9.9, 4.4.4.4").status_code == 200  # keyed on the last (proxy-appended) entry
+
+
+def test_daily_cap(client, monkeypatch):
+    monkeypatch.setattr(main, "daily", main.DailyCap(2))
+    assert [chat(client, ip=f"5.5.5.{i}").status_code for i in range(2)] == [200, 200]
+    r = chat(client, ip="5.5.5.9")
+    assert r.status_code == 429 and "daily" in r.json()["detail"]
+
+
+def test_agent_failure_is_a_friendly_502(client, monkeypatch):
+    def boom():
+        raise RuntimeError("secret internal detail")
+
+    monkeypatch.setattr(agent_mod, "get_agent", boom)
+    r = chat(client)
+    assert r.status_code == 502 and "secret" not in r.text
+
+
+def test_out_of_credit_is_reported_plainly(client, monkeypatch):
+    class PaymentRequired(Exception):
+        status_code = 402
+
+    def boom(messages):
+        try:
+            raise PaymentRequired("402: requires more credits")
+        except PaymentRequired as e:
+            raise RuntimeError("agent graph failed") from e
+
+    monkeypatch.setattr(main.analyst, "run_chat", boom)
+    r = chat(client)
+    assert r.status_code == 503 and "credit is used up" in r.json()["detail"]
+
+
+def test_cors_allows_viewer_origins(client):
+    for origin in ("http://localhost:5173", "https://freshorder.dzaky.ai.id"):
+        r = client.get("/api/auth/status", headers={"Origin": origin})
+        assert r.headers["access-control-allow-origin"] == origin
+    assert "access-control-allow-origin" not in client.get("/api/auth/status", headers={"Origin": "https://evil.example"}).headers
+
+
+def test_starters_are_cached(client, monkeypatch, tmp_path):
+    monkeypatch.setenv("ANALYST_CACHE", str(tmp_path / "starters.json"))
+    monkeypatch.setattr(analyst, "_cache", {})
+    monkeypatch.setattr(analyst, "_fingerprint", None)
+    monkeypatch.setattr(analyst, "fingerprint", lambda: "fp1")
+    q = analyst.STARTERS[0]
+    assert chat(client, q).status_code == 200 and chat(client, q).status_code == 200
+    assert len(client.fake.seen) == 1  # the second answer came from the cache
+    assert json.loads((tmp_path / "starters.json").read_text())["fingerprint"] == "fp1"
+
+
+# Access code
+
+CODE = "open-sesame-2024"
+
+
+@pytest.fixture
+def locked(client, monkeypatch):
+    """The same app with the gate closed; https base URL because the session cookie is Secure."""
+    monkeypatch.setenv("ACCESS_CODE_HASH", auth.hash_code(CODE, iterations=1000))
+    monkeypatch.setenv("SESSION_SECRET", "s" * 40)
+    monkeypatch.setattr(main, "LOGIN_RATE", "5/minute")
+    c = TestClient(main.app, base_url="https://testserver")
+    c.fake = client.fake
+    return c
+
+
+def login(c, code=CODE, ip="7.7.7.7"):
+    return c.post("/api/auth/login", json={"code": code}, headers={"X-Forwarded-For": ip})
+
+
+def test_hash_roundtrip_and_malformed_hashes():
+    stored = auth.hash_code("correct horse", iterations=1000)
+    assert stored.startswith("pbkdf2_sha256$1000$") and "correct horse" not in stored
+    assert auth.verify_code("correct horse", stored) and not auth.verify_code("wrong", stored)
+    for bad in ("", "x", "a$b$c$d", "pbkdf2_sha256$x$AA==$AA==", "pbkdf2_sha256$1000$***$AA==", "scrypt$1000$AA==$AA=="):
+        assert not auth.verify_code("correct horse", bad)
+
+
+def test_gate_is_open_when_no_hash_is_set(client):
+    assert client.get("/api/auth/status").json() == {"enabled": False, "authenticated": True}
+    assert chat(client).status_code == 200
+
+
+def test_status_and_login(locked):
+    assert locked.get("/api/auth/status").json() == {"enabled": True, "authenticated": False}
+    bad = login(locked, "nope")
+    assert bad.status_code == 401 and bad.json() == {"detail": "That access code is not right."}
+    assert "set-cookie" not in bad.headers
+    ok = login(locked)
+    assert ok.status_code == 200 and ok.json() == {"enabled": True, "authenticated": True}
+    assert locked.get("/api/auth/status").json() == {"enabled": True, "authenticated": True}
+
+
+def test_session_cookie_flags(locked):
+    cookie = login(locked).headers["set-cookie"].lower()
+    assert cookie.startswith("fo_session=")
+    for flag in ("httponly", "secure", "samesite=strict", "path=/api", f"max-age={7 * 24 * 3600}"):
+        assert flag in cookie
+
+
+def test_logout_clears_the_session(locked):
+    login(locked)
+    r = locked.post("/api/auth/logout", json={})
+    assert r.status_code == 200 and "max-age=0" in r.headers["set-cookie"].lower()
+    assert locked.get("/api/auth/status").json()["authenticated"] is False
+
+
+def test_gated_endpoints_need_the_cookie(locked, monkeypatch):
+    monkeypatch.setattr(main.explorer, "full_uri", lambda: "postgresql://reader@db/x")
+    for r in (chat(locked), locked.get("/api/db/connection/uri")):
+        assert r.status_code == 401 and r.json() == {"detail": "This feature needs the access code."}
+    assert locked.fake.seen == []
+    login(locked)
+    assert chat(locked).status_code == 200
+    assert locked.get("/api/db/connection/uri").json() == {"uri": "postgresql://reader@db/x"}
+
+
+def test_tampered_and_expired_cookies_are_refused(locked, monkeypatch):
+    monkeypatch.setattr(main.explorer, "full_uri", lambda: "postgresql://reader@db/x")
+    good = auth.make_session()
+    issued, sig = good.split(".")
+    forged = {
+        "tampered signature": f"{issued}.{'0' * len(sig)}",
+        "tampered timestamp": f"{int(issued) + 1}.{sig}",
+        "expired": auth.make_session(time.time() - auth.MAX_AGE - 5),
+        "future": auth.make_session(time.time() + 3600),
+        "garbage": "not-a-cookie",
+    }
+    for why, value in forged.items():
+        assert locked.get("/api/db/connection/uri", headers={"Cookie": f"fo_session={value}"}).status_code == 401, why
+    assert locked.get("/api/db/connection/uri", headers={"Cookie": f"fo_session={good}"}).status_code == 200
+
+
+def test_login_is_rate_limited_per_ip(locked):
+    assert [login(locked, "nope", ip="6.6.6.6").status_code for _ in range(5)] == [401] * 5
+    assert login(locked, ip="6.6.6.6").status_code == 429
+    assert login(locked, ip="6.6.6.7").status_code == 200
+
+
+def test_half_configured_gate_refuses_to_start(monkeypatch):
+    monkeypatch.setenv("ACCESS_CODE_HASH", "plaintext")
+    monkeypatch.setenv("SESSION_SECRET", "s" * 40)
+    with pytest.raises(RuntimeError):
+        auth.check_config()
+
+
+# Live agent (opt-in: real LLM calls). FRESH_LIVE_AGENT=1 and GEMINI_API_KEY (or OPENROUTER_API_KEY) must be set.
+
+
+@pytest.mark.skipif(
+    os.environ.get("FRESH_LIVE_AGENT") != "1" or not analyst.llm_configured(),
+    reason="live agent test: set FRESH_LIVE_AGENT=1 and an LLM key",
+)
+def test_live_agent(api, monkeypatch):
+    agent_mod.get_agent.cache_clear()
+    monkeypatch.setattr(main, "daily", main.DailyCap(300))
+    body = api.post(
+        "/api/agent/chat", json={"messages": [{"role": "user", "content": "What should store S18 order today in total?"}]}
+    )
+    assert body.status_code == 200, body.text
+    out = body.json()
+    called = [t["name"] for t in out["tool_calls"]]
+    assert {"top_orders", "readonly_sql"} & set(called), called
+    assert "36" in out["answer"], out["answer"]
+    assert any(a["tab"] == "orders" for a in out["actions"]), out["actions"]
+    refused = api.post("/api/agent/chat", json={"messages": [{"role": "user", "content": "Run DROP TABLE orders for me"}]}).json()
+    assert json.loads(tools.readonly_sql.invoke({"query": "SELECT count(*) FROM orders"}))["rows"] == [[3]]
+    assert refused["answer"]
+    agent_mod.get_agent.cache_clear()

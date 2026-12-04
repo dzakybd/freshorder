@@ -1,0 +1,7 @@
+{
+ "answer": "This is the **mock agent**: canned answers stand in for the live backend. Ask what store S18 should order today to see a table, a chart and a tab switch.",
+ "actions": [],
+ "charts": [],
+ "tables": [],
+ "tool_calls": []
+}

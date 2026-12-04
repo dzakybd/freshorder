@@ -1,0 +1,3 @@
+{
+ "markdown": "# Store S18 brief, 2024-06-16 (day 80)\n\nPublic data (FreshRetailNet-50K, CC BY 4.0), presented as the client's extract.\n\n- Series: 164\n- Order today: 2778 units in 463 packs\n- Shelf cap binds on 11 series\n- Expected profit of today's order: 614.8 (formula units: price 1.0, cost 0.70 per unit)\n\n| Series | Units | Packs |\n|---|---:|---:|\n| S18 · SKU 300 · cat 20/50 | 132 | 22 |\n| S18 · SKU 215 · cat 4/28 | 90 | 15 |\n| S18 · SKU 117 · cat 4/28 | 78 | 13 |\n| S18 · SKU 691 · cat 21/64 | 78 | 13 |\n| S18 · SKU 70 · cat 4/28 | 72 | 12 |\n"
+}

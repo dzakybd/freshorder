@@ -1,0 +1,794 @@
+[
+ {
+  "table": "stores",
+  "description": "The client's 4 stores (public FreshRetailNet-50K, city 0).",
+  "rows": 4,
+  "primary_key": [
+   "store_id"
+  ],
+  "links": [],
+  "columns": [
+   {
+    "name": "store_id",
+    "type": "integer"
+   },
+   {
+    "name": "city_id",
+    "type": "integer"
+   },
+   {
+    "name": "label",
+    "type": "text"
+   },
+   {
+    "name": "n_series",
+    "type": "integer"
+   }
+  ]
+ },
+ {
+  "table": "series",
+  "description": "One row per store x SKU: category ids, label, mean sales and recovered demand, demand class, stockout share.",
+  "rows": 647,
+  "primary_key": [
+   "series_id"
+  ],
+  "links": [
+   {
+    "column": "store_id",
+    "ref_table": "stores",
+    "ref_column": "store_id",
+    "enforced": true
+   }
+  ],
+  "columns": [
+   {
+    "name": "series_id",
+    "type": "integer"
+   },
+   {
+    "name": "store_id",
+    "type": "integer"
+   },
+   {
+    "name": "product_id",
+    "type": "integer"
+   },
+   {
+    "name": "cat1",
+    "type": "integer"
+   },
+   {
+    "name": "cat2",
+    "type": "integer"
+   },
+   {
+    "name": "cat3",
+    "type": "integer"
+   },
+   {
+    "name": "label",
+    "type": "text"
+   },
+   {
+    "name": "mean_sales",
+    "type": "real"
+   },
+   {
+    "name": "mean_demand",
+    "type": "real"
+   },
+   {
+    "name": "adi",
+    "type": "real"
+   },
+   {
+    "name": "cv2",
+    "type": "real"
+   },
+   {
+    "name": "sb_class",
+    "type": "text"
+   },
+   {
+    "name": "oos_day_share",
+    "type": "real"
+   }
+  ]
+ },
+ {
+  "table": "series_days",
+  "description": "Daily sales, recovered demand, stockout hours and the 24 hourly values per series.",
+  "rows": 62759,
+  "primary_key": [
+   "series_id",
+   "day"
+  ],
+  "links": [
+   {
+    "column": "series_id",
+    "ref_table": "series",
+    "ref_column": "series_id",
+    "enforced": true
+   }
+  ],
+  "columns": [
+   {
+    "name": "series_id",
+    "type": "integer"
+   },
+   {
+    "name": "day",
+    "type": "smallint"
+   },
+   {
+    "name": "dt",
+    "type": "date"
+   },
+   {
+    "name": "sales",
+    "type": "real"
+   },
+   {
+    "name": "demand",
+    "type": "real"
+   },
+   {
+    "name": "demand_pooled",
+    "type": "real"
+   },
+   {
+    "name": "share_in",
+    "type": "real"
+   },
+   {
+    "name": "oos_hours",
+    "type": "smallint"
+   },
+   {
+    "name": "low_conf",
+    "type": "boolean"
+   },
+   {
+    "name": "discount",
+    "type": "real"
+   },
+   {
+    "name": "holiday",
+    "type": "boolean"
+   },
+   {
+    "name": "activity",
+    "type": "boolean"
+   },
+   {
+    "name": "hours_sale",
+    "type": "float4[]"
+   },
+   {
+    "name": "hours_oos",
+    "type": "int2[]"
+   }
+  ]
+ },
+ {
+  "table": "forecasts",
+  "description": "Quantile forecasts (19 levels) per series, origin, model and horizon, with the recovered-demand target.",
+  "rows": 215451,
+  "primary_key": [
+   "model",
+   "horizon",
+   "series_id",
+   "origin"
+  ],
+  "links": [
+   {
+    "column": "series_id",
+    "ref_table": "series",
+    "ref_column": "series_id",
+    "enforced": true
+   }
+  ],
+  "columns": [
+   {
+    "name": "model",
+    "type": "text"
+   },
+   {
+    "name": "horizon",
+    "type": "smallint"
+   },
+   {
+    "name": "series_id",
+    "type": "integer"
+   },
+   {
+    "name": "origin",
+    "type": "smallint"
+   },
+   {
+    "name": "y",
+    "type": "real"
+   },
+   {
+    "name": "y_obs",
+    "type": "real"
+   },
+   {
+    "name": "clean",
+    "type": "boolean"
+   },
+   {
+    "name": "q",
+    "type": "float4[]"
+   }
+  ]
+ },
+ {
+  "table": "orders",
+  "description": "Recommended order per series and decision day, with everything needed to explain it.",
+  "rows": 647,
+  "primary_key": [
+   "origin",
+   "series_id"
+  ],
+  "links": [
+   {
+    "column": "series_id",
+    "ref_table": "series",
+    "ref_column": "series_id",
+    "enforced": true
+   }
+  ],
+  "columns": [
+   {
+    "name": "origin",
+    "type": "smallint"
+   },
+   {
+    "name": "series_id",
+    "type": "integer"
+   },
+   {
+    "name": "ip",
+    "type": "real"
+   },
+   {
+    "name": "median_demand",
+    "type": "real"
+   },
+   {
+    "name": "cu",
+    "type": "real"
+   },
+   {
+    "name": "co",
+    "type": "real"
+   },
+   {
+    "name": "critical_ratio",
+    "type": "real"
+   },
+   {
+    "name": "dh_q",
+    "type": "float4[]"
+   },
+   {
+    "name": "dw_q",
+    "type": "float4[]"
+   },
+   {
+    "name": "q_cont",
+    "type": "real"
+   },
+   {
+    "name": "q_cont_capped",
+    "type": "real"
+   },
+   {
+    "name": "cap",
+    "type": "real"
+   },
+   {
+    "name": "cap_binds",
+    "type": "boolean"
+   },
+   {
+    "name": "pack",
+    "type": "real"
+   },
+   {
+    "name": "pack_lo_units",
+    "type": "real"
+   },
+   {
+    "name": "pack_hi_units",
+    "type": "real"
+   },
+   {
+    "name": "profit_lo",
+    "type": "real"
+   },
+   {
+    "name": "profit_hi",
+    "type": "real"
+   },
+   {
+    "name": "order_units",
+    "type": "real"
+   },
+   {
+    "name": "packs",
+    "type": "integer"
+   },
+   {
+    "name": "expected_profit",
+    "type": "real"
+   },
+   {
+    "name": "curve_units",
+    "type": "float4[]"
+   },
+   {
+    "name": "curve_profit",
+    "type": "float4[]"
+   },
+   {
+    "name": "reason",
+    "type": "text"
+   }
+  ]
+ },
+ {
+  "table": "policies",
+  "description": "The ordering policies compared in the replay.",
+  "rows": 10,
+  "primary_key": [
+   "policy"
+  ],
+  "links": [],
+  "columns": [
+   {
+    "name": "policy",
+    "type": "text"
+   },
+   {
+    "name": "label",
+    "type": "text"
+   },
+   {
+    "name": "description",
+    "type": "text"
+   },
+   {
+    "name": "kind",
+    "type": "text"
+   },
+   {
+    "name": "sort_order",
+    "type": "smallint"
+   },
+   {
+    "name": "params",
+    "type": "jsonb"
+   }
+  ]
+ },
+ {
+  "table": "replay_days",
+  "description": "Day-by-day replay ledger: delivered, sold, wasted, lost, recovered demand and stock per policy and series.",
+  "rows": 245860,
+  "primary_key": [
+   "policy",
+   "series_id",
+   "day"
+  ],
+  "links": [
+   {
+    "column": "policy",
+    "ref_table": "policies",
+    "ref_column": "policy",
+    "enforced": true
+   },
+   {
+    "column": "series_id",
+    "ref_table": "series",
+    "ref_column": "series_id",
+    "enforced": true
+   }
+  ],
+  "columns": [
+   {
+    "name": "policy",
+    "type": "text"
+   },
+   {
+    "name": "series_id",
+    "type": "integer"
+   },
+   {
+    "name": "day",
+    "type": "smallint"
+   },
+   {
+    "name": "delivered",
+    "type": "real"
+   },
+   {
+    "name": "sold",
+    "type": "real"
+   },
+   {
+    "name": "wasted",
+    "type": "real"
+   },
+   {
+    "name": "lost",
+    "type": "real"
+   },
+   {
+    "name": "demand",
+    "type": "real"
+   },
+   {
+    "name": "on_hand_end",
+    "type": "real"
+   }
+  ]
+ },
+ {
+  "table": "replay_summary",
+  "description": "Replay KPIs per policy, for all stores and per store.",
+  "rows": 50,
+  "primary_key": [
+   "policy",
+   "scope"
+  ],
+  "links": [
+   {
+    "column": "policy",
+    "ref_table": "policies",
+    "ref_column": "policy",
+    "enforced": true
+   }
+  ],
+  "columns": [
+   {
+    "name": "policy",
+    "type": "text"
+   },
+   {
+    "name": "scope",
+    "type": "text"
+   },
+   {
+    "name": "waste_pct",
+    "type": "real"
+   },
+   {
+    "name": "lost_sales_pct",
+    "type": "real"
+   },
+   {
+    "name": "fill_rate_pct",
+    "type": "real"
+   },
+   {
+    "name": "gross_margin",
+    "type": "real"
+   },
+   {
+    "name": "gross_margin_pct_of_sales",
+    "type": "real"
+   },
+   {
+    "name": "profit_after_switch_penalty",
+    "type": "real"
+   },
+   {
+    "name": "units_sold",
+    "type": "real"
+   },
+   {
+    "name": "units_wasted",
+    "type": "real"
+   },
+   {
+    "name": "units_lost",
+    "type": "real"
+   },
+   {
+    "name": "units_demand",
+    "type": "real"
+   }
+  ]
+ },
+ {
+  "table": "sensitivity",
+  "description": "Replay KPIs when one assumption changes, and over the margin x shelf-life grid.",
+  "rows": 96,
+  "primary_key": [
+   "case",
+   "policy"
+  ],
+  "links": [],
+  "columns": [
+   {
+    "name": "case",
+    "type": "text"
+   },
+   {
+    "name": "policy",
+    "type": "text"
+   },
+   {
+    "name": "kind",
+    "type": "text"
+   },
+   {
+    "name": "margin",
+    "type": "real"
+   },
+   {
+    "name": "shelf_life",
+    "type": "smallint"
+   },
+   {
+    "name": "waste_pct",
+    "type": "real"
+   },
+   {
+    "name": "lost_sales_pct",
+    "type": "real"
+   },
+   {
+    "name": "fill_rate_pct",
+    "type": "real"
+   },
+   {
+    "name": "gross_margin",
+    "type": "real"
+   },
+   {
+    "name": "gross_margin_pct_of_sales",
+    "type": "real"
+   },
+   {
+    "name": "profit_after_switch_penalty",
+    "type": "real"
+   },
+   {
+    "name": "units_sold",
+    "type": "real"
+   },
+   {
+    "name": "units_wasted",
+    "type": "real"
+   }
+  ]
+ },
+ {
+  "table": "frontier",
+  "description": "Waste vs fill rate as the service level is swept, shelf life 3.",
+  "rows": 27,
+  "primary_key": [
+   "curve",
+   "level"
+  ],
+  "links": [],
+  "columns": [
+   {
+    "name": "curve",
+    "type": "text"
+   },
+   {
+    "name": "level",
+    "type": "real"
+   },
+   {
+    "name": "waste_pct",
+    "type": "real"
+   },
+   {
+    "name": "fill_rate_pct",
+    "type": "real"
+   },
+   {
+    "name": "profit_after_penalty",
+    "type": "real"
+   }
+  ]
+ },
+ {
+  "table": "stock_modes",
+  "description": "SYNTHETIC: replay KPIs when the book stock drifts, per stock-estimation mode.",
+  "rows": 4,
+  "primary_key": [
+   "mode"
+  ],
+  "links": [],
+  "columns": [
+   {
+    "name": "mode",
+    "type": "text"
+   },
+   {
+    "name": "label",
+    "type": "text"
+   },
+   {
+    "name": "waste_pct",
+    "type": "real"
+   },
+   {
+    "name": "lost_sales_pct",
+    "type": "real"
+   },
+   {
+    "name": "fill_rate_pct",
+    "type": "real"
+   },
+   {
+    "name": "gross_margin",
+    "type": "real"
+   },
+   {
+    "name": "gross_margin_pct_of_sales",
+    "type": "real"
+   },
+   {
+    "name": "profit_after_switch_penalty",
+    "type": "real"
+   },
+   {
+    "name": "units_sold",
+    "type": "real"
+   },
+   {
+    "name": "units_wasted",
+    "type": "real"
+   },
+   {
+    "name": "stock_mae_units",
+    "type": "real"
+   },
+   {
+    "name": "synthetic",
+    "type": "boolean"
+   }
+  ]
+ },
+ {
+  "table": "stock_trace",
+  "description": "SYNTHETIC: true, book, filtered and counted stock per series and day.",
+  "rows": 0,
+  "primary_key": [
+   "series_id",
+   "day"
+  ],
+  "links": [
+   {
+    "column": "series_id",
+    "ref_table": "series",
+    "ref_column": "series_id",
+    "enforced": true
+   }
+  ],
+  "columns": [
+   {
+    "name": "series_id",
+    "type": "integer"
+   },
+   {
+    "name": "day",
+    "type": "smallint"
+   },
+   {
+    "name": "true_stock",
+    "type": "real"
+   },
+   {
+    "name": "book_stock",
+    "type": "real"
+   },
+   {
+    "name": "filtered_stock",
+    "type": "real"
+   },
+   {
+    "name": "counted_stock",
+    "type": "real"
+   },
+   {
+    "name": "loss_units",
+    "type": "real"
+   }
+  ]
+ },
+ {
+  "table": "pilot_readout",
+  "description": "SIMULATED pilot vs control difference-in-differences readout.",
+  "rows": 0,
+  "primary_key": [
+   "metric"
+  ],
+  "links": [],
+  "columns": [
+   {
+    "name": "metric",
+    "type": "text"
+   },
+   {
+    "name": "unit",
+    "type": "text"
+   },
+   {
+    "name": "pilot_pre",
+    "type": "real"
+   },
+   {
+    "name": "pilot_post",
+    "type": "real"
+   },
+   {
+    "name": "control_pre",
+    "type": "real"
+   },
+   {
+    "name": "control_post",
+    "type": "real"
+   },
+   {
+    "name": "did",
+    "type": "real"
+   },
+   {
+    "name": "did_ci_lo",
+    "type": "real"
+   },
+   {
+    "name": "did_ci_hi",
+    "type": "real"
+   },
+   {
+    "name": "true_effect",
+    "type": "real"
+   },
+   {
+    "name": "note",
+    "type": "text"
+   }
+  ]
+ },
+ {
+  "table": "run_metrics",
+  "description": "Every results/*/metrics.json, verbatim, for provenance.",
+  "rows": 11,
+  "primary_key": [
+   "step"
+  ],
+  "links": [],
+  "columns": [
+   {
+    "name": "step",
+    "type": "text"
+   },
+   {
+    "name": "path",
+    "type": "text"
+   },
+   {
+    "name": "sha256",
+    "type": "text"
+   },
+   {
+    "name": "metrics",
+    "type": "jsonb"
+   },
+   {
+    "name": "loaded_at",
+    "type": "timestamp with time zone"
+   }
+  ]
+ }
+]

@@ -1,11 +1,68 @@
 [project]
-name = "open-fresh-ordering"
+name = "freshorder"
 version = "0.1.0"
-description = "Probabilistic fresh-demand forecasting and profit-maximising store orders, with a replay backtest"
-requires-python = ">=3.10"
+description = "Probabilistic fresh-demand forecasting and profit-maximising store orders, with a replay backtest and a client console"
+requires-python = ">=3.12"
 license = { text = "MIT" }
+# The experiment scripts in scripts/ carry their own PEP 723 dependencies (`uv run scripts/<x>.py`), so the base
+# install stays empty and the scripts reproduce the README numbers independently of the extras below.
 dependencies = []
 
+[project.optional-dependencies]
+# Loader: reads data/ and results/, writes Postgres (`freshops load`), exports the static site.
+pipeline = [
+    "numpy>=1.26",
+    "pandas>=2",
+    "pyarrow>=15",
+    "psycopg[binary]>=3.3.9",
+    "python-dotenv>=1.2.4",
+    "sqlalchemy>=2.1.9",
+    "typer>=0.29.2",
+]
+# API and agent. deepagents and the LangChain providers are pinned to the versions s2change runs in production.
+app = [
+    "deepagents==0.7.40",
+    "fastapi>=0.165.0",
+    "httpx>=0.28.1",
+    "langchain-google-genai==4.5.1",
+    "langchain-openai==1.8.3",
+    "psycopg[binary]>=3.3.9",
+    "python-dotenv>=1.2.4",
+    "pyyaml>=6.0.3",
+    "slowapi>=0.1.10",
+    "sqlalchemy>=2.1.9",
+    "sqlglot>=30.33.0",
+    "uvicorn[standard]>=0.54.0",
+]
+
+[project.scripts]
+freshops = "freshops.cli:app"
+
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-root = "pipeline"
+module-name = "freshops"
+
+[dependency-groups]
+dev = [
+    "numpy>=1.26",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.ruff]
+line-length = 130
+target-version = "py312"
+src = ["pipeline", "webapp", "scripts"]
+# The experiment scripts and their tests predate the lint setup and are kept byte for byte (README numbers).
+extend-exclude = ["scripts", "tests/test_core.py", "space", "data", "webapp/viewer"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "NPY", "SIM"]
+
 [tool.pytest.ini_options]
-pythonpath = ["scripts"]
+pythonpath = ["scripts", "webapp"]
 testpaths = ["tests"]

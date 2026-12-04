@@ -1,0 +1,185 @@
+{
+ "groups": [
+  {
+   "title": "Metrics",
+   "blurb": "Every number in the console and the report comes from one of these files.",
+   "items": [
+    {
+     "path": "results/fetch/metrics.json",
+     "title": "fetch/metrics.json",
+     "desc": "Which rows were taken from the public dataset: revision, city, stores, series and days.",
+     "size": "0.8 KB",
+     "kind": "json"
+    },
+    {
+     "path": "results/audit/metrics.json",
+     "title": "audit/metrics.json",
+     "desc": "Gaps, zeros, stockout shares, censoring evidence and demand classes of the extract.",
+     "size": "1.9 KB",
+     "kind": "json"
+    },
+    {
+     "path": "results/uncensor/metrics.json",
+     "title": "uncensor/metrics.json",
+     "desc": "Demand recovery: the known-answer test and the uplift on the real data.",
+     "size": "2.8 KB",
+     "kind": "json"
+    },
+    {
+     "path": "results/forecast/metrics.json",
+     "title": "forecast/metrics.json",
+     "desc": "Quantile forecast scores at horizon 1: WAPE, bias, CRPS, coverage, crossing rate, per model.",
+     "size": "5.6 KB",
+     "kind": "json"
+    },
+    {
+     "path": "results/order/metrics.json",
+     "title": "order/metrics.json",
+     "desc": "Today's (day 80) order run: economics, totals, cap and pack effects.",
+     "size": "1.2 KB",
+     "kind": "json"
+    },
+    {
+     "path": "results/simulate/metrics.json",
+     "title": "simulate/metrics.json",
+     "desc": "The replay: eight policies, matched baselines, bootstrap intervals, sensitivity, ROI extrapolation.",
+     "size": "52.4 KB",
+     "kind": "json"
+    },
+    {
+     "path": "results/stock_hmm/metrics.json",
+     "title": "stock_hmm/metrics.json",
+     "desc": "Synthetic stock-reliability study: the corruption model and four stock modes.",
+     "size": "2.2 KB",
+     "kind": "json"
+    }
+   ]
+  },
+  {
+   "title": "Orders",
+   "blurb": "Today's order for every series (day 80, 2024-06-16).",
+   "items": [
+    {
+     "path": "results/order/orders.csv",
+     "title": "order/orders.csv",
+     "desc": "647 rows: one order per series with pack, cap and expected profit.",
+     "size": "21.2 KB",
+     "kind": "csv",
+     "sample": {
+      "columns": [
+       "series_id",
+       "inventory_position",
+       "median_demand",
+       "order_continuous_no_pack_no_cap",
+       "order_units",
+       "packs",
+       "expected_profit"
+      ],
+      "rows": [
+       [
+        "0",
+        "13.93",
+        "21.1",
+        "21.4",
+        "24.0",
+        "4",
+        "3.574"
+       ],
+       [
+        "1",
+        "3.95",
+        "7.61",
+        "9.89",
+        "12.0",
+        "2",
+        "1.92"
+       ],
+       [
+        "2",
+        "10.03",
+        "27.09",
+        "39.35",
+        "36.0",
+        "6",
+        "9.282"
+       ],
+       [
+        "3",
+        "1.98",
+        "3.87",
+        "6.62",
+        "6.0",
+        "1",
+        "1.177"
+       ],
+       [
+        "4",
+        "2.61",
+        "6.49",
+        "9.94",
+        "6.0",
+        "1",
+        "1.789"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "title": "Figures",
+   "blurb": "The figures each script writes next to its metrics.",
+   "items": [
+    {
+     "path": "results/audit/audit.png",
+     "title": "audit/audit.png",
+     "desc": "Figure written by scripts/audit.py.",
+     "size": "142.9 KB",
+     "kind": "image"
+    },
+    {
+     "path": "results/uncensor/uncensor.png",
+     "title": "uncensor/uncensor.png",
+     "desc": "Figure written by scripts/uncensor.py.",
+     "size": "114.1 KB",
+     "kind": "image"
+    },
+    {
+     "path": "results/forecast/forecast.png",
+     "title": "forecast/forecast.png",
+     "desc": "Figure written by scripts/forecast.py.",
+     "size": "143.1 KB",
+     "kind": "image"
+    },
+    {
+     "path": "results/order/order.png",
+     "title": "order/order.png",
+     "desc": "Figure written by scripts/order.py.",
+     "size": "64.9 KB",
+     "kind": "image"
+    },
+    {
+     "path": "results/simulate/policies.png",
+     "title": "simulate/policies.png",
+     "desc": "Figure written by scripts/simulate.py.",
+     "size": "112.9 KB",
+     "kind": "image"
+    },
+    {
+     "path": "results/simulate/sensitivity.png",
+     "title": "simulate/sensitivity.png",
+     "desc": "Figure written by scripts/simulate.py.",
+     "size": "71.1 KB",
+     "kind": "image"
+    },
+    {
+     "path": "results/stock_hmm/stock_hmm.png",
+     "title": "stock_hmm/stock_hmm.png",
+     "desc": "Figure written by scripts/stock_hmm.py.",
+     "size": "119.3 KB",
+     "kind": "image"
+    }
+   ]
+  }
+ ]
+}

@@ -1,5 +1,21 @@
 data/
+# webapp/data is the site export (report, downloads, previews): deploy.sh pulls it from git, Caddy serves /web/ from it
+!webapp/data/
 __pycache__/
 .pytest_cache/
 .venv/
 *.pyc
+.ruff_cache/
+.DS_Store
+.cache/
+
+# local Postgres cluster (make db-up) and secrets
+.pgdata/
+.env
+.env.*
+!.env.example
+
+# viewer
+node_modules/
+webapp/viewer/dist/
+webapp/viewer/dist-site/

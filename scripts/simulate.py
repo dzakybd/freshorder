@@ -56,6 +56,7 @@ class Data:
         self.dir = Path(data_dir)
         d = pd.read_parquet(self.dir / "demand.parquet")
         g = lambda c: d.pivot(index="series_id", columns="day", values=c).values  # noqa: E731
+        self.series_ids = d.series_id.drop_duplicates().sort_values().to_numpy()  # row order of the pivots below
         self.D = g("demand") * UNIT_SCALE
         self.obs = g("sales") * UNIT_SCALE
         self.S, self.n_days = self.D.shape
@@ -124,7 +125,8 @@ def make_level_policy(kind, lvl, data, pack, cap_mult=2.0):
     return fn
 
 
-def replay(data, fn, shelf_life, lead, review, last_origin):
+def replay(data, fn, shelf_life, lead, review, last_origin, ledger=None):
+    """ledger: optional list; when given, one dict of (S,) arrays per counted day is appended (--export-ledger)."""
     S = data.S
     st = PerishableStock(S, shelf_life)
     pipe = {}
@@ -132,13 +134,17 @@ def replay(data, fn, shelf_life, lead, review, last_origin):
     tot = {k: np.zeros(S) for k in ("sold", "wasted", "lost", "dem")}
     for d in range(FIRST_ORIGIN, END_DAY + 1):
         if d > FIRST_ORIGIN:
-            st.receive(pipe.pop(d, np.zeros(S)))
+            delivered = pipe.pop(d, np.zeros(S))
+            st.receive(delivered)
             dem = data.D[:, d]
             sold = st.sell(dem)
             wasted = st.end_of_day()
             own[:, d] = sold
             if d >= COUNT_FROM:
                 tot["sold"] += sold; tot["wasted"] += wasted; tot["dem"] += dem; tot["lost"] += dem - sold
+                if ledger is not None:
+                    ledger.append({"day": d, "delivered": np.broadcast_to(delivered, (S,)).astype(float), "sold": sold,
+                                   "wasted": wasted, "lost": dem - sold, "demand": dem.astype(float), "on_hand_end": st.on_hand()})
         if d > last_origin or (d - FIRST_ORIGIN) % review or d + lead > END_DAY:
             continue
         ip = st.on_hand() + sum(pipe.values(), np.zeros(S))
@@ -147,7 +153,7 @@ def replay(data, fn, shelf_life, lead, review, last_origin):
 
 
 def run(data, policies, shelf_life=3, margin=0.30, lead=1, review=1, pack=6.0, cap_mult=2.0,
-        switch=0.6, salvage=0.0, future=1.0, z_b=0.95, price=1.0):
+        switch=0.6, salvage=0.0, future=1.0, z_b=0.95, price=1.0, ledgers=None):
     h = lead + review - 1
     econ = Econ(price, price * (1 - margin), salvage * price, switch, future)
     w = lead + shelf_life - 1
@@ -155,7 +161,7 @@ def run(data, policies, shelf_life=3, margin=0.30, lead=1, review=1, pack=6.0, c
     res = {}
     for pol in policies:
         fn = make_policy(pol, data, econ, shelf_life, lead, review, pack, cap_mult, z_b)
-        res[pol] = replay(data, fn, shelf_life, lead, review, last)
+        res[pol] = replay(data, fn, shelf_life, lead, review, last, None if ledgers is None else ledgers.setdefault(pol, []))
     return res, econ
 
 
@@ -182,6 +188,10 @@ def main():
     ap.add_argument("--out", default="results/simulate")
     ap.add_argument("--boot", type=int, default=300)
     ap.add_argument("--price-per-unit", type=float, default=2.0, help="assumed average retail price per unit, for the currency extrapolation")
+    ap.add_argument("--export-ledger", default=None, help="also write the day-by-day ledger of the main replays (base config, "
+                    "8 policies + a_matched/b_matched, counted days) to this parquet file, e.g. data/replay_days.parquet")
+    ap.add_argument("--ledger-only", action="store_true", help="with --export-ledger: stop after the ledger "
+                    "(skip bootstrap, sensitivity, frontier; metrics.json and figures are not written)")
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -209,6 +219,12 @@ def main():
         matched[name] = {"parameter": mid, "parameter_meaning": "multiplier on 7-day mean" if key == "a_mult" else "service level of normal safety stock",
                          **summarize(t, econ)}
     main_m.update({k: {kk: vv for kk, vv in v.items() if kk not in ("parameter", "parameter_meaning")} for k, v in matched.items()})
+
+    if a.export_ledger:
+        export_ledger(data, base, matched, last1, a.export_ledger)
+        if a.ledger_only:
+            print(json.dumps({"ledger": a.export_ledger, "policies": main_m}, indent=1))
+            return
 
     rng = np.random.default_rng(0)
     pairs = {"d_vs_a_matched": ("d", "a_matched"), "d_vs_b_matched": ("d", "b_matched"), "d_vs_a": ("d", "a"), "d_vs_b": ("d", "b"), "d_vs_c1": ("d", "c1"), "d_vs_c": ("d", "c"), "d_vs_oracle": ("d", "o")}
@@ -275,6 +291,24 @@ def main():
     (out / "metrics.json").write_text(json.dumps(m, indent=2))
     print(json.dumps({k: m[k] for k in ("policies", "paired_bootstrap_over_series_95ci", "roi_extrapolation")}, indent=1))
     figures(m, out)
+
+
+def export_ledger(data, base, matched, last1, path):
+    """Re-run the main replays (same functions, same parameters) and record every counted day per series.
+
+    Re-aggregating the ledger with summarize() reproduces metrics.json "policies" exactly."""
+    ledgers = {}
+    run(data, POLICIES, **base, ledgers=ledgers)
+    for pol, v in matched.items():
+        key = "a_mult" if pol == "a_matched" else "b_normal"
+        replay(data, make_level_policy(key, v["parameter"], data, 6.0), 3, 1, 1, last1, ledger=ledgers.setdefault(pol, []))
+    frames = []
+    for pol, led in ledgers.items():
+        for r in led:
+            frames.append(pd.DataFrame({"policy": pol, "series_id": data.series_ids, "day": r["day"],
+                                        **{k: r[k] for k in ("delivered", "sold", "wasted", "lost", "demand", "on_hand_end")}}))
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    pd.concat(frames, ignore_index=True).to_parquet(path, index=False)
 
 
 def figures(m, out):

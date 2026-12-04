@@ -1,0 +1,109 @@
+{
+ "answer": "Store S18 orders 2778 units today (day 80, 2024-06-16) across 164 series. The five largest orders are below; the largest is S18 · SKU 300 · cat 20/50 at 132 units (22 packs). Expected profit uses the assumed price 1.0 and cost 0.70 per unit. I opened the Orders tab on S18.",
+ "actions": [
+  {
+   "type": "navigate",
+   "tab": "orders",
+   "store_id": 18,
+   "series_id": 69,
+   "policy": null
+  }
+ ],
+ "charts": [
+  {
+   "type": "bar",
+   "title": "Order today, units (S18, top 5)",
+   "x": [
+    "S18 · SKU 300 · cat 20/50",
+    "S18 · SKU 215 · cat 4/28",
+    "S18 · SKU 117 · cat 4/28",
+    "S18 · SKU 691 · cat 21/64",
+    "S18 · SKU 70 · cat 4/28"
+   ],
+   "series": [
+    {
+     "name": "units",
+     "y": [
+      132.0,
+      90.0,
+      78.0,
+      78.0,
+      72.0
+     ]
+    }
+   ]
+  }
+ ],
+ "tables": [
+  {
+   "title": "Largest orders, S18, day 80",
+   "columns": [
+    "Series",
+    "Units",
+    "Packs",
+    "Cap binds",
+    "Expected profit"
+   ],
+   "rows": [
+    [
+     "S18 · SKU 300 · cat 20/50",
+     132.0,
+     22,
+     false,
+     32.453
+    ],
+    [
+     "S18 · SKU 215 · cat 4/28",
+     90.0,
+     15,
+     false,
+     24.42
+    ],
+    [
+     "S18 · SKU 117 · cat 4/28",
+     78.0,
+     13,
+     false,
+     16.017
+    ],
+    [
+     "S18 · SKU 691 · cat 21/64",
+     78.0,
+     13,
+     false,
+     19.604
+    ],
+    [
+     "S18 · SKU 70 · cat 4/28",
+     72.0,
+     12,
+     false,
+     19.314
+    ]
+   ]
+  }
+ ],
+ "tool_calls": [
+  {
+   "name": "top_orders",
+   "args": {
+    "store_id": 18,
+    "by": "order_units"
+   }
+  },
+  {
+   "name": "make_table",
+   "args": {
+    "title": "Largest orders, S18, day 80"
+   }
+  },
+  {
+   "name": "ui_action",
+   "args": {
+    "tab": "orders",
+    "store_id": 18,
+    "series_id": 69
+   }
+  }
+ ]
+}

@@ -1,0 +1,56 @@
+# freshorder.dzaky.ai.id: viewer (static) + API (FastAPI on 127.0.0.1:8320).
+# Append to /etc/caddy/Caddyfile, then: sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
+freshorder.dzaky.ai.id {
+    encode gzip
+
+    handle /api/* {
+        reverse_proxy 127.0.0.1:8320
+        request_body {
+            max_size 64KB
+        }
+    }
+
+    # Web assets (report, downloads, previews) served straight from the repo.
+    handle_path /web/* {
+        root * /home/ubuntu/freshorder/webapp/data
+        file_server
+    }
+
+    handle {
+        root * /home/ubuntu/freshorder/webapp/viewer/dist-site
+        try_files {path} /index.html
+        file_server
+    }
+
+    # Security headers on every response (static files, /web assets and the API).
+    header {
+        # Browsers must use HTTPS for a year, subdomains included.
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        # Do not guess a different MIME type than the one served (blocks script-from-upload tricks).
+        X-Content-Type-Options nosniff
+        # Cross-site requests get only our origin, not full URLs.
+        Referrer-Policy strict-origin-when-cross-origin
+        # The app never needs these sensors, so no page or embedded frame may ask for them.
+        Permissions-Policy "camera=(), microphone=(), geolocation=()"
+        # Legacy twin of frame-ancestors: nobody may embed the site in a frame (clickjacking).
+        X-Frame-Options DENY
+        # What the page may load. No third-party origins: fonts are system or bundled (KaTeX), scripts are bundled
+        # files (no inline script, no eval). Add an image origin here only if the report starts loading remote logos.
+        #   default-src 'self'                   anything not listed below must come from this site
+        #   script-src 'self'                    only the bundled JS
+        #   style-src 'self' 'unsafe-inline'     bundled CSS plus style="..." attributes the viewer and mermaid set
+        #   img-src 'self' data: blob:           figures, inline SVG/data icons, chart exports
+        #   connect-src 'self'                   fetch/XHR: the API and /web assets
+        #   object-src 'none'                    no plugins
+        #   base-uri 'self'                      an injected <base> cannot redirect relative URLs
+        #   form-action 'self'                   forms can only post back to this site
+        #   frame-ancestors 'none'               nobody may frame the site (CSP version of X-Frame-Options)
+        Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    }
+
+    # Do not announce the server software. `defer` so it also removes the header the upstream API (uvicorn) sets.
+    header {
+        -Server
+        defer
+    }
+}

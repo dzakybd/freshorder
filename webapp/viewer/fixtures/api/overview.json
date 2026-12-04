@@ -1,0 +1,442 @@
+{
+ "today": {
+  "day": 80,
+  "dt": "2024-06-16"
+ },
+ "provenance": {
+  "dataset": "Dingdong-Inc/FreshRetailNet-50K",
+  "revision": "c374e85975c82816c495acfa904cc55ab14a47d3",
+  "license": "cc-by-4.0",
+  "public": true,
+  "city_id": 0,
+  "store_ids": [
+   18,
+   182,
+   235,
+   263
+  ],
+  "n_series": 647,
+  "n_series_days": 62759,
+  "n_days": 97,
+  "first_date": "2024-03-28",
+  "last_date": "2024-07-02"
+ },
+ "assumptions": {
+  "price_per_unit_currency": 2.0,
+  "unit_cost_share_of_price": 0.7,
+  "counted_days": 38,
+  "stores": 4,
+  "skus_per_store": 161,
+  "note": "units are the dataset's normalised quantity x 10; currency amounts scale linearly with the assumed price per unit and with SKU count",
+  "unit_scale": 10.0
+ },
+ "headline": {
+  "policy": "d",
+  "label": "d  shelf-aware newsvendor, conformal quantiles",
+  "kind": "model",
+  "waste_pct": 0.986,
+  "lost_sales_pct": 5.6972,
+  "fill_rate_pct": 94.3028,
+  "gross_margin": 103949.0858,
+  "gross_margin_pct_of_sales": 29.303,
+  "profit_after_switch_penalty": 100091.4388,
+  "units_sold": 354739.1872,
+  "units_wasted": 3532.3863,
+  "parameter": null,
+  "parameter_meaning": null
+ },
+ "matched": [
+  {
+   "policy": "a_matched",
+   "label": "a  naive, multiplier tuned to d's fill rate",
+   "kind": "matched",
+   "waste_pct": 1.4925,
+   "lost_sales_pct": 5.6971,
+   "fill_rate_pct": 94.3029,
+   "gross_margin": 102659.5679,
+   "gross_margin_pct_of_sales": 28.9394,
+   "profit_after_switch_penalty": 98801.9969,
+   "units_sold": 354739.6094,
+   "units_wasted": 5374.7356,
+   "parameter": 2.6138,
+   "parameter_meaning": "multiplier on 7-day mean"
+  },
+  {
+   "policy": "b_matched",
+   "label": "b  safety stock, service level tuned to d's fill rate",
+   "kind": "matched",
+   "waste_pct": 1.7196,
+   "lost_sales_pct": 5.697,
+   "fill_rate_pct": 94.303,
+   "gross_margin": 102077.3139,
+   "gross_margin_pct_of_sales": 28.7752,
+   "profit_after_switch_penalty": 98219.8217,
+   "units_sold": 354740.0469,
+   "units_wasted": 6206.7145,
+   "parameter": 0.969724,
+   "parameter_meaning": "service level of normal safety stock"
+  }
+ ],
+ "comparisons": {
+  "d_vs_a_matched": {
+   "profit_after_penalty_pct": [
+    0.6192,
+    1.3163,
+    2.0382
+   ],
+   "waste_pp": [
+    -0.7287,
+    -0.5044,
+    -0.326
+   ],
+   "fill_rate_pp": [
+    -0.2255,
+    -0.002,
+    0.276
+   ],
+   "gross_margin_pct": [
+    0.7121,
+    1.2702,
+    1.9079
+   ]
+  },
+  "d_vs_b_matched": {
+   "profit_after_penalty_pct": [
+    1.0718,
+    1.8798,
+    3.0631
+   ],
+   "waste_pp": [
+    -1.1178,
+    -0.7325,
+    -0.4229
+   ],
+   "fill_rate_pp": [
+    -0.1779,
+    -0.0042,
+    0.1846
+   ],
+   "gross_margin_pct": [
+    1.0531,
+    1.8161,
+    2.9427
+   ]
+  },
+  "d_vs_a": {
+   "profit_after_penalty_pct": [
+    55.8234,
+    59.2887,
+    63.332
+   ],
+   "waste_pp": [
+    0.6412,
+    0.8318,
+    1.1007
+   ],
+   "fill_rate_pp": [
+    21.1515,
+    21.8289,
+    22.6139
+   ],
+   "gross_margin_pct": [
+    26.2103,
+    27.5668,
+    29.097
+   ]
+  },
+  "d_vs_b": {
+   "profit_after_penalty_pct": [
+    1.4302,
+    2.1995,
+    3.2833
+   ],
+   "waste_pp": [
+    -0.9951,
+    -0.6427,
+    -0.3635
+   ],
+   "fill_rate_pp": [
+    0.0896,
+    0.2942,
+    0.4921
+   ],
+   "gross_margin_pct": [
+    1.2016,
+    1.9033,
+    2.9065
+   ]
+  },
+  "d_vs_c1": {
+   "profit_after_penalty_pct": [
+    41.6704,
+    44.524,
+    47.103
+   ],
+   "waste_pp": [
+    0.679,
+    0.8869,
+    1.1607
+   ],
+   "fill_rate_pp": [
+    17.743,
+    18.3218,
+    18.9586
+   ],
+   "gross_margin_pct": [
+    20.256,
+    21.5265,
+    22.6067
+   ]
+  },
+  "d_vs_c": {
+   "profit_after_penalty_pct": [
+    0.0097,
+    0.1027,
+    0.211
+   ],
+   "waste_pp": [
+    -0.089,
+    -0.0524,
+    -0.0266
+   ],
+   "fill_rate_pp": [
+    -0.0522,
+    -0.0169,
+    0.0161
+   ],
+   "gross_margin_pct": [
+    0.0347,
+    0.1103,
+    0.2038
+   ]
+  },
+  "d_vs_oracle": {
+   "profit_after_penalty_pct": [
+    -4.1667,
+    -3.444,
+    -2.7791
+   ],
+   "waste_pp": [
+    0.7457,
+    0.9682,
+    1.2469
+   ],
+   "fill_rate_pp": [
+    -0.7489,
+    -0.6192,
+    -0.5144
+   ],
+   "gross_margin_pct": [
+    -3.6098,
+    -2.9446,
+    -2.3361
+   ]
+  }
+ },
+ "frontier": [
+  {
+   "curve": "b_normal",
+   "label": "b  point + safety stock, service level swept",
+   "points": [
+    {
+     "level": 0.3,
+     "waste_pct": 0.0971,
+     "fill_rate_pct": 70.4664,
+     "profit_after_penalty": 59344.5381
+    },
+    {
+     "level": 0.4,
+     "waste_pct": 0.1762,
+     "fill_rate_pct": 77.6604,
+     "profit_after_penalty": 72153.3027
+    },
+    {
+     "level": 0.5,
+     "waste_pct": 0.3012,
+     "fill_rate_pct": 82.9362,
+     "profit_after_penalty": 81380.6718
+    },
+    {
+     "level": 0.6,
+     "waste_pct": 0.5374,
+     "fill_rate_pct": 86.8368,
+     "profit_after_penalty": 87848.1378
+    },
+    {
+     "level": 0.7,
+     "waste_pct": 0.8183,
+     "fill_rate_pct": 89.6673,
+     "profit_after_penalty": 92246.2665
+    },
+    {
+     "level": 0.8,
+     "waste_pct": 1.1207,
+     "fill_rate_pct": 91.8016,
+     "profit_after_penalty": 95308.3382
+    },
+    {
+     "level": 0.9,
+     "waste_pct": 1.4375,
+     "fill_rate_pct": 93.3504,
+     "profit_after_penalty": 97259.5868
+    },
+    {
+     "level": 0.95,
+     "waste_pct": 1.6323,
+     "fill_rate_pct": 94.0036,
+     "profit_after_penalty": 97916.5671
+    },
+    {
+     "level": 0.98,
+     "waste_pct": 1.7973,
+     "fill_rate_pct": 94.4537,
+     "profit_after_penalty": 98284.8074
+    }
+   ]
+  },
+  {
+   "curve": "c_sorted",
+   "label": "c  newsvendor, LightGBM quantiles, level swept",
+   "points": [
+    {
+     "level": 0.3,
+     "waste_pct": 0.0712,
+     "fill_rate_pct": 70.4879,
+     "profit_after_penalty": 59431.3128
+    },
+    {
+     "level": 0.4,
+     "waste_pct": 0.0929,
+     "fill_rate_pct": 75.5387,
+     "profit_after_penalty": 68498.4778
+    },
+    {
+     "level": 0.5,
+     "waste_pct": 0.1334,
+     "fill_rate_pct": 79.8928,
+     "profit_after_penalty": 76264.1129
+    },
+    {
+     "level": 0.6,
+     "waste_pct": 0.2133,
+     "fill_rate_pct": 83.8484,
+     "profit_after_penalty": 83215.5957
+    },
+    {
+     "level": 0.7,
+     "waste_pct": 0.3616,
+     "fill_rate_pct": 87.5467,
+     "profit_after_penalty": 89528.5745
+    },
+    {
+     "level": 0.8,
+     "waste_pct": 0.6201,
+     "fill_rate_pct": 90.8522,
+     "profit_after_penalty": 94840.9055
+    },
+    {
+     "level": 0.9,
+     "waste_pct": 1.128,
+     "fill_rate_pct": 93.4732,
+     "profit_after_penalty": 98258.3444
+    },
+    {
+     "level": 0.95,
+     "waste_pct": 1.5776,
+     "fill_rate_pct": 94.4065,
+     "profit_after_penalty": 98766.9496
+    },
+    {
+     "level": 0.98,
+     "waste_pct": 1.6029,
+     "fill_rate_pct": 94.4341,
+     "profit_after_penalty": 98750.5542
+    }
+   ]
+  },
+  {
+   "curve": "d_conf",
+   "label": "d  newsvendor, conformal quantiles, level swept",
+   "points": [
+    {
+     "level": 0.3,
+     "waste_pct": 0.0671,
+     "fill_rate_pct": 69.3152,
+     "profit_after_penalty": 57323.6049
+    },
+    {
+     "level": 0.4,
+     "waste_pct": 0.0909,
+     "fill_rate_pct": 74.7824,
+     "profit_after_penalty": 67138.7291
+    },
+    {
+     "level": 0.5,
+     "waste_pct": 0.1256,
+     "fill_rate_pct": 79.2728,
+     "profit_after_penalty": 75163.2465
+    },
+    {
+     "level": 0.6,
+     "waste_pct": 0.2057,
+     "fill_rate_pct": 83.5251,
+     "profit_after_penalty": 82650.4722
+    },
+    {
+     "level": 0.7,
+     "waste_pct": 0.3589,
+     "fill_rate_pct": 87.4822,
+     "profit_after_penalty": 89419.0475
+    },
+    {
+     "level": 0.8,
+     "waste_pct": 0.6146,
+     "fill_rate_pct": 90.8283,
+     "profit_after_penalty": 94811.5608
+    },
+    {
+     "level": 0.9,
+     "waste_pct": 1.1365,
+     "fill_rate_pct": 93.5796,
+     "profit_after_penalty": 98425.6989
+    },
+    {
+     "level": 0.95,
+     "waste_pct": 1.6436,
+     "fill_rate_pct": 94.5547,
+     "profit_after_penalty": 98858.4765
+    },
+    {
+     "level": 0.98,
+     "waste_pct": 1.6649,
+     "fill_rate_pct": 94.5694,
+     "profit_after_penalty": 98829.475
+    }
+   ]
+  }
+ ],
+ "roi": {
+  "per_store_per_year": {
+   "d_vs_a": {
+    "gross_margin_gain": 107926.38,
+    "profit_after_penalty_gain": 179002.12,
+    "waste_units_avoided": -7523.7
+   },
+   "d_vs_b": {
+    "gross_margin_gain": 9472.32,
+    "profit_after_penalty_gain": 10445.11,
+    "waste_units_avoided": 5607.86
+   },
+   "d_vs_a_matched": {
+    "gross_margin_gain": 6193.08,
+    "profit_after_penalty_gain": 6192.71,
+    "waste_units_avoided": 4424.06
+   },
+   "d_vs_b_matched": {
+    "gross_margin_gain": 8989.43,
+    "profit_after_penalty_gain": 8988.69,
+    "waste_units_avoided": 6421.91
+   }
+  }
+ }
+}

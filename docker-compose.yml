@@ -1,0 +1,35 @@
+# Local development only (the Makefile's default is a Homebrew Postgres; see `make db-up`).
+# `docker compose up -d --wait db`, then `docker compose run --rm --build loader`.
+services:
+  db:
+    image: postgres:16  # multi-arch, runs natively on Apple Silicon
+    environment:
+      POSTGRES_USER: freshorder
+      POSTGRES_PASSWORD: freshorder
+      POSTGRES_DB: freshorder
+    ports:
+      - "${COMPOSE_PG_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U freshorder -d freshorder"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  loader:
+    build: .
+    image: freshorder:latest
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://freshorder:freshorder@db:5432/freshorder
+      READER_PASSWORD: ${READER_PASSWORD:-reader-local}
+    volumes:
+      - ./data:/app/data:ro
+      - ./results:/app/results:ro
+    command: ["freshops", "load"]
+
+volumes:
+  pgdata:

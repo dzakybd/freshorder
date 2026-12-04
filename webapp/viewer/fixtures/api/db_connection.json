@@ -1,0 +1,8 @@
+{
+ "postgres": "PostgreSQL 17.12 (Homebrew)",
+ "host": "localhost",
+ "port": 5442,
+ "database": "freshorder",
+ "user": "fresh_reader",
+ "uri_masked": "postgresql://fresh_reader:••••••••@localhost:5442/freshorder"
+}

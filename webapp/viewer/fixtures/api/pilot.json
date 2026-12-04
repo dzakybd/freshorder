@@ -1,0 +1,41 @@
+{
+ "_fixture": "FIXTURE ONLY: values in this file are invented placeholders, not results. The live API serves real data.",
+ "available": true,
+ "simulated": true,
+ "design": {
+  "pilot_stores": [
+   18,
+   235
+  ],
+  "control_stores": [
+   182,
+   263
+  ],
+  "pilot_policy": "d",
+  "control_policy": "b",
+  "pre_days": [
+   55,
+   73
+  ],
+  "post_days": [
+   74,
+   92
+  ]
+ },
+ "rows": [
+  {
+   "metric": "waste_pct",
+   "unit": "pp",
+   "pilot_pre": 1.11,
+   "pilot_post": 0.99,
+   "control_pre": 1.11,
+   "control_post": 1.11,
+   "did": -0.12,
+   "did_ci_lo": -0.99,
+   "did_ci_hi": 0.75,
+   "true_effect": -0.11,
+   "note": "FAKE fixture row"
+  }
+ ],
+ "note": "Simulated pilot: 2 pilot vs 2 control stores is underpowered by design; this shows the readout method, not evidence."
+}

@@ -1,0 +1,17 @@
+.git
+.venv
+.pgdata
+.ruff_cache
+.pytest_cache
+__pycache__
+*.pyc
+.DS_Store
+.env
+.github
+tests
+data
+results
+space
+figures
+webapp/viewer
+webapp/data

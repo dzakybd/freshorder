@@ -49,7 +49,8 @@ def loss_kernel(G):
     return T
 
 
-def closed_loop(data, mode, seed, G, trace_series=None):
+def closed_loop(data, mode, seed, G, trace_series=None, losses=None):
+    """losses: optional list; when given, the synthetic unrecorded loss of each day (S,) is appended (--export-trace)."""
     S = data.S
     rng = np.random.default_rng(seed)
     econ = Econ(1.0, 0.7, 0.0, 0.6)
@@ -76,6 +77,8 @@ def closed_loop(data, mode, seed, G, trace_series=None):
             sold = st.sell(dem)
             wasted = st.end_of_day()
             event = rng.random(S) < LOSS_P                   # unrecorded loss
+            if losses is not None:
+                losses.append(np.where(event, st.on_hand() * LOSS_FRAC, 0.0))
             st.stock *= np.where(event, 1 - LOSS_FRAC, 1.0)[:, None]
             own[:, d] = sold
             if d >= COUNT_FROM:
@@ -116,11 +119,18 @@ def main():
     ap.add_argument("--data-dir", default="data")
     ap.add_argument("--out", default="results/stock_hmm")
     ap.add_argument("--seeds", type=int, default=3)
+    ap.add_argument("--export-trace", default=None, help="also write the per-series daily trace of the figure's run (mode hmm, "
+                    "seed 0) for every series to this parquet file, e.g. data/stock_trace.parquet")
+    ap.add_argument("--trace-only", action="store_true", help="with --export-trace: skip the mode runs, metrics.json and figure")
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     data = Data(a.data_dir)
     G = int(np.ceil(2.0 * data.f(1)["mdem"].max())) + 40
+    if a.export_trace:
+        export_trace(data, G, a.export_trace)
+        if a.trace_only:
+            return
     res = {}
     for mode in MODES:
         runs, errs = [], []
@@ -160,6 +170,23 @@ def main():
     ax[1].set(title="Profit after stockout penalty when orders use each stock estimate", ylim=(min(prof) * 0.9, max(prof) * 1.05))
     fig.tight_layout()
     fig.savefig(out / "stock_hmm.png", dpi=130)
+
+
+def export_trace(data, G, path):
+    """Same run as the figure (mode hmm, seed 0), traced for all series. Columns per series-day: true stock after close,
+    book stock (never reset in this mode), HMM posterior mean, the noisy count on count days, and the unrecorded loss."""
+    import pandas as pd
+    losses = []
+    _, _, _, tr = closed_loop(data, "hmm", 0, G, trace_series=np.arange(data.S), losses=losses)  # (days, 5, S)
+    days = np.arange(FIRST_ORIGIN, END_DAY + 1)
+    loss = np.vstack([np.zeros((1, data.S)), np.array(losses)])     # no sales (and no loss) on the first day
+    sid = data.series_ids
+    df = pd.DataFrame({
+        "series_id": np.tile(sid, len(days)), "day": np.repeat(days, data.S),
+        "true_stock": tr[:, 0].ravel(), "book_stock": tr[:, 1].ravel(), "filtered_stock": tr[:, 3].ravel(),
+        "counted_stock": np.where(tr[:, 4] > 0, tr[:, 2], np.nan).ravel(), "loss_units": np.where(loss > 0, loss, np.nan).ravel()})
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    df.to_parquet(path, index=False)
 
 
 if __name__ == "__main__":
