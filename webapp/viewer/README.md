@@ -1,6 +1,13 @@
 # Fresh Ordering Console (viewer)
 
-Vite + strict TypeScript, no framework (same stack as s2change). Hash routes, each deep-linkable:
+Vite + strict TypeScript, no framework (same stack as s2change). Two apps on one domain, one bundle, path routes (History API), each deep-linkable:
+
+- `/` is a landing page with a card for each app.
+- `/demo/<page>` is the ordering console: the table below (read `#/x` as `/demo/x`).
+- `/indo/<page>` is the Indonesia market analysis: `overview`, `market`, `calendar`, `prices`, `simulation`, `pilot`, `sources`. It reads `web/indonesia.json`, not the API.
+- Old hash URLs (`/#/orders?series=3`, `/#/indonesia`, `/#/agent`) redirect to the paths and keep their query. `?mode=`, `?mock` and `?data=` ride along on every navigation.
+- The mock build (`npm run build:mock`) cannot rely on a server rewrite, so it keeps the same paths in the hash (`#/demo/orders`).
+- `vite dev` and `vite preview` fall back to `index.html` (preview: `demo.html` / `indo.html`, which differ in title and social tags); Caddy does the same, see `webapp/deploy/Caddyfile.freshorder`.
 
 | Route | Shows |
 |---|---|
@@ -12,7 +19,7 @@ Vite + strict TypeScript, no framework (same stack as s2change). Hash routes, ea
 | `#/stock?series=` | Synthetic stock-reliability study (permanent SYNTHETIC banner) |
 | `#/report`, `#/database`, `#/downloads` | Copied from s2change: report.md (marked + Mermaid + KaTeX), schema/ERD/paged tables, file catalogue |
 
-**Modes.** The header toggle switches between Business (default: plain-language names, one-sentence headline, three KPI tiles, a "What this means for you" box, technical detail behind "How is this calculated?") and Analyst (the full technical console). The choice is kept in `?mode=analyst` (in the query, ahead of the hash, so it survives navigation) and in localStorage; the URL wins. Business copy is built from API fields by templates in `src/plain.ts`; `src/glossary.ts` gives dotted-underline tooltips for terms like fill rate and shelf life in both modes.
+**Modes.** The header toggle switches between Business (default: plain-language names, one-sentence headline, three KPI tiles, a "What this means for you" box, technical detail behind "How is this calculated?") and Analyst (the full technical console). The choice is kept in `?mode=analyst` (in the query, so it survives navigation) and in localStorage; the URL wins. Business copy is built from API fields by templates in `src/plain.ts`; `src/glossary.ts` gives dotted-underline tooltips for terms like fill rate and shelf life in both modes.
 
 `?agent=1` on any route opens the agent side panel (bottom sheet on phones); the agent's `navigate` actions switch tab.
 
@@ -20,7 +27,7 @@ Vite + strict TypeScript, no framework (same stack as s2change). Hash routes, ea
 npm install
 npm run dev:mock        # VITE_MOCK=1: every endpoint served from fixtures/api/*.json
 npm run dev             # proxies /api to 127.0.0.1:8320 (VITE_API_PORT overrides), serves ../data at /web/
-npm run typecheck && npm run build:site   # dist-site/ for Caddy, data at ./web/
+npm run typecheck && npm run build:site   # dist-site/ for Caddy, data at /web/
 npm run screenshots     # with a mock dev server on :5179; writes screenshots/<route>-<width>.png
 ```
 

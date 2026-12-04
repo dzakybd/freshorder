@@ -16,8 +16,15 @@ freshorder.dzaky.ai.id {
         file_server
     }
 
+    # Three entry pages from one build: / (landing, index.html), /demo/* (demo.html) and /indo/* (indo.html). They share
+    # the bundle and differ in <title> and social-preview tags; the app picks its page from the path. Real files
+    # (/assets/*, /favicon.svg) are served as they are, and any other path falls back to the landing page.
     handle {
         root * /home/ubuntu/freshorder/webapp/viewer/dist-site
+        @demo path /demo /demo/*
+        @indo path /indo /indo/*
+        rewrite @demo /demo.html
+        rewrite @indo /indo.html
         try_files {path} /index.html
         file_server
     }

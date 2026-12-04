@@ -7,7 +7,7 @@ Fresh ordering for 4 stores, end to end: an audit of what the sales data hides, 
 | What | Where |
 |---|---|
 | Client readout (the story, results, ROI, limits) | [`report.md`](report.md); PDF printed by `make report-pdf` to `webapp/data/report/freshorder-report.pdf` |
-| Console (overview, data audit, forecast, today's orders, replay, stock, report, database, downloads, agent panel) | deploy target `https://freshorder.dzaky.ai.id` (Caddy block in `webapp/deploy/`); run it locally as below |
+| Console: two apps on one domain. Ordering demo `/demo/<page>` (overview, data audit, forecast, today's orders, replay, stock, report, database, downloads, agent panel); Indonesia market analysis `/indo/<page>` (overview, market, calendar, prices, simulation, pilot, sources). `/` is a landing page | deploy target `https://freshorder.dzaky.ai.id` (Caddy block in `webapp/deploy/`); run it locally as below |
 | Method write-up (every script, check and number) | this README, from [What each script answers](#what-each-script-answers) down |
 
 ### Run it locally

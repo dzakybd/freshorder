@@ -169,7 +169,13 @@ export interface Indonesia {
   pilot: { year: number; shadow_start: string; shadow_end: string; go_live: string } | null;
 }
 
-export const loadIndonesia = () => getJson<Indonesia>("indonesia.json");
+let cached: ReturnType<typeof getJson<Indonesia>> | null = null;
+/** One fetch shared by every page of the Indonesia app; a failed load is not remembered. */
+export const loadIndonesia = () => {
+  cached ??= getJson<Indonesia>("indonesia.json");
+  cached.catch(() => (cached = null));
+  return cached;
+};
 
 /* Facts */
 

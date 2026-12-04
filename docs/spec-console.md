@@ -55,7 +55,9 @@ Title: *"How much fresh demand do these 4 stores never see, and what should they
 
 Rule for this section: any new number the app computes (per-store KPIs, simulated pilot DiD) goes into report.md **only after** WP1 writes it to `results/*/metrics.json`. The report-number check in WP4 enforces this.
 
-## 2. Console tabs (hash routes)
+## 2. Console tabs (paths: `/demo/<tab>`; the table keeps the original hash notation `#/<tab>`)
+
+The site is two apps on one domain: `/demo/<tab>` is the ordering console below, `/indo/<page>` is the Indonesia market analysis (overview, market, calendar, prices, simulation, pilot, sources; see the `#/indonesia` row), and `/` is a landing page linking both. Old hash URLs (`/#/orders?series=3`, `/#/indonesia`) redirect to the paths and keep their query.
 
 | Route | Shows | Priority |
 |---|---|---|
@@ -68,7 +70,7 @@ Rule for this section: any new number the app computes (per-store KPIs, simulate
 | `#/stock` | HMM: true/book/filtered/count trace for one series; the 4-mode table; "SYNTHETIC" banner | Nice (cheap: data exists) |
 | `#/context` | What moves demand: icon cards (weekend, promotion, price cut, holiday, rain, heat) with 95% intervals; "does adding weather help the order?" (replay at matched fill rate); promotion lift per category as a dot strip. Analyst: effect, forecast and replay tables | Nice |
 | `#/local` | Local calendar & climate: the official 2024 China calendar against the dataset's holiday_flag (make-up working days marked as the data trap); demand by day type; which city city 0 is, with its honesty level; city 0's weather against its closest match. Analyst: calendar sources, class and city tables | Nice |
-| `#/indonesia` | Indonesia: market research and a simulation, not Indonesian sales (the console's sales data is China). Market at a glance (channel waffle, store icon rows, funnel), the 2025-2027 demand calendar, price swings and regional spread, the four ordering policies on an Indonesian calendar, the pilot plan, question chips. Reads `web/indonesia.json` (built by `make indonesia` from `context/indonesia` and `context/indonesia_sim`), not the API; a section without evidence shows "evidence pending". Analyst: every fact with its source, tables and method | Nice |
+| `/indo/*` (was `#/indonesia`) | Indonesia app, seven pages: market research and a simulation, not Indonesian sales (the console's sales data is China). Market at a glance (channel waffle, store icon rows, funnel), the 2025-2027 demand calendar, price swings and regional spread, the four ordering policies on an Indonesian calendar, the pilot plan, question chips. Reads `web/indonesia.json` (built by `make indonesia` from `context/indonesia` and `context/indonesia_sim`), not the API; a section without evidence shows "evidence pending". Analyst: every fact with its source, tables and method | Nice |
 | `#/database` | Copied: schema, paged tables, export.sql, Copy URI (gated) | Must |
 | agent panel (`?agent=1` on any tab) | Store-manager assistant; answers navigate tabs and select series | Must |
 | `#/downloads` | metrics.json files, orders CSV, figures, ledger parquet, report PDF | Should |

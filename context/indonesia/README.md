@@ -1,6 +1,6 @@
 # Indonesia fresh retail: verified fact base
 
-Source material for the public page "Fresh retail in Indonesia: market analysis" (freshorder.dzaky.ai.id/indonesia). Checked 4 Dec 2026. Rule: every number shown publicly comes from `facts.json` with `status` `verified` or `changed`, and is shown with its source and year. `dropped` items are not published.
+Source material for the public page "Fresh retail in Indonesia: market analysis" (freshorder.dzaky.ai.id/indo/overview). Checked 4 Dec 2026. Rule: every number shown publicly comes from `facts.json` with `status` `verified` or `changed`, and is shown with its source and year. `dropped` items are not published.
 
 ## Files
 

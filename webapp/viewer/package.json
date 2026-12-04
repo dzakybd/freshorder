@@ -7,7 +7,7 @@
     "dev": "vite",
     "dev:mock": "VITE_MOCK=1 vite",
     "build": "tsc --noEmit && vite build",
-    "build:site": "tsc --noEmit && VITE_DATA_BASE=./web/ vite build --outDir dist-site",
+    "build:site": "tsc --noEmit && VITE_DATA_BASE=/web/ vite build --outDir dist-site",
     "build:mock": "tsc --noEmit && VITE_MOCK=1 VITE_DATA_BASE=./web/ vite build --outDir dist-mock",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",

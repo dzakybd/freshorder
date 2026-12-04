@@ -51,7 +51,7 @@ def dev_server(port: int = PORT):
                 time.sleep(0.5)
         else:
             raise RuntimeError(f"the viewer dev server did not start on port {port}")
-        yield f"http://localhost:{port}/?mode=analyst#/report"  # Analyst mode shows the full article
+        yield f"http://localhost:{port}/demo/report?mode=analyst"  # Analyst mode shows the full article
     finally:
         proc.terminate()
         proc.wait(timeout=10)

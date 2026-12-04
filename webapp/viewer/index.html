@@ -3,25 +3,29 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
-    <title>Fresh Ordering Console · 4 fresh stores, public FreshRetailNet-50K data</title>
-    <meta name="description" content="A store-ops console for fresh ordering: a stockout audit, quantile forecasts, today's orders with the reason for each, and a day-by-day replay of eight ordering policies. Built on public FreshRetailNet-50K data (CC BY 4.0)." />
+    <title>freshorder · Fresh ordering on public data, and a market analysis for Indonesia</title>
+    <meta name="description" content="Two apps on one site: an ordering console built on public Chinese store data (FreshRetailNet-50K, CC BY 4.0) that proves the method, and a market analysis of fresh retail in Indonesia that applies it to a new market." />
     <meta name="theme-color" content="#f5f7f5" />
     <meta name="color-scheme" content="light" />
     <link rel="canonical" href="https://freshorder.dzaky.ai.id/" />
-    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Fresh Ordering Console" />
-    <meta property="og:title" content="Fresh Ordering Console · 4 fresh stores, public data" />
-    <meta property="og:description" content="Audit, forecast, order and replay for 647 fresh series in 4 stores. Public FreshRetailNet-50K data, presented as a client extract." />
+    <meta property="og:site_name" content="freshorder" />
+    <meta property="og:title" content="freshorder · Fresh ordering on public data, and a market analysis for Indonesia" />
+    <meta property="og:description" content="An ordering console on public store data, and the same method applied to fresh retail in Indonesia." />
     <meta property="og:url" content="https://freshorder.dzaky.ai.id/" />
   </head>
   <body>
-    <a class="skip" href="#main">Skip to content</a>
-    <div id="app">
+    <a class="skip" href="#main" id="skip">Skip to content</a>
+    <noscript><p style="padding:24px">These apps need JavaScript. Source and report: <a href="https://github.com/dzakybd/freshorder">github.com/dzakybd/freshorder</a>.</p></noscript>
+    <div id="landing" hidden></div>
+    <div id="app" hidden>
       <header class="topbar">
-        <a class="brand" href="#/overview" id="brand" aria-label="Fresh Ordering Console, overview"><span id="brand-logo"></span><span class="brand-text"><b>freshorder</b><small>Fresh Ordering Console</small></span></a>
-        <span class="today-chip" id="today-chip" title="The console treats day 80 of the extract as today">Today · day 80 · 2024-06-16</span>
-        <span class="public-chip" title="FreshRetailNet-50K by Dingdong-Inc, CC BY 4.0. Presented here as the client's extract.">Public data · CC BY 4.0</span>
+        <a class="brand" href="/" id="brand"><span id="brand-logo"></span><span class="brand-text"><b id="brand-name">freshorder</b><small id="brand-sub"></small></span></a>
+        <span class="today-chip" data-app="demo" id="today-chip" title="The console treats day 80 of the extract as today">Today · day 80 · 2024-06-16</span>
+        <span class="public-chip" data-app="demo" title="FreshRetailNet-50K by Dingdong-Inc, CC BY 4.0. Presented here as the client's extract.">Public data · CC BY 4.0</span>
+        <span class="public-chip" data-app="indo" title="Market facts and dates carry a source; the ordering results are simulated on assumed demand.">Sourced facts · simulated demand</span>
+        <a class="app-switch" id="app-switch" href="/"></a>
         <span class="top-spacer"></span>
         <div class="seg mode-seg" role="group" aria-label="View mode" data-seg="mode" id="mode-seg"><button type="button" data-value="business" aria-pressed="true" title="Plain-language view, outcome first">Business</button><button type="button" data-value="analyst" aria-pressed="false" title="Full technical detail">Analyst</button></div>
         <button type="button" class="btn sm agent-btn" id="agent-toggle" aria-pressed="false" aria-controls="agent-panel"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M4 5h16v11H9l-5 4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span data-biz="Ask the assistant">Ask the agent</span></button>
@@ -32,31 +36,8 @@
         </a>
       </header>
       <div class="shell">
-        <nav class="side" aria-label="Sections">
-          <div class="side-group"><span class="side-label" data-biz="Plan">Store ops</span>
-            <a class="tab" href="#/overview" data-route="overview"><i class="ti" data-icon="overview"></i><span data-biz="Summary">Overview</span></a>
-            <a class="tab" href="#/orders" data-route="orders"><i class="ti" data-icon="orders"></i><span data-biz="Tomorrow's order">Orders</span></a>
-            <a class="tab" href="#/forecast" data-route="forecast"><i class="ti" data-icon="forecast"></i><span data-biz="Demand outlook">Forecast</span></a>
-          </div>
-          <div class="side-group"><span class="side-label" data-biz="Proof">Evidence</span>
-            <a class="tab" href="#/audit" data-route="audit"><i class="ti" data-icon="audit"></i><span data-biz="Hidden lost sales">Data audit</span></a>
-            <a class="tab" href="#/replay" data-route="replay"><i class="ti" data-icon="replay"></i><span data-biz="What-if results">Replay</span></a>
-            <a class="tab" href="#/stock" data-route="stock"><i class="ti" data-icon="stock"></i><span data-biz="Stock accuracy">Stock</span></a>
-            <a class="tab" href="#/context" data-route="context"><i class="ti" data-icon="context"></i><span data-biz="What moves demand">Demand drivers</span></a>
-            <a class="tab" href="#/local" data-route="local"><i class="ti" data-icon="local"></i><span data-biz="Local calendar &amp; climate">Calendar &amp; city</span></a>
-          </div>
-          <div class="side-group"><span class="side-label" data-biz="Market">Research</span>
-            <a class="tab" href="#/indonesia" data-route="indonesia"><i class="ti" data-icon="indonesia"></i><span data-biz="Indonesia">Indonesia</span></a>
-          </div>
-          <div class="side-group"><span class="side-label">Hand-over</span>
-            <a class="tab" href="#/report" data-route="report"><i class="ti" data-icon="report"></i>Report</a>
-            <a class="tab" href="#/database" data-route="database"><i class="ti" data-icon="database"></i>Database</a>
-            <a class="tab" href="#/downloads" data-route="downloads"><i class="ti" data-icon="downloads"></i>Downloads</a>
-          </div>
-          <p class="side-foot" data-biz="Public sample data (FreshRetailNet-50K, CC BY 4.0), shown as the client's extract. Quantities are in units of product.">FreshRetailNet-50K, public data (CC BY 4.0), shown as the client's extract. Units are the dataset's normalised quantity ×10.</p>
-        </nav>
+        <nav class="side" id="side" aria-label="Sections"></nav>
         <main id="main" tabindex="-1">
-          <noscript><p style="padding:24px">The console needs JavaScript. Source and report: <a href="https://github.com/dzakybd/freshorder">github.com/dzakybd/freshorder</a>.</p></noscript>
         </main>
         <aside class="agent-panel" id="agent-panel" aria-label="Agent" hidden></aside>
       </div>

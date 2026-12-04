@@ -1,6 +1,6 @@
 import { esc } from "./domain";
-import type { RouteName } from "./router";
-import { go, parseHash } from "./router";
+import type { AppId } from "./router";
+import { go, parseLocation } from "./router";
 
 /** Lets a view put a question in the agent panel's input without sending it. The panel may not be mounted yet, so the text waits. */
 let pending: string | null = null;
@@ -27,11 +27,11 @@ export function showAsk(page: HTMLElement, questions: readonly string[]): void {
   else page.insertAdjacentHTML("afterbegin", row);
 }
 
-export function bindAsk(root: HTMLElement, view: RouteName): void {
+export function bindAsk(root: HTMLElement, view: string, app: AppId = "demo"): void {
   root.addEventListener("click", (e) => {
     const text = (e.target as HTMLElement).closest<HTMLElement>("[data-ask]")?.dataset["ask"];
     if (!text) return;
     prefillAgent(text);
-    go(view, { ...Object.fromEntries(parseHash().params), agent: "1" });
+    go(view, { ...Object.fromEntries(parseLocation().params), agent: "1" }, app);
   });
 }

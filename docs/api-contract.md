@@ -276,4 +276,4 @@ too, up to 500 with the least recently used dropped. Conversations (more than on
 use `AGENT_DAILY_CAP`; the per-IP `AGENT_RATE` still applies.
 
 `actions` come only from the `ui_action` tool, in call order. The viewer drops actions it cannot perform and
-maps `navigate` to the hash route `#/<tab>?series=<id>&policy=<p>&store=<id>`.
+maps `navigate` to the path `/demo/<tab>?series=<id>&policy=<p>&store=<id>`; the tab `indonesia` opens the Indonesia app (`/indo/overview`).

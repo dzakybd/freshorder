@@ -1,13 +1,14 @@
 import { mockMode } from "./api";
+import { PATH_ROUTING } from "./router";
 
 /**
  * Static web assets (report, downloads catalogue, previews) written by `python -m freshops.site` into webapp/data and
- * served at /web/. Resolution order: `?data=` query parameter, VITE_DATA_BASE at build time, then `../web/`.
+ * served at /web/. Resolution order: `?data=` query parameter, VITE_DATA_BASE at build time, then `/web/` (`../web/` in the hash-routed mock build).
  * In mock mode a missing asset falls back to fixtures/web/ so every tab renders without the export.
  */
 function dataBase(): URL {
   const fromQuery = new URLSearchParams(location.search).get("data");
-  const raw = fromQuery ?? import.meta.env.VITE_DATA_BASE ?? "../web/";
+  const raw = fromQuery ?? import.meta.env.VITE_DATA_BASE ?? (PATH_ROUTING ? "/web/" : "../web/");
   return new URL(raw.endsWith("/") ? raw : `${raw}/`, location.href);
 }
 

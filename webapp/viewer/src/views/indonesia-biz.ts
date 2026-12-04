@@ -19,8 +19,8 @@ export function srcBtn(pops: Pops, html: string, label = "Source"): string {
   return `<button type="button" class="src-btn" data-popover="1" data-src="${id}" aria-label="${esc(label)}">${INFO}</button>`;
 }
 
-const factBtn = (pops: Pops, f: IdFact): string => srcBtn(pops, factPopover(f), `Source: ${f.label}`);
-const factsBtn = (pops: Pops, fs: IdFact[], intro = ""): string => srcBtn(pops, `${intro ? `<p>${esc(intro)}</p>` : ""}${fs.map(factPopover).join("")}`, "Sources");
+export const factBtn = (pops: Pops, f: IdFact): string => srcBtn(pops, factPopover(f), `Source: ${f.label}`);
+export const factsBtn = (pops: Pops, fs: IdFact[], intro = ""): string => srcBtn(pops, `${intro ? `<p>${esc(intro)}</p>` : ""}${fs.map(factPopover).join("")}`, "Sources");
 
 export const pendingCard = (what: string, why = "The figures are still being checked against their sources. Nothing is shown until each has one."): string =>
   `<div class="id-pending" role="note"><span class="id-pending-ico">${icon("clock", 20)}</span><div><b>Evidence pending: ${esc(what)}</b><p>${esc(why)}</p></div></div>`;
@@ -421,7 +421,7 @@ export function roiSvg(): string {
 
 /* Analyst tables */
 
-const table = (head: string[], rows: string[][], numFrom = 99): string =>
+export const table = (head: string[], rows: string[][], numFrom = 99): string =>
   `<div class="table-wrap dt"><table><thead><tr>${head.map((h, i) => `<th${i >= numFrom ? ' class="num"' : ""}>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c, i) => `<td${i >= numFrom ? ' class="num"' : i === 0 ? ' class="lab"' : ""}>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 
 const host = (url: string): string => {
@@ -432,14 +432,14 @@ const host = (url: string): string => {
   }
 };
 
-const link = (url: string, text: string): string => (url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a>` : esc(text));
+export const link = (url: string, text: string): string => (url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a>` : esc(text));
 
-export function factsTable(d: Indonesia): string {
-  if (!d.facts.length) return pendingCard("market facts", "facts.json holds no verified or changed fact with a source link yet.");
+export function factsTable(d: Indonesia, facts: IdFact[] = d.facts): string {
+  if (!facts.length) return pendingCard("market facts", "facts.json holds no verified or changed fact with a source link yet.");
   const slotOf = new Map(Object.entries(d.slots).map(([s, id]) => [id, s]));
   return table(
     ["Fact", "Value", "Year", "Status", "Slot", "Source", "Quote or note"],
-    d.facts.map((f) => [esc(f.label), esc(fmtFact(f)), esc(String(f.year ?? "")), esc(f.status), esc(slotOf.get(f.id) ?? ""), link(f.url, f.source || f.url), esc([f.quote ? `“${f.quote}”` : "", f.note].filter(Boolean).join(" · "))]),
+    facts.map((f) => [esc(f.label), esc(fmtFact(f)), esc(String(f.year ?? "")), esc(f.status), esc(slotOf.get(f.id) ?? ""), link(f.url, f.source || f.url), esc([f.quote ? `“${f.quote}”` : "", f.note].filter(Boolean).join(" · "))]),
   );
 }
 

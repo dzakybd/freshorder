@@ -10,7 +10,7 @@ import { isBiz } from "../mode";
 import type { DemandCuts } from "../plain";
 import { demandCuts, haveSellOrderHtml, how, orderWhyLong } from "../plain";
 import type { Route } from "../router";
-import { replaceParams } from "../router";
+import { parseLocation, replaceParams } from "../router";
 import type { OrderExplanation, OrderRow, Orders } from "../types";
 import { errorBox, fixtureNote, loadCatalogue, numParam, onSegment, segmented, seriesMeta, skeleton, tilesHtml, withApi } from "../ui";
 import { groupGlyph, more, pageHead } from "../viz";
@@ -110,7 +110,7 @@ export async function createOrders(ctx: AppContext): Promise<View> {
         const c = typeof va === "string" && typeof vb === "string" ? va.localeCompare(vb) : Number(va ?? -Infinity) - Number(vb ?? -Infinity);
         return sort.desc ? -c : c;
       });
-      const sel = numParam(new URLSearchParams(location.hash.split("?")[1] ?? ""), "series");
+      const sel = numParam(parseLocation().params, "series");
       const cols = biz ? BIZ_COLS : COLS;
       const th = (c: { key: string; label: string; num: boolean }) => {
         if (c.key === "status") return `<th scope="col" class="bo-h-status">${esc(c.label)}</th>`;

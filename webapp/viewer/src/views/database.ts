@@ -78,7 +78,7 @@ export async function createDatabase(ctx: AppContext): Promise<View> {
   let pending: Route | null = null;
 
   function offline(reason: string): void {
-    body.innerHTML = `<div class="callout offline"><b>The database is live-only</b><p>${esc(reason)} Open the live site to browse it.</p><p><a class="btn primary" href="${LIVE_URL}/#/database" target="_blank" rel="noopener noreferrer">Open freshorder.dzaky.ai.id</a> <a class="btn" href="${BLOB_URL}pipeline/sql/schema.sql" target="_blank" rel="noopener noreferrer">Read the schema</a></p></div>`;
+    body.innerHTML = `<div class="callout offline"><b>The database is live-only</b><p>${esc(reason)} Open the live site to browse it.</p><p><a class="btn primary" href="${LIVE_URL}/demo/database" target="_blank" rel="noopener noreferrer">Open freshorder.dzaky.ai.id</a> <a class="btn" href="${BLOB_URL}pipeline/sql/schema.sql" target="_blank" rel="noopener noreferrer">Read the schema</a></p></div>`;
   }
 
   async function start(api: ReadyApi): Promise<void> {

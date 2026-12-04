@@ -2,6 +2,7 @@
 import type { ApiState, ReadyApi } from "./api";
 import { friendlyError, getSeries, getStores } from "./api";
 import { LIVE_URL, esc, q } from "./domain";
+import { PATH_ROUTING } from "./router";
 import type { SeriesRow, StoreRow } from "./types";
 
 export const skeleton = (blocks = 3): string =>
@@ -12,7 +13,7 @@ export const errorBox = (title: string, err: unknown, what = "the API"): string 
 
 export function offlineBox(state: Exclude<ApiState, ReadyApi>, tab: string): string {
   const why = state.reason === "static-host" ? "This page is served as static files, so there is no API behind it." : "The API did not answer its health check.";
-  return `<div class="callout offline"><b>This tab reads the live database</b><p>${why} The Report and Downloads tabs work without it.</p><p><a class="btn primary sm" href="${LIVE_URL}/#/${tab}" target="_blank" rel="noopener noreferrer">Open freshorder.dzaky.ai.id</a> <a class="btn sm" href="?mock#/${tab}">See it with example data</a></p></div>`;
+  return `<div class="callout offline"><b>This tab reads the live database</b><p>${why} The Report and Downloads tabs work without it.</p><p><a class="btn primary sm" href="${LIVE_URL}/demo/${tab}" target="_blank" rel="noopener noreferrer">Open freshorder.dzaky.ai.id</a> <a class="btn sm" href="${PATH_ROUTING ? `/demo/${tab}?mock` : `?mock#/demo/${tab}`}">See it with example data</a></p></div>`;
 }
 
 /** Fixture files mark invented placeholder values with `_fixture`; the live API never sends it. Say so on screen. */

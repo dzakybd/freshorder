@@ -13,6 +13,7 @@ import { icon } from "../icons";
 import { isBiz } from "../mode";
 import { CONTEXT_QUESTIONS } from "../questions";
 import type { Route } from "../router";
+import { hrefFor } from "../router";
 import type { Context, ContextEffect, WeatherForecastRow, WeatherReplayRow } from "../types";
 import { errorBox, onSegment, segmented, skeleton, withApi } from "../ui";
 import { groupColor, groupGlyph, groupName, info, more, pageHead, statusChip } from "../viz";
@@ -166,7 +167,7 @@ function bizHtml(cx: Context): string {
     <section class="vz-panel"><h3 class="vz-title">${icon("megaphone", 20)}Promotion lift by product group ${info("Change on promotion days against the same item's non-promotion baseline, same day, per first-level category with at least 30 items. Hover a dot for its 95% interval. Faded dots: the interval includes zero.")}</h3>${dotStrip(cx, "promotion")}</section>
     <section class="vz-panel"><h3 class="vz-title">${icon("cloud", 20)}Why weather is hard to read here ${info("Weather moves with the season and the calendar in a 97-day window, so its own effect is hard to separate. The Local calendar & climate page shows why the dataset's weather is not raw daily weather.")}</h3>
       <div class="cx-conf">${conf.map((c) => `<div class="cx-conf-i"><span class="cx-ico">${icon(c.ico, 18)}</span><span>${esc(c.text)}</span></div>`).join("")}</div>
-      <a class="cx-link" href="#/local">${icon("arrow", 16)}Local calendar &amp; climate</a>
+      <a class="cx-link" href="${hrefFor("local")}">${icon("arrow", 16)}Local calendar &amp; climate</a>
     </section>
     <div class="bm-more">${more(`<ul class="plain-list">${cx.takeaways.map((t) => `<li>${esc(t)}</li>`).join("")}</ul><p class="muted" style="font-size:var(--fs-xs)">From results/context/metrics.json (scripts/context_effects.py).</p>`, "See every number")}</div>`;
 }

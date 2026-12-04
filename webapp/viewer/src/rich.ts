@@ -1,4 +1,5 @@
 import { LIVE_URL, prefersReducedMotion } from "./domain";
+import { PATH_ROUTING } from "./router";
 
 /**
  * Markdown to sanitised DOM for the Report tab and the agent's answers. marked, DOMPurify, Mermaid and KaTeX load only
@@ -76,7 +77,8 @@ export async function renderRich(markdown: string, opts: RichOptions = {}): Prom
   for (const a of root.querySelectorAll<HTMLAnchorElement>("a[href]")) {
     const href = a.getAttribute("href") ?? "";
     // Links into the live app (they work on GitHub too) navigate in place when the document is shown inside the app.
-    if (href.startsWith(`${LIVE_URL}/#/`)) a.setAttribute("href", href.slice(LIVE_URL.length + 1));
+    const inApp = [`${LIVE_URL}/demo/`, `${LIVE_URL}/#/`].find((p) => href.startsWith(p));
+    if (inApp) a.setAttribute("href", `${PATH_ROUTING ? "/" : "#/"}demo/${href.slice(inApp.length)}`);
     else if (/^https?:/i.test(href)) {
       a.target = "_blank";
       a.rel = "noopener noreferrer";

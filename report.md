@@ -1,6 +1,6 @@
 # How much fresh demand do these 4 stores never see, and what should they order tomorrow?
 
-**A client with 4 fresh stores sent 97 days of hourly sales with stockout flags. We audited the extract, found what it hides, built forecast → order → replay around that, and handed back a console the store and the CFO can use.** [Open the console](https://freshorder.dzaky.ai.id/#/overview) · [Ask the agent](https://freshorder.dzaky.ai.id/#/overview?agent=1) · [Explore the database](https://freshorder.dzaky.ai.id/#/database) · [Downloads](https://freshorder.dzaky.ai.id/#/downloads) · [Repository](https://github.com/dzakybd/freshorder)
+**A client with 4 fresh stores sent 97 days of hourly sales with stockout flags. We audited the extract, found what it hides, built forecast → order → replay around that, and handed back a console the store and the CFO can use.** [Open the console](https://freshorder.dzaky.ai.id/demo/overview) · [Ask the agent](https://freshorder.dzaky.ai.id/demo/overview?agent=1) · [Explore the database](https://freshorder.dzaky.ai.id/demo/database) · [Downloads](https://freshorder.dzaky.ai.id/#/downloads) · [Repository](https://github.com/dzakybd/freshorder)
 
 > [!NOTE]
 > **Public data.** The "client's extract" is the public dataset FreshRetailNet-50K (Dingdong-Inc, CC BY 4.0), used here as if a client had sent it. No client, store or product in this report is real beyond what that dataset contains, and the data has no product names, so series are labelled by store, SKU id and category ids (for example `S18 · SKU 4 · cat 29/78`).
@@ -187,7 +187,7 @@ CRPS is a share of mean demand. 37.7% of raw forecasts had at least one crossed 
 </tr>
 </table>
 
-These are the orders in the console's [Orders tab](https://freshorder.dzaky.ai.id/#/orders), where each row opens "Why this order": the costs, the critical ratio, the continuous optimum, the cap and the two pack neighbours with their expected profit.
+These are the orders in the console's [Orders tab](https://freshorder.dzaky.ai.id/demo/orders), where each row opens "Why this order": the costs, the critical ratio, the continuous optimum, the cap and the two pack neighbours with their expected profit.
 
 ![Order: expected profit against order quantity for one series with the pack multiples marked, and the order as a multiple of mean demand](results/order/order.png)
 
@@ -283,7 +283,7 @@ $M$ is gross margin over the $T$ = 38 counted days at price $p_0$ = 1.00, and $p
 | a, scaled to 94.3% fill | 6,193 | 4,424 |
 | b, tuned to 94.3% fill | 8,989 | 6,422 |
 
-*Assumed price 2.00 per unit, 161 SKUs per store, the 38 counted days repeating all year. It scales linearly with price and SKU count. The "unit" itself is unknown, so this is a formula to fill with the client's prices, not an estimate for any store. The console's [Overview](https://freshorder.dzaky.ai.id/#/overview) has a calculator for it.*
+*Assumed price 2.00 per unit, 161 SKUs per store, the 38 counted days repeating all year. It scales linearly with price and SKU count. The "unit" itself is unknown, so this is a formula to fill with the client's prices, not an estimate for any store. The console's [Overview](https://freshorder.dzaky.ai.id/demo/overview) has a calculator for it.*
 
 **5. Where the gain grows.** The base case (3-day shelf life, next-day delivery, daily ordering) is the gentlest for a safety-stock rule. Profit of d over b:
 
@@ -459,7 +459,7 @@ erDiagram
 | `sensitivity`, `stock_modes`, `stock_trace` | The sensitivity grid and the synthetic stock experiment | *What if shelf life were 2 days?* |
 | `run_metrics` | Every `results/*/metrics.json`, as provenance | *Which run produced this number?* |
 
-[Explore it live](https://freshorder.dzaky.ai.id/#/database).
+[Explore it live](https://freshorder.dzaky.ai.id/demo/database).
 
 ### 🔌 The API
 

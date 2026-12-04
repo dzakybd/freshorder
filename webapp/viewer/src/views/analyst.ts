@@ -14,6 +14,8 @@ import type { AgentAction, AgentResponse, AgentTable } from "../types";
 export interface AgentHost {
   /** Open a tab, optionally with a series, policy or store selected (the agent's `ui_action` tool). */
   navigate(action: AgentAction): string | null;
+  /** The app's own welcome: a title, a sentence and the questions offered as chips. The demo's are the defaults. */
+  welcome?: { title: string; intro: string; questions: readonly string[] };
 }
 
 const TAB_LABEL: Record<string, string> = {
@@ -68,7 +70,7 @@ export function mountAnalyst(root: HTMLElement, host: AgentHost, apiPromise: Pro
   root.innerHTML = `
     <header class="chat-head">
       <div>
-        <h1>Store assistant <span class="live-pill" id="chat-live" hidden>Live</span></h1>
+        <h1>${esc(host.welcome?.title ?? "Store assistant")} <span class="live-pill" id="chat-live" hidden>Live</span></h1>
         <p class="chat-sub">Answers from the database. Every number comes from a tool call you can inspect.</p>
       </div>
       <div class="chat-tools">
@@ -79,8 +81,8 @@ export function mountAnalyst(root: HTMLElement, host: AgentHost, apiPromise: Pro
     <div id="chat-banner"></div>
     <div class="chat-scroll" id="chat-scroll" aria-live="polite">
       <div class="welcome" id="chat-welcome">
-        <p>${isBiz() ? "Ask in plain words about tomorrow's order, lost sales or waste. The assistant answers in a few sentences, opens the page that shows the detail, and lists the steps behind every number. Money answers state their price and cost assumptions." : "Ask about today's orders, a series, or a policy. The assistant opens the tab that shows its answer and lists the tool calls behind every number. Money answers state their price and cost assumptions."}</p>
-        <div class="chips" id="chat-chips">${SUGGESTIONS.map((s) => `<button type="button" class="chip">${esc(s)}</button>`).join("")}</div>
+        <p>${host.welcome ? esc(host.welcome.intro) : isBiz() ? "Ask in plain words about tomorrow's order, lost sales or waste. The assistant answers in a few sentences, opens the page that shows the detail, and lists the steps behind every number. Money answers state their price and cost assumptions." : "Ask about today's orders, a series, or a policy. The assistant opens the tab that shows its answer and lists the tool calls behind every number. Money answers state their price and cost assumptions."}</p>
+        <div class="chips" id="chat-chips">${(host.welcome?.questions ?? SUGGESTIONS).map((s) => `<button type="button" class="chip">${esc(s)}</button>`).join("")}</div>
       </div>
       <div id="chat-log"></div>
     </div>
@@ -122,7 +124,7 @@ export function mountAnalyst(root: HTMLElement, host: AgentHost, apiPromise: Pro
       banner.innerHTML = `<div class="callout offline"><b>The live assistant runs at <a href="${LIVE_URL}" target="_blank" rel="noopener noreferrer">${LIVE_URL.replace("https://", "")}</a></b><p>${why}</p></div>`;
       input.placeholder = "Chat is unavailable on this host";
     } else {
-      input.placeholder = isBiz() ? "Ask about orders, lost sales or waste…" : "Ask about orders, series or policies…";
+      input.placeholder = host.welcome ? "Ask about Indonesia…" : isBiz() ? "Ask about orders, lost sales or waste…" : "Ask about orders, series or policies…";
       if (state.mock) banner.innerHTML = `<div class="callout mock"><b>Mock mode</b><p>Answers are canned fixture examples, not the live assistant.</p></div>`;
     }
     syncControls();
