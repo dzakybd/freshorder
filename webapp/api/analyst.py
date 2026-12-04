@@ -17,11 +17,11 @@ from pathlib import Path
 log = logging.getLogger("freshorder.app")
 DEFAULT_MODEL = "gemini-3.5-flash"
 STARTERS = (
-    "What should store S18 order today?",
-    "How much demand do stockouts hide?",
-    "Is the new ordering rule better than safety stock at the same fill rate?",
-    "Why is the order for the largest series what it is?",
-    "What happens if shelf life is 2 days?",
+    "Which items are we losing sales on?",
+    "Why do we order 22 packs of S18 · SKU 300 · cat 20/50?",
+    "How much waste would we save across 4 stores?",
+    "What should store S18 order tomorrow?",
+    "Is the new ordering rule really better than what stores do today?",
 )
 APP = Path(__file__).parent
 _lock = threading.Lock()

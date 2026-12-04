@@ -4,10 +4,13 @@ import { getPilot, getReplaySeries, getReplaySummary, getSensitivity } from "../
 import { GOOD_RAMP, legendHtml, mountHeatmap, mountPlot, ramp, scaleLegend } from "../charts";
 import type { Layer } from "../charts";
 import { FORMULA_NOTE, INFO, esc, fmtCI, fmtInt, fmtNum, fmtPct, policyColor, q } from "../domain";
+import { term } from "../glossary";
+import { isBiz } from "../mode";
+import { PLAIN_MONEY, POLICY_PLAIN, bizHead, how, keyTiles, means, takeaway, wasteRange } from "../plain";
 import type { Route } from "../router";
 import { replaceParams } from "../router";
 import type { ComparisonKey, Pilot, PolicyId, PolicyMetrics, ReplaySeries, ReplaySummary, Sensitivity } from "../types";
-import { errorBox, fixtureNote, loadCatalogue, mountSeriesPicker, numParam, onSegment, segmented, seriesMeta, skeleton, withApi } from "../ui";
+import { errorBox, fixtureNote, loadCatalogue, mountSeriesPicker, numParam, onSegment, segmented, seriesMeta, skeleton, tilesHtml, withApi } from "../ui";
 import type { SeriesPicker } from "../ui";
 
 type Sub = "policies" | "series" | "sensitivity" | "pilot";
@@ -16,6 +19,12 @@ const SUBS: { value: Sub; label: string }[] = [
   { value: "series", label: "Series ledger" },
   { value: "sensitivity", label: "Sensitivity" },
   { value: "pilot", label: "Pilot (simulated)" },
+];
+const BIZ_SUBS: { value: Sub; label: string }[] = [
+  { value: "policies", label: "Compare rules" },
+  { value: "series", label: "One item, day by day" },
+  { value: "sensitivity", label: "If assumptions change" },
+  { value: "pilot", label: "How we'd prove it in stores" },
 ];
 const ALL_POLICIES: PolicyId[] = ["a", "a2", "b", "c1", "c0", "c", "d", "o", "a_matched", "b_matched"];
 const COMP_LABEL: Record<ComparisonKey, string> = {
@@ -42,10 +51,23 @@ export async function createReplay(ctx: AppContext): Promise<View> {
     let sub: Sub = (SUBS.find((s) => s.value === params.get("view"))?.value ?? "policies") as Sub;
     const state = { series: numParam(params, "series"), policy: (params.get("policy") as PolicyId | null) ?? null, scope: params.get("scope") ?? "all" };
 
+    const biz = isBiz();
+    let head: string;
+    if (biz) {
+      const r = await getReplaySummary(api, "all");
+      const byId = (id: string) => r.policies.find((p) => p.policy === id);
+      const d = byId("d");
+      const kr = { d: d as PolicyMetrics, a: byId("a_matched"), b: byId("b_matched"), cA: r.comparisons.d_vs_a_matched, cB: r.comparisons.d_vs_b_matched };
+      head = `${bizHead("What-if results", `If the stores had used the new rule, they would have thrown away ${wasteRange(kr).replaceAll("−", "").replaceAll("+", "")} less food at the same shelf availability`, `We replayed ${r.counted_days} days of the stores' history, day by day, as if each ordering rule had been in use. This is a replay on past data, not a live test.`)}
+      ${d ? tilesHtml(keyTiles(kr), "biz-tiles") : ""}
+      ${means(`<p>The new rule keeps shelves as full as the two common rules but orders less of what would spoil, so waste and profit both improve. The first number in each range is against a 7-day average rule, the second against a ${term("safety stock")} rule, both adjusted to the same shelf availability.</p>`)}`;
+    } else
+      head = `<div class="page-head"><span class="eyebrow">Replay · days 55–92</span><h1>What each ordering rule would have done</h1>
+        <p>Every policy orders each morning from what it knew that day; a FIFO replay ages the stock, sells against recovered demand and writes off what passes its shelf life. Recovered demand is a model, so this is a replay, not a pilot.</p></div>`;
+    const subs = biz ? BIZ_SUBS : SUBS;
     page.innerHTML = `
-      <div class="page-head"><span class="eyebrow">Replay · days 55–92</span><h1>What each ordering rule would have done</h1>
-        <p>Every policy orders each morning from what it knew that day; a FIFO replay ages the stock, sells against recovered demand and writes off what passes its shelf life. Recovered demand is a model, so this is a replay, not a pilot.</p></div>
-      <div class="toolbar">${segmented("sub", SUBS, sub, "Replay section")}</div>
+      ${head}
+      <div class="toolbar"${biz ? ' style="margin-top:var(--s-5)"' : ""}>${segmented("sub", subs, sub, "Replay section")}</div>
       <div id="rp-body"></div>`;
     const body = q(page, "#rp-body");
     const sync = () =>
@@ -109,7 +131,7 @@ async function policiesView(api: ReadyApi, host: HTMLElement, state: { scope: st
     const order = (p: PolicyMetrics) => ALL_POLICIES.indexOf(p.policy);
     const pols = [...r.policies].sort((a, b) => order(a) - order(b));
     const comps = Object.entries(r.comparisons) as [ComparisonKey, NonNullable<ReplaySummary["comparisons"][ComparisonKey]>][];
-    q(host, "#rp-pol").innerHTML = `${fixtureNote(r)}
+    const fullHtml = `${fixtureNote(r)}
       <div class="table-wrap dt"><table><thead><tr><th>Policy</th><th>Kind</th><th class="num">Fill rate</th><th class="num">Waste</th><th class="num">Lost sales</th><th class="num">GM % of sales</th><th class="num">Profit after penalty</th><th class="num">Units wasted</th></tr></thead><tbody>
       ${pols
         .map(
@@ -126,6 +148,17 @@ async function policiesView(api: ReadyApi, host: HTMLElement, state: { scope: st
             </tbody></table></div></div>`
           : `<p class="note">Bootstrap comparisons are computed for all stores together only.</p>`
       }`;
+    if (!isBiz()) {
+      q(host, "#rp-pol").innerHTML = fullHtml;
+      return;
+    }
+    const rows = (["d", "a_matched", "b_matched", "o"] as PolicyId[]).map((id) => pols.find((p) => p.policy === id)).filter((p): p is PolicyMetrics => !!p);
+    q(host, "#rp-pol").innerHTML = `${takeaway("Compare the first three rows: the same share of demand served, less food thrown away.")}
+      <div class="table-wrap dt"><table><thead><tr><th>Ordering rule</th><th class="num">${term("fill rate", "Shelves served")}</th><th class="num">${term("waste", "Food thrown away")}</th><th class="num">Sales lost to empty shelves</th><th class="num">Profit</th></tr></thead><tbody>
+      ${rows.map((p) => `<tr class="${p.policy === "d" ? "hl" : ""}"><td class="lab" style="white-space:normal;min-width:220px"><span class="dot" style="background:${policyColor(p.policy)}"></span>${esc(POLICY_PLAIN[p.policy])}</td><td class="num">${fmtPct(p.fill_rate_pct)}</td><td class="num">${fmtPct(p.waste_pct, 2)}</td><td class="num">${fmtPct(p.lost_sales_pct)}</td><td class="num">${fmtInt(p.profit_after_switch_penalty)}</td></tr>`).join("")}
+      </tbody></table></div>
+      <p class="note">${r.counted_days} days replayed (days ${r.day_range[0]}–${r.day_range[1]}), ${state.scope === "all" ? "all stores" : `store S${esc(state.scope)}`}. Profit includes the cost of shoppers lost to an empty shelf, ${PLAIN_MONEY}. Perfect foresight is a ceiling, not an option: it knows tomorrow's demand in advance.</p>
+      ${how(`<p class="note" style="margin:0">Every policy in the replay, with the paired 95% intervals.</p>${fullHtml}`, "How is this calculated? (all policies and intervals)")}`;
   };
   host.innerHTML = `<div class="toolbar">${segmented("scope", [{ value: "all", label: "All stores" }, ...stores.map((s) => ({ value: String(s.store_id), label: s.label }))], state.scope, "Scope")}</div><div id="rp-pol">${skeleton(1)}</div>`;
   onSegment(host, "scope", (v) => {
@@ -139,10 +172,11 @@ async function policiesView(api: ReadyApi, host: HTMLElement, state: { scope: st
 /* Series ledger */
 
 async function seriesView(api: ReadyApi, host: HTMLElement, state: { series: number | null; policy: PolicyId | null }, sync: () => void): Promise<void> {
+  const biz = isBiz();
   const pair: [PolicyId, PolicyId] = ["b_matched", state.policy && state.policy !== "b_matched" ? state.policy : "d"];
   host.innerHTML = `<section class="panel">
       <div class="toolbar"><div id="rp-picker" class="grow"></div></div>
-      <div class="toolbar"><label class="muted" style="font-size:var(--fs-xs);font-weight:600">Compare <select data-p="0" aria-label="First policy">${ALL_POLICIES.map((p) => `<option${p === pair[0] ? " selected" : ""}>${p}</option>`).join("")}</select></label><label class="muted" style="font-size:var(--fs-xs);font-weight:600">with <select data-p="1" aria-label="Second policy">${ALL_POLICIES.map((p) => `<option${p === pair[1] ? " selected" : ""}>${p}</option>`).join("")}</select></label></div>
+      <div class="toolbar"><label class="muted" style="font-size:var(--fs-xs);font-weight:600">Compare <select data-p="0" aria-label="First policy">${ALL_POLICIES.map((p) => `<option value="${p}"${p === pair[0] ? " selected" : ""}>${biz ? esc(POLICY_PLAIN[p]) : p}</option>`).join("")}</select></label><label class="muted" style="font-size:var(--fs-xs);font-weight:600">with <select data-p="1" aria-label="Second policy">${ALL_POLICIES.map((p) => `<option value="${p}"${p === pair[1] ? " selected" : ""}>${biz ? esc(POLICY_PLAIN[p]) : p}</option>`).join("")}</select></label></div>
       <div class="series-head" id="rp-meta"></div>
       <div id="rp-ledger"></div>
     </section>`;
@@ -154,15 +188,22 @@ async function seriesView(api: ReadyApi, host: HTMLElement, state: { series: num
     const maxY = Math.max(1, ...d.policies.flatMap((p) => p.days.flatMap((x) => [x.demand, x.on_hand_end, x.delivered])));
     ledger.innerHTML = `${fixtureNote(d)}<div class="grid-2">${d.policies
       .map(
-        (p, i) => `<div><h3 style="font-size:var(--fs-sm);margin:var(--s-3) 0 var(--s-1)"><span class="dot" style="background:${policyColor(p.policy)}"></span>${esc(p.label)}</h3>
+        (p, i) => `<div><h3 style="font-size:var(--fs-sm);margin:var(--s-3) 0 var(--s-1)"><span class="dot" style="background:${policyColor(p.policy)}"></span>${esc(biz ? POLICY_PLAIN[p.policy as PolicyId] : p.label)}</h3>
           <div class="plot" data-i="${i}"></div></div>`,
       )
       .join("")}</div>
-      ${legendHtml([{ name: "recovered demand (model)", color: "#0f1f17", kind: "dash" }, { name: "sold", color: "#16a34a", kind: "bar" }, { name: "stock at day end", color: "#6366f1" }, { name: "lost sales", color: "#f59e0b", kind: "bar" }, { name: "written off", color: "#dc2626", kind: "bar" }])}
-      <div class="table-wrap dt" style="margin-top:var(--s-4)"><table><thead><tr><th>Policy</th><th class="num">Delivered</th><th class="num">Sold</th><th class="num">Written off</th><th class="num">Lost</th><th class="num">Demand</th><th class="num">Fill rate</th><th class="num">Waste</th></tr></thead><tbody>
+      ${biz ? takeaway("Green bars are units sold, orange bars are sales lost to an empty shelf, red bars are units thrown away. Compare the two rules: the line is what customers likely wanted.") : ""}
+      ${
+        biz
+          ? legendHtml([{ name: "what customers likely wanted (estimate)", color: "#0f1f17", kind: "dash" }, { name: "sold", color: "#16a34a", kind: "bar" }, { name: "stock at end of day", color: "#6366f1" }, { name: "lost sales (shelf was empty)", color: "#f59e0b", kind: "bar" }, { name: "thrown away", color: "#dc2626", kind: "bar" }])
+          : legendHtml([{ name: "recovered demand (model)", color: "#0f1f17", kind: "dash" }, { name: "sold", color: "#16a34a", kind: "bar" }, { name: "stock at day end", color: "#6366f1" }, { name: "lost sales", color: "#f59e0b", kind: "bar" }, { name: "written off", color: "#dc2626", kind: "bar" }])
+      }
+      ${biz ? how(`<div class="table-wrap dt" style="margin:0"><table><thead><tr><th>Policy</th><th class="num">Delivered</th><th class="num">Sold</th><th class="num">Written off</th><th class="num">Lost</th><th class="num">Demand</th><th class="num">Fill rate</th><th class="num">Waste</th></tr></thead><tbody>
+      ${d.policies.map((p) => `<tr><td class="lab"><span class="dot" style="background:${policyColor(p.policy)}"></span>${esc(p.policy)}</td><td class="num">${fmtNum(p.totals.delivered, 1)}</td><td class="num">${fmtNum(p.totals.sold, 1)}</td><td class="num">${fmtNum(p.totals.wasted, 1)}</td><td class="num">${fmtNum(p.totals.lost, 1)}</td><td class="num">${fmtNum(p.totals.demand, 1)}</td><td class="num">${fmtPct(p.totals.fill_rate_pct)}</td><td class="num">${fmtPct(p.totals.waste_pct, 2)}</td></tr>`).join("")}
+      </tbody></table></div><p class="note">Units per day for one series over the counted days. Lost and written-off units are drawn below zero so they do not hide the sales.</p>`, "How is this calculated? (totals for this item)") : `      <div class="table-wrap dt" style="margin-top:var(--s-4)"><table><thead><tr><th>Policy</th><th class="num">Delivered</th><th class="num">Sold</th><th class="num">Written off</th><th class="num">Lost</th><th class="num">Demand</th><th class="num">Fill rate</th><th class="num">Waste</th></tr></thead><tbody>
       ${d.policies.map((p) => `<tr><td class="lab"><span class="dot" style="background:${policyColor(p.policy)}"></span>${esc(p.policy)}</td><td class="num">${fmtNum(p.totals.delivered, 1)}</td><td class="num">${fmtNum(p.totals.sold, 1)}</td><td class="num">${fmtNum(p.totals.wasted, 1)}</td><td class="num">${fmtNum(p.totals.lost, 1)}</td><td class="num">${fmtNum(p.totals.demand, 1)}</td><td class="num">${fmtPct(p.totals.fill_rate_pct)}</td><td class="num">${fmtPct(p.totals.waste_pct, 2)}</td></tr>`).join("")}
       </tbody></table></div>
-      <p class="note">Units per day for one series over the counted days. Lost and written-off units are drawn below zero so they do not hide the sales.</p>`;
+      <p class="note">Units per day for one series over the counted days. Lost and written-off units are drawn below zero so they do not hide the sales.</p>`}`;
     d.policies.forEach((p, i) => {
       const hostEl = q(ledger, `.plot[data-i="${i}"]`);
       mountPlot(hostEl, () => {
@@ -183,7 +224,7 @@ async function seriesView(api: ReadyApi, host: HTMLElement, state: { series: num
     ledger.innerHTML = skeleton(1);
     try {
       data = await getReplaySeries(api, id, pair);
-      q(host, "#rp-meta").innerHTML = `<h3>${esc(data.series.label)}</h3>${seriesMeta(data.series)}`;
+      q(host, "#rp-meta").innerHTML = `<h3>${esc(data.series.label)}</h3>${biz ? "" : seriesMeta(data.series)}`;
       draw();
     } catch (err) {
       ledger.innerHTML = errorBox("Could not load the ledger", err);
@@ -256,13 +297,10 @@ async function sensitivityView(api: ReadyApi, host: HTMLElement): Promise<void> 
   const of = s.rows.filter((r) => r.kind === "one_factor");
   const cases = [...new Set(of.map((r) => r.case))];
   const ofGet = (c: string, p: string) => of.find((r) => r.case === c && r.policy === p);
-  host.innerHTML = `<section class="panel">
-      <div class="sec-head"><div><h3 style="font-size:var(--fs-md)">Shelf life × margin</h3><p>The whole replay re-run for each cell. The outlined cell is the base case (margin ${fmtNum(s.base.margin, 1)}, shelf life ${s.base.shelf_life} days). Shorter shelf life is where a shelf-life-aware order matters most.</p></div>
-      ${segmented("smetric", (Object.keys(METRICS) as SensMetric[]).map((k) => ({ value: k, label: METRICS[k].label.replace(": profit after penalty", " profit").replace("d: ", "d ") })), metric, "Metric")}</div>
-      <div class="heat" id="sn-heat"></div><div id="sn-scale"></div>
-      <p class="note">Profit gains are computed here from the stored policy results of each cell: (d − baseline) ÷ baseline, after the switch penalty, ${FORMULA_NOTE}. Baselines are as run, not matched to d's fill rate. <b>n/m</b> (not meaningful) marks cells where the baseline earns less than ${GAIN_MIN_BASE * 100}% of what d earns, or loses money: dividing by a number near zero gives a huge percentage, so hover the cell for the absolute gap instead. Colours rank the cells that have a percentage.</p>
-    </section>
-    <section class="sec panel flush"><div style="padding:var(--s-4) var(--s-5) var(--s-2)"><h3>One factor at a time</h3><p class="panel-sub" style="margin:4px 0 0">Each row changes one assumption from the base case.</p></div>
+  const biz = isBiz();
+  const BIZ_METRIC: Record<SensMetric, string> = { gain_b: "Profit gain vs safety-stock rule", gain_a: "Profit gain vs 7-day average", waste_d: "Food thrown away (new rule)", fill_d: "Shelves served (new rule)" };
+  const noteHtml = `<p class="note">Profit gains are computed here from the stored policy results of each cell: (d − baseline) ÷ baseline, after the switch penalty, ${FORMULA_NOTE}. Baselines are as run, not matched to d's fill rate. <b>n/m</b> (not meaningful) marks cells where the baseline earns less than ${GAIN_MIN_BASE * 100}% of what d earns, or loses money: dividing by a number near zero gives a huge percentage, so hover the cell for the absolute gap instead. Colours rank the cells that have a percentage.</p>`;
+  const oneFactor = `<section class="sec panel flush"><div style="padding:var(--s-4) var(--s-5) var(--s-2)"><h3>One factor at a time</h3><p class="panel-sub" style="margin:4px 0 0">Each row changes one assumption from the base case.</p></div>
       <div class="table-wrap dt" style="box-shadow:none;border-radius:0"><table><thead><tr><th>Case</th><th class="num">d fill</th><th class="num">d waste</th><th class="num">b waste</th><th class="num">d profit</th><th class="num">b profit</th><th class="num">d vs b</th></tr></thead><tbody>
       ${cases
         .map((c) => {
@@ -272,6 +310,14 @@ async function sensitivityView(api: ReadyApi, host: HTMLElement): Promise<void> 
           return `<tr><td class="lab">${esc(c)}</td><td class="num">${fmtPct(d?.fill_rate_pct)}</td><td class="num">${fmtPct(d?.waste_pct, 2)}</td><td class="num">${fmtPct(b?.waste_pct, 2)}</td><td class="num">${fmtInt(d?.profit_after_switch_penalty ?? NaN)}</td><td class="num">${fmtInt(b?.profit_after_switch_penalty ?? NaN)}</td><td class="num"${g.known && g.pct === null ? ` title="b's profit is too small or negative for a percentage; the gap is ${fmtInt(g.diff)}"` : ""}><b>${!g.known ? "–" : g.pct === null ? "n/m" : METRICS_PCT(g.pct)}</b></td></tr>`;
         })
         .join("")}</tbody></table></div></section>`;
+  host.innerHTML = `<section class="panel">
+      <div class="sec-head"><div><h3 style="font-size:var(--fs-md)">${biz ? "If shelf life or margin change" : "Shelf life × margin"}</h3><p>The whole replay re-run for each cell. The outlined cell is the base case (margin ${fmtNum(s.base.margin, 1)}, shelf life ${s.base.shelf_life} days). Shorter shelf life is where a shelf-life-aware order matters most.</p></div>
+      ${segmented("smetric", (Object.keys(METRICS) as SensMetric[]).map((k) => ({ value: k, label: biz ? BIZ_METRIC[k] : METRICS[k].label.replace(": profit after penalty", " profit").replace("d: ", "d ") })), metric, "Metric")}</div>
+      ${biz ? takeaway(`How much better is the new rule if items spoil sooner (columns) or earn a thinner ${term("margin")} (rows)? Each cell is a full replay with that assumption.`) : ""}
+      <div class="heat" id="sn-heat"></div><div id="sn-scale"></div>
+      ${biz ? "" : noteHtml}
+    </section>
+    ${biz ? how(noteHtml + oneFactor, "How is this calculated? (all the cases)") : oneFactor}`;
   const heatHost = q(host, "#sn-heat");
   const redraw = mountHeatmap(heatHost, () => {
     const M = METRICS[metric];
@@ -283,18 +329,18 @@ async function sensitivityView(api: ReadyApi, host: HTMLElement): Promise<void> 
     const sorted = [...flat].sort((p, q2) => p - q2);
     const rank = (v: number) => (sorted.length > 1 ? sorted.indexOf(v) / (sorted.length - 1) : 0.5);
     const color = metric === "waste_d" ? ramp(["#f4f8f5", "#fde68a", "#f97316", "#b91c1c"]) : GOOD_RAMP;
-    q(host, "#sn-scale").innerHTML = scaleLegend(color, M.fmt(lo), M.fmt(hi), `${M.label} (colour by rank)`);
+    q(host, "#sn-scale").innerHTML = scaleLegend(color, M.fmt(lo), M.fmt(hi), `${biz ? BIZ_METRIC[metric] : M.label} (colour by rank)`);
     const mi = margins.indexOf(s.base.margin);
     const li = lives.indexOf(s.base.shelf_life);
     return {
       values,
-      rowLabels: margins.map((m) => `margin ${fmtNum(m, 1)}`),
+      rowLabels: margins.map((m) => (biz ? `margin ${fmtInt(m * 100)}%` : `margin ${fmtNum(m, 1)}`)),
       colLabels: lives.map((l) => `${l} day${l > 1 ? "s" : ""}`),
       color: (v) => color(rank(v)),
       showValues: M.fmt,
       rowEvery: 1,
       colEvery: 1,
-      xLabel: "Shelf life",
+      xLabel: biz ? "How long an item stays sellable (shelf life)" : "Shelf life",
       ...(mi >= 0 && li >= 0 ? { mark: [mi, li] as [number, number] } : {}),
       nullLabel: metric === "gain_a" || metric === "gain_b" ? "n/m" : "–",
       cellTitle: (r, c, v) => {
@@ -315,7 +361,8 @@ async function sensitivityView(api: ReadyApi, host: HTMLElement): Promise<void> 
 
 async function pilotView(api: ReadyApi, host: HTMLElement): Promise<void> {
   const p: Pilot = await getPilot(api);
-  const banner = `<div class="banner simulated" role="note">${INFO}<div><b>SIMULATED PILOT</b><p>${esc(p.note)}</p></div></div>`;
+  const plainNote = `Simulated pilot: ${p.design ? `${p.design.pilot_stores.length} pilot stores against ${p.design.control_stores.length} control stores` : "a few stores per group"} is too few to be conclusive. This shows how the readout works, not evidence.`;
+  const banner = `<div class="banner simulated" role="note">${INFO}<div><b>SIMULATED PILOT</b><p>${esc(isBiz() ? plainNote : p.note)}</p></div></div>`;
   if (!p.available || !p.design) {
     host.innerHTML = `${banner}<div class="callout" style="margin-top:var(--s-4)"><b>The pilot readout is not loaded yet</b><p>It is computed by <code>pipeline/freshops/pilot.py</code> into <code>results/pilot/metrics.json</code> and loaded into <code>pilot_readout</code>.</p></div>`;
     return;
@@ -323,7 +370,7 @@ async function pilotView(api: ReadyApi, host: HTMLElement): Promise<void> {
   const d = p.design;
   // Levels (before/after columns) of a rate are a % of sales; only changes (DiD, true effect) are percentage points.
   const unit = (u: string, v: number | null, change = false) => (v === null ? "–" : u === "pct" ? fmtPct(v, 2) : u === "pp" ? (change ? `${fmtNum(v, 2)} pp` : fmtPct(v, 2)) : fmtNum(v, 1));
-  host.innerHTML = `${banner}${fixtureNote(p)}
+  const core = `
     <section class="sec grid-main">
       <div class="panel"><h3>How a live POC would read out</h3>
         <p class="panel-sub">Difference in differences: the pilot stores' change from before to after, minus the control stores' change over the same days. The replay knows the true effect, so the readout can be checked against it.</p>
@@ -347,6 +394,16 @@ async function pilotView(api: ReadyApi, host: HTMLElement): Promise<void> {
       ${p.rows.map((r) => `<tr><td class="lab">${esc(metricLabel(r.metric))}</td><td class="num">${unit(r.unit, r.pilot_pre)}</td><td class="num">${unit(r.unit, r.pilot_post)}</td><td class="num">${unit(r.unit, r.control_pre)}</td><td class="num">${unit(r.unit, r.control_post)}</td><td class="num"><b>${unit(r.unit, r.did, true)}</b></td><td class="num">${r.did_ci_lo === null ? "–" : `${fmtNum(r.did_ci_lo, 2)} to ${fmtNum(r.did_ci_hi, 2)}`}</td><td class="num">${unit(r.unit, r.true_effect, true)}</td></tr>`).join("")}
     </tbody></table></section>
     ${[...new Set(p.rows.map((r) => r.note).filter((n): n is string => !!n))].map((n) => `<p class="note">${esc(n)}</p>`).join("")}`;
+  const biz = isBiz();
+  const PLAIN_METRIC: Record<string, string> = { fill_rate_pct: "Shelves served", waste_pct: "Food thrown away", profit_per_series_day: "Profit per item per day" };
+  const ba = (pre: number | null, post: number | null, u: string) => `${unit(u, pre)} → ${unit(u, post)}`;
+  const bizSteps = `<section class="sec pilot-sec" style="margin-top:var(--s-4)"><h2>How we'd prove it in stores</h2>
+      <ol><li><b>Shadow mode first:</b> the console computes orders but stores keep ordering as they do today.</li><li><b>Then a split:</b> ${p.design ? `stores ${d.pilot_stores.map((s) => `S${s}`).join(" and ")} use the new rule` : "some stores use the new rule"} while ${term("control stores")} ${p.design ? `(${d.control_stores.map((s) => `S${s}`).join(" and ")}) ` : ""}keep the old one, for at least 6 to 8 weeks.</li><li><b>Compare the change:</b> how shelves served, food thrown away and profit moved in each group over the same weeks. The pilot stores' change minus the control stores' change is the effect of the new rule.</li></ol>
+      <p class="note" style="margin:0">Below, the same readout run on the replay, where the true effect is known. Two stores against two is too few to be conclusive, which is why a real pilot needs more stores in each group.</p></section>
+      <section class="sec"><div class="table-wrap dt"><table><thead><tr><th>Measure</th><th class="num">Pilot stores (before → after)</th><th class="num">Control stores (before → after)</th><th class="num">Pilot vs control difference</th></tr></thead><tbody>
+      ${p.rows.map((r) => `<tr><td class="lab">${esc(PLAIN_METRIC[r.metric] ?? r.metric)}</td><td class="num">${ba(r.pilot_pre, r.pilot_post, r.unit)}</td><td class="num">${ba(r.control_pre, r.control_post, r.unit)}</td><td class="num"><b>${unit(r.unit, r.did, true)}</b></td></tr>`).join("")}
+      </tbody></table></div></section>`;
+  host.innerHTML = `${banner}${fixtureNote(p)}${biz ? `${bizSteps}${how(core, "How is this calculated? (the difference-in-differences readout)")}` : core}`;
   mountPlot(q(host, "#pl-did"), () => {
     const rows = p.rows.filter((r) => r.did !== null);
     if (!rows.length) return null;

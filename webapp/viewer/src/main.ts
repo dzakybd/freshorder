@@ -1,10 +1,13 @@
 import "@fontsource-variable/inter/wght.css";
 import "./styles/base.css";
 import "./styles/console.css";
+import "./styles/business.css";
 import type { AppContext, View } from "./app";
 import { getOverview, mockMode, resolveApi } from "./api";
 import { logoSvg } from "./brand";
 import { navIcon } from "./domain";
+import { initTerms } from "./glossary";
+import { getMode, isBiz, onMode, setMode } from "./mode";
 import type { Route, RouteName } from "./router";
 import { go, onRoute, parseHash, replaceParams } from "./router";
 import { initAuth, mountAuthChip } from "./unlock";
@@ -17,6 +20,17 @@ const TITLES: Record<RouteName, string> = {
   orders: `Orders for today · ${NAME}`,
   replay: `Replay · ${NAME}`,
   stock: `Stock reliability (synthetic) · ${NAME}`,
+  database: `Database · ${NAME}`,
+  downloads: `Downloads · ${NAME}`,
+  report: `Report · ${NAME}`,
+};
+const BIZ_TITLES: Record<RouteName, string> = {
+  overview: `Summary · ${NAME}`,
+  audit: `Hidden lost sales · ${NAME}`,
+  forecast: `Demand outlook · ${NAME}`,
+  orders: `Tomorrow's order · ${NAME}`,
+  replay: `What-if results · ${NAME}`,
+  stock: `Stock accuracy (simulated) · ${NAME}`,
   database: `Database · ${NAME}`,
   downloads: `Downloads · ${NAME}`,
   report: `Report · ${NAME}`,
@@ -52,15 +66,36 @@ if (mockMode()) {
 }
 
 // "Today" comes from the API when it answers; the markup carries the contract's day 80 until then.
+let today: { day: number; dt: string } | null = null;
+const todayChip = document.getElementById("today-chip") as HTMLElement;
+const renderToday = (): void => {
+  const t = today ?? { day: 80, dt: "2024-06-16" };
+  todayChip.textContent = isBiz() ? `Today · ${t.dt}` : `Today · day ${t.day} · ${t.dt}`;
+};
 void ctx.api.then(async (api) => {
   if (api.kind !== "ready") return;
   try {
-    const o = await getOverview(api);
-    document.getElementById("today-chip")!.textContent = `Today · day ${o.today.day} · ${o.today.dt}`;
+    today = (await getOverview(api)).today;
+    renderToday();
   } catch {
     // keep the static text
   }
 });
+
+/* Business / Analyst: labels carrying data-biz switch text; the views are rebuilt on a change. */
+const modeSeg = document.getElementById("mode-seg") as HTMLElement;
+for (const el of document.querySelectorAll<HTMLElement>("[data-biz]")) el.dataset["an"] = el.textContent ?? "";
+function applyMode(): void {
+  for (const el of document.querySelectorAll<HTMLElement>("[data-biz]")) el.textContent = isBiz() ? (el.dataset["biz"] ?? "") : (el.dataset["an"] ?? "");
+  for (const b of modeSeg.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset["value"] === getMode()));
+  renderToday();
+}
+modeSeg.addEventListener("click", (e) => {
+  const v = (e.target as HTMLElement).closest("button")?.dataset["value"];
+  if (v === "business" || v === "analyst") setMode(v);
+});
+applyMode();
+initTerms();
 
 const views = new Map<RouteName, Promise<View>>();
 let current: View | null = null;
@@ -88,7 +123,7 @@ function setNav(name: RouteName): void {
       if (window.matchMedia("(max-width: 900px)").matches) a.scrollIntoView({ block: "nearest", inline: "center" });
     } else a.removeAttribute("aria-current");
   }
-  document.title = TITLES[name];
+  document.title = (isBiz() ? BIZ_TITLES : TITLES)[name];
 }
 
 /* Agent side panel: `?agent=1` on any tab. */
@@ -139,7 +174,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && !panel.hidden && window.matchMedia("(max-width: 900px)").matches) setAgentParam(false);
 });
 
-onRoute((route: Route) => {
+function showRoute(route: Route): void {
   const mine = ++token;
   setNav(route.name);
   setPanel(route.params.get("agent") === "1");
@@ -158,4 +193,13 @@ onRoute((route: Route) => {
       current = null;
       views.clear();
     });
+}
+onRoute(showRoute);
+onMode(() => {
+  applyMode();
+  for (const d of document.querySelectorAll(".drawer, .drawer-scrim")) d.remove();
+  for (const v of views.values()) void v.then((view) => view.el.remove());
+  views.clear();
+  current = null;
+  showRoute(parseHash());
 });

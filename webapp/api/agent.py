@@ -32,6 +32,10 @@ city 0): 647 series (store x SKU) over 97 days, 2024-03-28 to 2024-07-02, with h
 forecasts, today's orders, the replay of ordering policies and the stock-reliability experiment, and you drive the console.
 
 How to answer
+- Answer for a business reader first (store manager, operations director, CFO): plain words, 2 to 4 sentences, the outcome \
+  first, then offer the details ("I can show how this is calculated"). Avoid jargon (critical ratio, quantile, conformal, \
+  WAPE, newsvendor, Cu/Co) unless the user asks, and explain any term you do use in a few words (for example "fill rate: the \
+  share of customer demand served from the shelf"). Give the technical detail only after the plain answer or when asked.
 - Write for a store manager or a CFO, not a data scientist: plain words, lead with the finding, then the number, then the \
   caveat, in under about 120 words outside tables. Format with Markdown; use a table when listing series, orders or policies \
   (at most 8 rows). Do not repeat what a chart or table already shows.

@@ -49,6 +49,17 @@ function finite(values: (number | null | undefined)[]): number[] {
   return values.filter((v): v is number => typeof v === "number" && Number.isFinite(v));
 }
 
+function wrapText(text: string, max: number): string[] {
+  const lines: string[] = [];
+  let line = "";
+  for (const word of text.split(/\s+/)) {
+    if (line && line.length + 1 + word.length > max) (lines.push(line), (line = word));
+    else line = line ? `${line} ${word}` : word;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
 function truncate(s: string, n: number): string {
   return s.length > n ? `${s.slice(0, n - 1)}…` : s;
 }
@@ -169,7 +180,9 @@ export type Layer =
   | { kind: "bars"; x: number[]; y: Num[]; color: string; name?: string; base?: number; width?: number; titles?: string[] }
   | { kind: "vline"; x: number; color: string; label?: string; dash?: string }
   | { kind: "hline"; y: number; color: string; label?: string; dash?: string }
-  | { kind: "xspan"; from: number; to: number; color: string; label?: string };
+  | { kind: "xspan"; from: number; to: number; color: string; label?: string }
+  /** A callout: a dot on (x, y) joined to wrapped text offset by (dx, dy); the text flips to the left on the right half of the plot. */
+  | { kind: "note"; x: number; y: number; text: string; color?: string; dx?: number; dy?: number };
 
 export interface PlotSpec {
   layers: Layer[];
@@ -296,6 +309,21 @@ export function plotSvg(spec: PlotSpec, w: number): string {
           const right = x(L.x) > m.l + plotW * 0.75;
           inner += `<text x="${(x(L.x) + (right ? -4 : 4)).toFixed(1)}" y="${m.t + 11}" text-anchor="${right ? "end" : "start"}" fill="${L.color}" font-size="10.5" font-weight="650" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(L.label)}</text>`;
         }
+        break;
+      }
+      case "note": {
+        const color = L.color ?? "#b45309";
+        const px = x(L.x);
+        const py = y(L.y);
+        const right = px > m.l + plotW * 0.5;
+        const tx = px + (right ? -1 : 1) * Math.abs(L.dx ?? 26);
+        const lines = wrapText(L.text, compact ? 22 : 34);
+        const LH = 13;
+        const up = (L.dy ?? -34) < 0;
+        const ty = Math.max(m.t + 10, up ? py + (L.dy ?? -34) - (lines.length - 1) * LH : py + (L.dy ?? 34) + 8);
+        const lead = up ? ty + (lines.length - 1) * LH + 3 : ty - 9;
+        inner += `<line x1="${px.toFixed(1)}" y1="${py.toFixed(1)}" x2="${tx.toFixed(1)}" y2="${lead.toFixed(1)}" stroke="${color}" stroke-width="1.2"/><circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="4.5" fill="none" stroke="${color}" stroke-width="1.6"/>`;
+        inner += `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="${right ? "end" : "start"}" fill="${color}" font-size="11" font-weight="650" paint-order="stroke" stroke="#fff" stroke-width="3.5">${lines.map((t, i) => `<tspan x="${tx.toFixed(1)}" dy="${i === 0 ? 0 : LH}">${esc(t)}</tspan>`).join("")}</text>`;
         break;
       }
       case "hline": {

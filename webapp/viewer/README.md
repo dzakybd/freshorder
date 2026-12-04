@@ -12,6 +12,8 @@ Vite + strict TypeScript, no framework (same stack as s2change). Hash routes, ea
 | `#/stock?series=` | Synthetic stock-reliability study (permanent SYNTHETIC banner) |
 | `#/report`, `#/database`, `#/downloads` | Copied from s2change: report.md (marked + Mermaid + KaTeX), schema/ERD/paged tables, file catalogue |
 
+**Modes.** The header toggle switches between Business (default: plain-language names, one-sentence headline, three KPI tiles, a "What this means for you" box, technical detail behind "How is this calculated?") and Analyst (the full technical console). The choice is kept in `?mode=analyst` (in the query, ahead of the hash, so it survives navigation) and in localStorage; the URL wins. Business copy is built from API fields by templates in `src/plain.ts`; `src/glossary.ts` gives dotted-underline tooltips for terms like fill rate and shelf life in both modes.
+
 `?agent=1` on any route opens the agent side panel (bottom sheet on phones); the agent's `navigate` actions switch tab.
 
 ```bash

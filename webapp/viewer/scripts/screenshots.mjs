@@ -1,5 +1,7 @@
 // Screenshots of every route at 1280 and 390 px against the mock backend.
 // Usage: VITE_MOCK=1 npx vite --port 5179 &   then   node scripts/screenshots.mjs [baseUrl]
+// Modes: pass a base URL with the query, e.g. http://localhost:5179/?mode=analyst (Business is the default).
+// NO_CHAT=1 opens the agent panel without asking the live assistant a question.
 // Against the real API: npx vite --port 5179 & (with `make api` running), then
 //   PREFIX=real- WIDTHS=1280 SERIES=69 node scripts/screenshots.mjs
 import { mkdirSync } from "node:fs";
@@ -40,7 +42,9 @@ for (const w of WIDTHS) {
     page.on("pageerror", (e) => errors.push(`${name}@${w}: ${e.message}`));
     page.on("console", (m) => m.type() === "error" && errors.push(`${name}@${w} console: ${m.text()}`));
     await page.goto(`${BASE}${hash}`, { waitUntil: "networkidle" });
-    if (name === "agent") {
+    if (name === "agent" && process.env.NO_CHAT) {
+      await page.waitForSelector(".chip:not([disabled])", { timeout: 10000 }).catch(() => {});
+    } else if (name === "agent") {
       await page.waitForSelector(".chip:not([disabled])", { timeout: 10000 }).catch(() => {});
       await page.locator(".chip").first().click().catch(() => {});
       await page.waitForSelector(".msg.assistant:not(.loading)", { timeout: Number(process.env.AGENT_TIMEOUT ?? 10000) }).catch(() => {});

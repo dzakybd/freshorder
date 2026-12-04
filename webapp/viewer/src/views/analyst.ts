@@ -4,16 +4,17 @@ import { chat, friendlyError } from "../api";
 import { chartElement } from "../charts";
 import { CHEVRON, LIVE_URL, esc, q } from "../domain";
 import { renderRich } from "../rich";
+import { isBiz } from "../mode";
 import { withUnlock } from "../unlock";
 import type { AgentAction, AgentResponse, AgentTable } from "../types";
 
 // Keep in step with webapp/api/analyst.py STARTERS, whose answers may be cached on the server.
 const SUGGESTIONS = [
-  "What should store S18 order today, and which items are largest?",
-  "Why is the order for the biggest item in S18 what it is?",
-  "How does policy d compare with the safety-stock rule at the same fill rate?",
-  "How much demand do stockouts hide in this data?",
-  "What happens to the gain if shelf life is 2 days?",
+  "Which items are we losing sales on?",
+  "Why do we order 22 packs of S18 · SKU 300 · cat 20/50?",
+  "How much waste would we save across 4 stores?",
+  "What should store S18 order tomorrow?",
+  "Is the new ordering rule really better than what stores do today?",
 ];
 
 /** What the chat can ask the viewer to do. Returns an error message, or null on success. */
@@ -28,9 +29,11 @@ const TAB_LABEL: Record<string, string> = {
 
 const SEND = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6l-.02 6.52L15 12 3.38 13.88l.02 6.52Z" fill="currentColor"/></svg>`;
 
+const BIZ_TAB_LABEL: Record<string, string> = { overview: "Summary", audit: "Hidden lost sales", forecast: "Demand outlook", orders: "Tomorrow's order", replay: "What-if results", stock: "Stock accuracy" };
+
 function actionLabel(a: AgentAction): string {
   const what = [a.series_id != null ? `series ${a.series_id}` : "", a.store_id != null ? `S${a.store_id}` : "", a.policy ? `policy ${a.policy}` : ""].filter(Boolean).join(", ");
-  return `Open ${TAB_LABEL[a.tab] ?? a.tab}${what ? ` · ${what}` : ""}`;
+  return `Open ${(isBiz() ? BIZ_TAB_LABEL[a.tab] : undefined) ?? TAB_LABEL[a.tab] ?? a.tab}${what ? ` · ${what}` : ""}`;
 }
 
 function cell(v: string | number | boolean | null): { text: string; num: boolean } {
@@ -83,7 +86,7 @@ export function mountAnalyst(root: HTMLElement, host: AgentHost, apiPromise: Pro
     <div id="chat-banner"></div>
     <div class="chat-scroll" id="chat-scroll" aria-live="polite">
       <div class="welcome" id="chat-welcome">
-        <p>Ask about today's orders, a series, or a policy. The assistant opens the tab that shows its answer and lists the tool calls behind every number. Money answers state their price and cost assumptions.</p>
+        <p>${isBiz() ? "Ask in plain words about tomorrow's order, lost sales or waste. The assistant answers in a few sentences, opens the page that shows the detail, and lists the steps behind every number. Money answers state their price and cost assumptions." : "Ask about today's orders, a series, or a policy. The assistant opens the tab that shows its answer and lists the tool calls behind every number. Money answers state their price and cost assumptions."}</p>
         <div class="chips" id="chat-chips">${SUGGESTIONS.map((s) => `<button type="button" class="chip">${esc(s)}</button>`).join("")}</div>
       </div>
       <div id="chat-log"></div>
@@ -126,7 +129,7 @@ export function mountAnalyst(root: HTMLElement, host: AgentHost, apiPromise: Pro
       banner.innerHTML = `<div class="callout offline"><b>The live assistant runs at <a href="${LIVE_URL}" target="_blank" rel="noopener noreferrer">${LIVE_URL.replace("https://", "")}</a></b><p>${why}</p></div>`;
       input.placeholder = "Chat is unavailable on this host";
     } else {
-      input.placeholder = "Ask about orders, series or policies…";
+      input.placeholder = isBiz() ? "Ask about orders, lost sales or waste…" : "Ask about orders, series or policies…";
       if (state.mock) banner.innerHTML = `<div class="callout mock"><b>Mock mode</b><p>Answers are canned fixture examples, not the live assistant.</p></div>`;
     }
     syncControls();
