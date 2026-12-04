@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>open-fresh-ordering</title>
-<meta name="description" content="How much of each fresh item to order tomorrow: recover the demand stockouts hid, forecast it as a distribution, order with a newsvendor that knows shelf life, and replay what it changes in waste and availability.">
+<meta name="description" content="An experiment on public grocery data: how much demand stockouts hide, how well it can be recovered, and what a shelf-life-aware order rule changes in waste and availability.">
 <style>
 :root {
   --bg: #f7f7f5; --panel: #ffffff; --fg: #1d1d1b; --muted: #66665f; --line: #e2e2dc; --accent: #2a7348; --accent-fg: #ffffff; --warn: #9a5b00;
@@ -71,7 +71,7 @@ footer { margin-top: 40px; font-size: 13px; }
 <body>
 <main>
   <h1>open-fresh-ordering</h1>
-  <p class="muted lead">Forecast fresh demand as a distribution, recover the demand that stockouts hid, turn the distribution into profit-maximising store orders under pack, shelf-life, lead-time and shelf-capacity limits, and replay the result day by day. This page shows precomputed runs from the repo's <code>metrics.json</code> files and calls no model.</p>
+  <p class="muted lead">An experiment on a public dataset of fresh-food sales: how much demand stockouts hide, how well it can be recovered, and what forecasting it as a distribution and ordering under pack, shelf-life, lead-time and shelf-capacity limits change in waste and availability, replayed day by day. This page shows precomputed runs from the repo's <code>metrics.json</code> files and calls no model.</p>
   <p>Code: <a href="https://github.com/dzakybd/open-fresh-ordering">github.com/dzakybd/open-fresh-ordering</a> &middot; Write-up: <a href="https://dzaky.ai.id">dzaky.ai.id</a></p>
   <nav aria-label="Sections">
     <a href="#problem">Problem</a><a href="#pipeline">Pipeline</a><a href="#headline">Headline</a><a href="#sensitivity">Sensitivity</a><a href="#calculator">Calculator</a><a href="#limits">Limits</a><a href="#data">Data</a>
@@ -389,8 +389,7 @@ function renderData(d) {
   b.append(p, el("p", {}, "Not used: real costs, prices, stock records, orders, write-offs or deliveries."));
   const links = el("p", { style: "margin:0" });
   links.append(el("a", { href: "https://github.com/dzakybd/open-fresh-ordering" }, "GitHub: dzakybd/open-fresh-ordering"),
-    document.createTextNode(" (MIT, with the scripts, tests and every metrics.json) · "),
-    el("a", { href: "https://github.com/dzakybd/open-fresh-ordering/blob/main/SKILL.md" }, "SKILL.md"));
+    document.createTextNode(" (MIT, with the scripts, tests and every metrics.json)"));
   b.append(links);
 }
 

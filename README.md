@@ -2,11 +2,9 @@
 
 Forecast fresh demand as a distribution, recover the demand that stockouts hid, turn the distribution into profit-maximising store orders under case-pack, shelf-life, lead-time and shelf-capacity limits, and replay the result day by day to see what it changes in waste, availability and margin.
 
-It is a skill an AI coding agent can pick up (`SKILL.md`), made of small standalone scripts that run with `uv run`. Each writes a `metrics.json` and figures, so every number below can be rerun. MIT licence.
+This is an experiment with reproducible scripts, not an installable tool: it measures what each step of fresh ordering is worth on one public dataset. The scripts are small, standalone and run with `uv run`; each writes a `metrics.json` and figures, so every number below can be rerun. They run on any data with the same columns, but the results describe this dataset. MIT licence.
 
 **Code:** [github.com/dzakybd/open-fresh-ordering](https://github.com/dzakybd/open-fresh-ordering) · **Demo:** [huggingface.co/spaces/dzakybd/open-fresh-ordering](https://huggingface.co/spaces/dzakybd/open-fresh-ordering) (a static page built from the results in `results/`, with a newsvendor calculator; no install)
-
-**Install as an agent skill:** `npx skills add dzakybd/open-fresh-ordering` (Claude Code, Codex, Cursor and other agents that read `SKILL.md`).
 
 > **TL;DR**
 >
@@ -15,15 +13,15 @@ It is a skill an AI coding agent can pick up (`SKILL.md`), made of small standal
 > - **Honest framing:** the data is public Chinese e-grocery data, not an Indonesian supermarket. It has no costs, no pack sizes and no shelf lives, so all of those are assumptions, stated and swept. "True demand" in the replay is itself an estimate.
 > - **What it is not:** a forecast of what a retailer would save. Gains are measured against policies I wrote.
 
-## What it is useful for
+## What each script answers
 
-| Who asks | The question | Script |
-|---|---|---|
-| Fresh department managers, planners | How much of this item should this store order today, with this pack size and shelf space? | `order.py` |
-| Replenishment and supply-chain teams | If we changed the ordering rule, what happens to waste, lost sales and margin? | `simulate.py` |
-| Analysts | Do our sales numbers understate demand because items run out? By how much? | `audit.py`, `uncensor.py` |
-| Data scientists | Are the quantile forecasts consistent and calibrated, or do they cross and under-cover? | `forecast.py` |
-| Store operations | Does a wrong book stock cost money, and does a filter on counts fix it? | `stock_hmm.py` (synthetic) |
+| Question | Script |
+|---|---|
+| How much of this item should a store order today, with this pack size and shelf space? | `order.py` |
+| If the ordering rule changed, what happens to waste, lost sales and margin? | `simulate.py` |
+| Do sales understate demand because items run out? By how much? | `audit.py`, `uncensor.py` |
+| Are the quantile forecasts consistent and calibrated, or do they cross and under-cover? | `forecast.py` |
+| Does a wrong book stock cost money, and does a filter on counts fix it? | `stock_hmm.py` (synthetic) |
 
 ## How it works, step by step
 
@@ -277,11 +275,10 @@ A drifting book stock costs 14.5 points of fill rate and 24.6% of profit (75,769
 ## Layout
 
 ```
-SKILL.md                 instructions for an agent: which script, how to read outputs, limits
 scripts/                 fetch, audit, uncensor, forecast, order, simulate, stock_hmm, fresh_core
 tests/test_core.py       17 tests: newsvendor math, pack rounding, FIFO ageing, conformal coverage, crossing
 results/                 metrics.json and figures from the runs described here
-docs/                    blog draft and LinkedIn draft (not published)
+docs/                    write-up draft and LinkedIn draft (not published)
 space/                   Hugging Face static Space: build.py packs results/ into space/data, index.html is the page
 data/                    gitignored cache
 ```
@@ -293,7 +290,6 @@ data/                    gitignored cache
 - Romano, Patterson, Candes, *Conformalized quantile regression*, NeurIPS 2019.
 - Gneiting, Raftery, *Strictly proper scoring rules, prediction, and estimation*, JASA 102, 2007 (CRPS and pinball loss).
 - Syntetos, Boylan, *The accuracy of intermittent demand estimates*, International Journal of Forecasting 21(2), 2005 (ADI / CV² classes).
-- Background reading: public posts by the Ida / RELEX Fresh team on quantile crossing, the limits of likelihood training for probabilistic forecasts, and the newsvendor model for fresh orders.
 
 ## Licence
 

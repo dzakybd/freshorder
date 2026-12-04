@@ -28,7 +28,7 @@ class Econ:
     price: float = 1.0
     cost: float = 0.70           # 30 % gross margin on price
     salvage: float = 0.0         # value of a unit written off at expiry
-    switch_prob: float = 0.6     # share of customers lost on a stockout (Ida post)
+    switch_prob: float = 0.6     # share of customers lost on a stockout (assumed)
     future_factor: float = 1.0   # lost future margin per switching customer, in units of unit margin
 
     @property
