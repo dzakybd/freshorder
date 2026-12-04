@@ -8,7 +8,7 @@ set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 APP=freshorder-api
-PORT=8320
+PORT=8330
 export PATH="$HOME/.local/bin:$PATH"
 log() { echo "[$(date '+%H:%M:%S')] $*"; }
 

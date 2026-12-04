@@ -1,10 +1,10 @@
-# freshorder.dzaky.ai.id: viewer (static) + API (FastAPI on 127.0.0.1:8320).
+# freshorder.dzaky.ai.id: viewer (static) + API (FastAPI on 127.0.0.1:8330).
 # Append to /etc/caddy/Caddyfile, then: sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
 freshorder.dzaky.ai.id {
     encode gzip
 
     handle /api/* {
-        reverse_proxy 127.0.0.1:8320
+        reverse_proxy 127.0.0.1:8330
         request_body {
             max_size 64KB
         }
