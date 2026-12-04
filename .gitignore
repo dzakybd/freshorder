@@ -19,3 +19,6 @@ __pycache__/
 node_modules/
 webapp/viewer/dist/
 webapp/viewer/dist-site/
+
+# Bank Indonesia PIHPS raw daily prices: no open licence, refetch with context/indonesia/prices/fetch_pihps.py
+context/indonesia/prices/pihps_daily_*.csv

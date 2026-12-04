@@ -1,0 +1,1748 @@
+{
+ "_fixture": "Invented placeholder facts, dates and prices that show how the page renders; not research results.",
+ "generated": "2026-12-04T15:05:28",
+ "accessed": "2026-12-04",
+ "sections": {
+  "market": "ok",
+  "calendar": "ok",
+  "prices": "ok",
+  "simulation": "ok"
+ },
+ "missing_inputs": [],
+ "warnings": [
+  "calendar_id.csv line 68: bad dates or empty event, skipped"
+ ],
+ "held_back": {
+  "not_verified": 1,
+  "no_source": 1
+ },
+ "facts": [
+  {
+   "id": "grocery_total",
+   "label": "Grocery retail sales",
+   "value": 100,
+   "value_num": 100.0,
+   "unit": "USD bn",
+   "year": 2025,
+   "source": "Fixture source A",
+   "url": "https://example.org/a",
+   "quote": "Grocery retail was about USD 100 billion.",
+   "status": "verified",
+   "note": ""
+  },
+  {
+   "id": "traditional_share",
+   "label": "Traditional channel share of grocery sales",
+   "value": "73-76",
+   "value_num": 74.5,
+   "unit": "%",
+   "year": 2025,
+   "source": "Fixture source A",
+   "url": "https://example.org/a",
+   "quote": "Traditional stores held 73 to 76 percent.",
+   "status": "changed",
+   "note": "Range in the source."
+  },
+  {
+   "id": "modern_grocery",
+   "label": "Modern grocery sales",
+   "value": 24,
+   "value_num": 24.0,
+   "unit": "USD bn",
+   "year": 2025,
+   "source": "Fixture source A",
+   "url": "https://example.org/a",
+   "quote": "Modern grocery was USD 24 billion.",
+   "status": "verified",
+   "note": ""
+  },
+  {
+   "id": "fresh_market",
+   "label": "Fresh food retail market",
+   "value": 40,
+   "value_num": 40.0,
+   "unit": "USD bn",
+   "year": 2025,
+   "source": "Fixture source B",
+   "url": "https://example.org/b",
+   "quote": "Fresh food retail was about USD 40 billion.",
+   "status": "verified",
+   "note": ""
+  },
+  {
+   "id": "convenience_store_outlets",
+   "label": "Convenience stores (minimarkets)",
+   "value": 48000,
+   "value_num": 48000.0,
+   "unit": "stores",
+   "year": 2024,
+   "source": "Fixture source C",
+   "url": "https://example.org/c",
+   "quote": "48,000 convenience stores.",
+   "status": "verified",
+   "note": ""
+  },
+  {
+   "id": "supermarket_outlets",
+   "label": "Supermarkets",
+   "value": 1600,
+   "value_num": 1600.0,
+   "unit": "stores",
+   "year": 2024,
+   "source": "Fixture source C",
+   "url": "https://example.org/c",
+   "quote": "1,600 supermarkets.",
+   "status": "verified",
+   "note": ""
+  },
+  {
+   "id": "hypermarket_outlets",
+   "label": "Hypermarkets",
+   "value": 240,
+   "value_num": 240.0,
+   "unit": "stores",
+   "year": 2024,
+   "source": "Fixture source C",
+   "url": "https://example.org/c",
+   "quote": "240 hypermarkets.",
+   "status": "verified",
+   "note": ""
+  },
+  {
+   "id": "named_chain_stores",
+   "label": "Stores in named chains with head-office buying",
+   "value": 630,
+   "value_num": 630.0,
+   "unit": "stores",
+   "year": 2026,
+   "source": "Fixture source D",
+   "url": "https://example.org/d",
+   "quote": "About 630 stores.",
+   "status": "changed",
+   "note": "Counted from company pages."
+  },
+  {
+   "id": "alfamidi-fresh-share",
+   "label": "Alfamidi group fresh share",
+   "value": 15.2,
+   "value_num": 15.2,
+   "unit": "% of revenue",
+   "year": "2026-H1",
+   "source": "Fixture source G",
+   "url": "https://example.org/g",
+   "quote": "",
+   "status": "verified",
+   "note": ""
+  },
+  {
+   "id": "mppa-fresh-share-2021",
+   "label": "MPPA fresh share",
+   "value": 27.5,
+   "value_num": 27.5,
+   "unit": "% of sales",
+   "year": 2021,
+   "source": "Fixture source G",
+   "url": "https://example.org/g",
+   "quote": "",
+   "status": "verified",
+   "note": ""
+  },
+  {
+   "id": "fresh-share-premium",
+   "label": "Premium chains fresh share",
+   "value": "40+",
+   "value_num": 40.0,
+   "unit": "% of revenue",
+   "year": 2024,
+   "source": "Fixture source G",
+   "url": "https://example.org/g",
+   "quote": "",
+   "status": "verified",
+   "note": ""
+  },
+  {
+   "id": "lebaran-runup-chili-national",
+   "label": "Chili run-up",
+   "value": "2021 -17.2%; 2022 -8.7%; 2023 -0.5%; 2024 -8.8%; 2025 +6.4%; 2026 +34.6%",
+   "value_num": null,
+   "unit": "% change",
+   "year": "2021-2026",
+   "source": "Fixture source G",
+   "url": "https://example.org/g",
+   "quote": "",
+   "status": "changed",
+   "note": ""
+  },
+  {
+   "id": "lebaran-runup-chicken-national",
+   "label": "Chicken run-up",
+   "value": "2021 +5.0%; 2022 +19.9%; 2023 +3.5%; 2024 +4.7%; 2025 -3.1%; 2026 +5.5%",
+   "value_num": null,
+   "unit": "% change",
+   "year": "2021-2026",
+   "source": "Fixture source G",
+   "url": "https://example.org/g",
+   "quote": "",
+   "status": "verified",
+   "note": ""
+  }
+ ],
+ "slots": {
+  "fresh_market": "fresh_market",
+  "grocery_total": "grocery_total",
+  "traditional_share": "traditional_share",
+  "modern_grocery": "modern_grocery",
+  "fresh_share_alfamidi": "alfamidi-fresh-share",
+  "fresh_share_mppa": "mppa-fresh-share-2021",
+  "fresh_share_premium": "fresh-share-premium",
+  "runup_chili": "lebaran-runup-chili-national",
+  "runup_chicken": "lebaran-runup-chicken-national",
+  "stores_minimarket": "convenience_store_outlets",
+  "stores_hypermarket": "hypermarket_outlets",
+  "stores_supermarket": "supermarket_outlets",
+  "chains_reachable": "named_chain_stores"
+ },
+ "unfilled": [
+  "stores_modern_total",
+  "stores_super_hyper",
+  "runup_shallot",
+  "runup_egg"
+ ],
+ "funnel": [
+  {
+   "key": "modern",
+   "label": "Modern stores",
+   "value": 49840.0,
+   "fact_ids": [
+    "convenience_store_outlets",
+    "supermarket_outlets",
+    "hypermarket_outlets"
+   ],
+   "derived": true
+  },
+  {
+   "key": "fresh_formats",
+   "label": "Supermarkets and hypermarkets",
+   "value": 1840.0,
+   "fact_ids": [
+    "supermarket_outlets",
+    "hypermarket_outlets"
+   ],
+   "derived": true
+  },
+  {
+   "key": "chains",
+   "label": "Named supermarket chains (counted, a lower bound)",
+   "value": 630.0,
+   "fact_ids": [
+    "named_chain_stores"
+   ],
+   "derived": false
+  }
+ ],
+ "cost_moves": [
+  {
+   "key": "chili",
+   "label": "Chili",
+   "fact_id": "lebaran-runup-chili-national",
+   "moves": [
+    {
+     "year": 2021,
+     "pct": -17.2
+    },
+    {
+     "year": 2022,
+     "pct": -8.7
+    },
+    {
+     "year": 2023,
+     "pct": -0.5
+    },
+    {
+     "year": 2024,
+     "pct": -8.8
+    },
+    {
+     "year": 2025,
+     "pct": 6.4
+    },
+    {
+     "year": 2026,
+     "pct": 34.6
+    }
+   ]
+  },
+  {
+   "key": "chicken",
+   "label": "Chicken",
+   "fact_id": "lebaran-runup-chicken-national",
+   "moves": [
+    {
+     "year": 2021,
+     "pct": 5.0
+    },
+    {
+     "year": 2022,
+     "pct": 19.9
+    },
+    {
+     "year": 2023,
+     "pct": 3.5
+    },
+    {
+     "year": 2024,
+     "pct": 4.7
+    },
+    {
+     "year": 2025,
+     "pct": -3.1
+    },
+    {
+     "year": 2026,
+     "pct": 5.5
+    }
+   ]
+  }
+ ],
+ "calendar": {
+  "events": [
+   {
+    "start": "2025-01-01",
+    "end": "2025-01-01",
+    "event": "Tahun Baru Masehi",
+    "type": "libur nasional",
+    "kind": "christmas",
+    "source": "https://example.org/skb2025",
+    "url": "https://example.org/skb2025"
+   },
+   {
+    "start": "2025-01-25",
+    "end": "2025-02-05",
+    "event": "Payday window",
+    "type": "payday",
+    "kind": "payday",
+    "source": "assumption",
+    "url": ""
+   },
+   {
+    "start": "2025-01-29",
+    "end": "2025-01-29",
+    "event": "Imlek",
+    "type": "libur nasional",
+    "kind": "imlek",
+    "source": "https://example.org/skb2025",
+    "url": "https://example.org/skb2025"
+   },
+   {
+    "start": "2025-02-25",
+    "end": "2025-03-05",
+    "event": "Payday window",
+    "type": "payday",
+    "kind": "payday",
+    "source": "assumption",
+    "url": ""
+   },
+   {
+    "start": "2025-03-01",
+    "end": "2025-03-30",
+    "event": "Ramadan",
+    "type": "ramadan",
+    "kind": "ramadan",
+    "source": "https://example.org/kemenag2025",
+    "url": "https://example.org/kemenag2025"
+   },
+   {
+    "start": "2025-03-23",
+    "end": "2025-04-09",
+    "event": "Mudik window",
+    "type": "mudik",
+    "kind": "mudik",
+    "source": "https://example.org/mudik",
+    "url": "https://example.org/mudik"
+   },
+   {
+    "start": "2025-03-25",
+    "end": "2025-04-05",
+    "event": "Payday window",
+    "type": "payday",
+    "kind": "payday",
+    "source": "assumption",
+    "url": ""
+   },
+   {
+    "start": "2025-03-31",
+    "end": "2025-04-01",
+    "event": "Idul Fitri",
+    "type": "libur nasional",
+    "kind": "lebaran",
+    "source": "https://example.org/skb2025",
+    "url": "https://example.org/skb2025"
+   },
+   {
+    "start": "2025-04-02",
+    "end": "2025-04-07",
+    "event": "Cuti bersama Idul Fitri",
+    "type": "cuti bersama",
+    "kind": "cuti",
+    "source": "https://example.org/skb2025",
+    "url": "https://example.org/skb2025"
+   },
+   {
+    "start": "2025-04-25",
+    "end": "2025-05-05",
+    "event": "Payday window",
+    "type": "payday",
+    "kind": "payday",
+    "source": "assumption",
+    "url": ""
+   },
+   {
+    "start": "2025-05-25",
+    "end": "2025-06-05",
+    "event": "Payday window",
+    "type": "payday",
+    "kind": "payday",
+    "source": "assumption",
+    "url": ""
+   },
+   {
+    "start": "2025-06-06",
+    "end": "2025-06-06",
+    "event": "Idul Adha",
+    "type": "libur nasional",
+    "kind": "adha",
+    "source": "https://example.org/skb2025",
+    "url": "https://example.org/skb2025"
+   },
+   {
+    "start": "2025-06-25",
+    "end": "2025-07-05",
+    "event": "Payday window",
+    "type": "payday",
+    "kind": "payday",
+    "source": "assumption",
+    "url": ""
+   },
+   {
+    "start": "2025-06-28",
+    "end": "2025-07-12",
+    "event": "School holiday (semester)",
+    "type": "school",
+    "kind": "school",
+    "source": "https://example.org/school",
+    "url": "https://example.org/school"
+   },
+   {
+    "start": "2025-07-25",
+    "end": "2025-08-05",
+    "event": "Payday window",
+    "type": "payday",
+    "kind": "payday",
+    "source": "assumption",
+    "url": ""
+   },
+   {
+    "start": "2025-08-25",
+    "end": "2025-09-05",
+    "event": "Payday window",
+    "type": "payday",
+    "kind": "payday",
+    "source": "assumption",
+    "url": ""
+   },
+   {
+    "start": "2025-09-25",
+    "end": "2025-10-05",
+    "event": "Payday window",
+    "type": "payday",
+    "kind": "payday",
+    "source": "assumption",
+    "url": ""
+   },
+   {
+    "start": "2025-10-25",
+    "end": "2025-11-05",
+    "event": "Payday window",
+    "type": "payday",
+    "kind": "payday",
+    "source": "assumption",
+    "url": ""
+   },
+   {
+    "start": "2025-11-25",
+    "end": "2025-12-05",
+    "event": "Payday window",
+    "type": "payday",
+    "kind": "payday",
+    "source": "assumption",
+    "url": ""
+   },
+   {
+    "start": "2025-12-24",
+    "end": "2025-12-31",
+    "event": "Christmas and New Year season",
+    "type": "season",
+    "kind": "christmas",
+    "source": "https://example.org/season",
+    "url": "https://example.org/season"
+   },
+   {
+    "start": "2025-12-25",
+    "end": "2025-12-25",
+    "event": "Natal",
+    "type": "libur nasional",
+    "kind": "christmas",
+    "source": "https://example.org/skb2025",
+    "url": "https://example.org/skb2025"
+   },
+   {
+    "start": "2025-12-25",
+    "end": "2026-01-05",
+    "event": "Payday window",
+    "type": "payday",
+    "kind": "payday",
+    "source": "assumption",
+    "url": ""
+   },
+   {
+    "start": "2026-01-01",
+    "end": "2026-01-01",
+    "event": "Tahun Baru Masehi",
+    "type": "libur nasional",
+    "kind": "christmas",
+    "source": "https://example.org/skb2026",
+    "url": "https://example.org/skb2026"
+   },
+   {
+    "start": "2026-01-25",
+    "end": "2026-02-05",
+    "event": "Payday window",
+    "type": "payday",
+    "kind": "payday",
+    "source": "assumption",
+    "url": ""
+   },
+   {
+    "start": "2026-02-17",
+    "end": "2026-02-17",
+    "event": "Imlek",
+    "type": "libur nasional",
+    "kind": "imlek",
+    "source": "https://example.org/skb2026",
+    "url": "https://example.org/skb2026"
+   },
+   {
+    "start": "2026-02-19",
+    "end": "2026-03-20",
+    "event": "Ramadan",
+    "type": "ramadan",
+    "kind": "ramadan",
+    "source": "https://example.org/kemenag2026",
+    "url": "https://example.org/kemenag2026"
+   },
+   {
+    "start": "2026-02-25",
+    "end": "2026-03-05",
+    "event": "Payday window",
+    "type": "payday",
+    "kind": "payday",
+    "source": "assumption",
+    "url": ""
+   },
+   {
+    "start": "2026-03-13",
+    "end": "2026-03-30",
+    "event": "Mudik window",
+    "type": "mudik",
+    "kind": "mudik",
+    "source": "https://example.org/mudik",
+    "url": "https://example.org/mudik"
+   },
+   {
+    "start": "2026-03-21",
+    "end": "2026-03-22",
+    "event": "Idul Fitri",
+    "type": "libur nasional",
+    "kind": "lebaran",
+    "source": "https://example.org/skb2026",
+    "url": "https://example.org/skb2026"
+   },
+   {
+    "start": "2026-03-23",
+    "end": "2026-03-24",
+    "event": "Cuti bersama Idul Fitri",
+    "type": "cuti bersama",
+    "kind": "cuti",
+    "source": "https://example.org/skb2026",
+    "url": "https://example.org/skb2026"
+   },
+   {
+    "start": "2026-03-25",
+    "end": "2026-04-05",
+    "event": "Payday window",
+    "type": "payday",
+    "kind": "payday",
+    "source": "assumption",
+    "url": ""
+   },
+   {
+    "start": "2026-04-25",
+    "end": "2026-05-05",
+    "event": "Payday window",
+    "type": "payday",
+    "kind": "payday",
+    "source": "assumption",
+    "url": ""
+   },
+   {
+    "start": "2026-05-25",
+    "end": "2026-06-05",
+    "event": "Payday window",
+    "type": "payday",
+    "kind": "payday",
+    "source": "assumption",
+    "url": ""
+   },
+   {
+    "start": "2026-05-27",
+    "end": "2026-05-27",
+    "event": "Idul Adha",
+    "type": "libur nasional",
+    "kind": "adha",
+    "source": "https://example.org/skb2026",
+    "url": "https://example.org/skb2026"
+   },
+   {
+    "start": "2026-06-25",
+    "end": "2026-07-05",
+    "event": "Payday window",
+    "type": "payday",
+    "kind": "payday",
+    "source": "assumption",
+    "url": ""
+   },
+   {
+    "start": "2026-06-27",
+    "end": "2026-07-12",
+    "event": "School holiday (semester)",
+    "type": "school",
+    "kind": "school",
+    "source": "https://example.org/school",
+    "url": "https://example.org/school"
+   },
+   {
+    "start": "2026-07-25",
+    "end": "2026-08-05",
+    "event": "Payday window",
+    "type": "payday",
+    "kind": "payday",
+    "source": "assumption",
+    "url": ""
+   },
+   {
+    "start": "2026-08-25",
+    "end": "2026-09-05",
+    "event": "Payday window",
+    "type": "payday",
+    "kind": "payday",
+    "source": "assumption",
+    "url": ""
+   },
+   {
+    "start": "2026-09-25",
+    "end": "2026-10-05",
+    "event": "Payday window",
+    "type": "payday",
+    "kind": "payday",
+    "source": "assumption",
+    "url": ""
+   },
+   {
+    "start": "2026-10-25",
+    "end": "2026-11-05",
+    "event": "Payday window",
+    "type": "payday",
+    "kind": "payday",
+    "source": "assumption",
+    "url": ""
+   },
+   {
+    "start": "2026-11-25",
+    "end": "2026-12-05",
+    "event": "Payday window",
+    "type": "payday",
+    "kind": "payday",
+    "source": "assumption",
+    "url": ""
+   },
+   {
+    "start": "2026-12-24",
+    "end": "2026-12-31",
+    "event": "Christmas and New Year season",
+    "type": "season",
+    "kind": "christmas",
+    "source": "https://example.org/season",
+    "url": "https://example.org/season"
+   },
+   {
+    "start": "2026-12-25",
+    "end": "2026-12-25",
+    "event": "Natal",
+    "type": "libur nasional",
+    "kind": "christmas",
+    "source": "https://example.org/skb2026",
+    "url": "https://example.org/skb2026"
+   },
+   {
+    "start": "2026-12-25",
+    "end": "2027-01-05",
+    "event": "Payday window",
+    "type": "payday",
+    "kind": "payday",
+    "source": "assumption",
+    "url": ""
+   },
+   {
+    "start": "2027-01-01",
+    "end": "2027-01-01",
+    "event": "Tahun Baru Masehi",
+    "type": "libur nasional",
+    "kind": "christmas",
+    "source": "https://example.org/skb2027",
+    "url": "https://example.org/skb2027"
+   },
+   {
+    "start": "2027-01-25",
+    "end": "2027-02-05",
+    "event": "Payday window",
+    "type": "payday",
+    "kind": "payday",
+    "source": "assumption",
+    "url": ""
+   },
+   {
+    "start": "2027-02-06",
+    "end": "2027-02-06",
+    "event": "Imlek",
+    "type": "libur nasional",
+    "kind": "imlek",
+    "source": "https://example.org/skb2027",
+    "url": "https://example.org/skb2027"
+   },
+   {
+    "start": "2027-02-08",
+    "end": "2027-03-09",
+    "event": "Ramadan",
+    "type": "ramadan",
+    "kind": "ramadan",
+    "source": "https://example.org/kemenag2027",
+    "url": "https://example.org/kemenag2027"
+   },
+   {
+    "start": "2027-02-25",
+    "end": "2027-03-05",
+    "event": "Payday window",
+    "type": "payday",
+    "kind": "payday",
+    "source": "assumption",
+    "url": ""
+   },
+   {
+    "start": "2027-03-02",
+    "end": "2027-03-19",
+    "event": "Mudik window",
+    "type": "mudik",
+    "kind": "mudik",
+    "source": "https://example.org/mudik",
+    "url": "https://example.org/mudik"
+   },
+   {
+    "start": "2027-03-10",
+    "end": "2027-03-11",
+    "event": "Idul Fitri",
+    "type": "libur nasional",
+    "kind": "lebaran",
+    "source": "https://example.org/skb2027",
+    "url": "https://example.org/skb2027"
+   },
+   {
+    "start": "2027-03-12",
+    "end": "2027-03-15",
+    "event": "Cuti bersama Idul Fitri",
+    "type": "cuti bersama",
+    "kind": "cuti",
+    "source": "https://example.org/skb2027",
+    "url": "https://example.org/skb2027"
+   },
+   {
+    "start": "2027-03-25",
+    "end": "2027-04-05",
+    "event": "Payday window",
+    "type": "payday",
+    "kind": "payday",
+    "source": "assumption",
+    "url": ""
+   },
+   {
+    "start": "2027-04-25",
+    "end": "2027-05-05",
+    "event": "Payday window",
+    "type": "payday",
+    "kind": "payday",
+    "source": "assumption",
+    "url": ""
+   },
+   {
+    "start": "2027-05-17",
+    "end": "2027-05-17",
+    "event": "Idul Adha",
+    "type": "libur nasional",
+    "kind": "adha",
+    "source": "https://example.org/skb2027",
+    "url": "https://example.org/skb2027"
+   },
+   {
+    "start": "2027-05-25",
+    "end": "2027-06-05",
+    "event": "Payday window",
+    "type": "payday",
+    "kind": "payday",
+    "source": "assumption",
+    "url": ""
+   },
+   {
+    "start": "2027-06-25",
+    "end": "2027-07-05",
+    "event": "Payday window",
+    "type": "payday",
+    "kind": "payday",
+    "source": "assumption",
+    "url": ""
+   },
+   {
+    "start": "2027-06-26",
+    "end": "2027-07-11",
+    "event": "School holiday (semester)",
+    "type": "school",
+    "kind": "school",
+    "source": "https://example.org/school",
+    "url": "https://example.org/school"
+   },
+   {
+    "start": "2027-07-25",
+    "end": "2027-08-05",
+    "event": "Payday window",
+    "type": "payday",
+    "kind": "payday",
+    "source": "assumption",
+    "url": ""
+   },
+   {
+    "start": "2027-08-25",
+    "end": "2027-09-05",
+    "event": "Payday window",
+    "type": "payday",
+    "kind": "payday",
+    "source": "assumption",
+    "url": ""
+   },
+   {
+    "start": "2027-09-25",
+    "end": "2027-10-05",
+    "event": "Payday window",
+    "type": "payday",
+    "kind": "payday",
+    "source": "assumption",
+    "url": ""
+   },
+   {
+    "start": "2027-10-25",
+    "end": "2027-11-05",
+    "event": "Payday window",
+    "type": "payday",
+    "kind": "payday",
+    "source": "assumption",
+    "url": ""
+   },
+   {
+    "start": "2027-11-25",
+    "end": "2027-12-05",
+    "event": "Payday window",
+    "type": "payday",
+    "kind": "payday",
+    "source": "assumption",
+    "url": ""
+   },
+   {
+    "start": "2027-12-24",
+    "end": "2027-12-31",
+    "event": "Christmas and New Year season",
+    "type": "season",
+    "kind": "christmas",
+    "source": "https://example.org/season",
+    "url": "https://example.org/season"
+   },
+   {
+    "start": "2027-12-25",
+    "end": "2027-12-25",
+    "event": "Natal",
+    "type": "libur nasional",
+    "kind": "christmas",
+    "source": "https://example.org/skb2027",
+    "url": "https://example.org/skb2027"
+   },
+   {
+    "start": "2027-12-25",
+    "end": "2028-01-05",
+    "event": "Payday window",
+    "type": "payday",
+    "kind": "payday",
+    "source": "assumption",
+    "url": ""
+   }
+  ],
+  "years": [
+   2025,
+   2026,
+   2027
+  ],
+  "lebaran": [
+   {
+    "year": 2025,
+    "date": "2025-03-31"
+   },
+   {
+    "year": 2026,
+    "date": "2026-03-21"
+   },
+   {
+    "year": 2027,
+    "date": "2027-03-10"
+   }
+  ],
+  "demand_assumed": [
+   {
+    "year": 2025,
+    "ramp": {
+     "start": "2025-03-01",
+     "end": "2025-03-30",
+     "from": 1.0,
+     "to": 1.4
+    },
+    "dip": {
+     "start": "2025-03-31",
+     "end": "2025-04-06",
+     "mult": 0.6
+    }
+   },
+   {
+    "year": 2026,
+    "ramp": {
+     "start": "2026-02-19",
+     "end": "2026-03-20",
+     "from": 1.0,
+     "to": 1.4
+    },
+    "dip": {
+     "start": "2026-03-21",
+     "end": "2026-03-27",
+     "mult": 0.6
+    }
+   },
+   {
+    "year": 2027,
+    "ramp": {
+     "start": "2027-02-08",
+     "end": "2027-03-09",
+     "from": 1.0,
+     "to": 1.4
+    },
+    "dip": {
+     "start": "2027-03-10",
+     "end": "2027-03-16",
+     "mult": 0.6
+    }
+   }
+  ],
+  "assumed_note": "Ramp and dip are assumptions of the simulation, not measured."
+ },
+ "prices": {
+  "series": [
+   {
+    "commodity": "Cabai Merah Keriting",
+    "key": "chili",
+    "dates": [
+     "2025-01-06",
+     "2025-01-20",
+     "2025-02-03",
+     "2025-02-17",
+     "2025-03-03",
+     "2025-03-17",
+     "2025-03-31",
+     "2025-04-14",
+     "2025-04-28",
+     "2025-05-12",
+     "2025-05-26",
+     "2025-06-09",
+     "2025-06-23",
+     "2025-07-07",
+     "2025-07-21",
+     "2025-08-04",
+     "2025-08-18",
+     "2025-09-01",
+     "2025-09-15",
+     "2025-09-29",
+     "2025-10-13",
+     "2025-10-27",
+     "2025-11-10",
+     "2025-11-24",
+     "2025-12-08",
+     "2025-12-22",
+     "2026-01-05",
+     "2026-01-19",
+     "2026-02-02",
+     "2026-02-16",
+     "2026-03-02",
+     "2026-03-16",
+     "2026-03-30",
+     "2026-04-13",
+     "2026-04-27",
+     "2026-05-11",
+     "2026-05-25",
+     "2026-06-08",
+     "2026-06-22",
+     "2026-07-06",
+     "2026-07-20",
+     "2026-08-03",
+     "2026-08-17",
+     "2026-08-31",
+     "2026-09-14",
+     "2026-09-28",
+     "2026-10-12",
+     "2026-10-26",
+     "2026-11-09",
+     "2026-11-23"
+    ],
+    "prices": [
+     79733,
+     85667,
+     87133,
+     85500,
+     86367,
+     93767,
+     92233,
+     84800,
+     85433,
+     88833,
+     89833,
+     86433,
+     78367,
+     66867,
+     54367,
+     43667,
+     37133,
+     35867,
+     39400,
+     45900,
+     52900,
+     58200,
+     60533,
+     60100,
+     58467,
+     57667,
+     59800,
+     65733,
+     75100,
+     88067,
+     106633,
+     117067,
+     108067,
+     97033,
+     87133,
+     76567,
+     67233,
+     61033,
+     58600,
+     59100,
+     60667,
+     61167,
+     59000,
+     53800,
+     46667,
+     39767,
+     35667,
+     36267,
+     42200,
+     52433
+    ],
+    "n_regions": 3,
+    "first": "2025-01-06",
+    "last": "2026-11-23",
+    "n_obs": 150,
+    "basis": "mean of regions",
+    "source": "Fixture, invented"
+   },
+   {
+    "commodity": "Bawang Merah Ukuran Sedang",
+    "key": "shallot",
+    "dates": [
+     "2025-01-06",
+     "2025-01-20",
+     "2025-02-03",
+     "2025-02-17",
+     "2025-03-03",
+     "2025-03-17",
+     "2025-03-31",
+     "2025-04-14",
+     "2025-04-28",
+     "2025-05-12",
+     "2025-05-26",
+     "2025-06-09",
+     "2025-06-23",
+     "2025-07-07",
+     "2025-07-21",
+     "2025-08-04",
+     "2025-08-18",
+     "2025-09-01",
+     "2025-09-15",
+     "2025-09-29",
+     "2025-10-13",
+     "2025-10-27",
+     "2025-11-10",
+     "2025-11-24",
+     "2025-12-08",
+     "2025-12-22",
+     "2026-01-05",
+     "2026-01-19",
+     "2026-02-02",
+     "2026-02-16",
+     "2026-03-02",
+     "2026-03-16",
+     "2026-03-30",
+     "2026-04-13",
+     "2026-04-27",
+     "2026-05-11",
+     "2026-05-25",
+     "2026-06-08",
+     "2026-06-22",
+     "2026-07-06",
+     "2026-07-20",
+     "2026-08-03",
+     "2026-08-17",
+     "2026-08-31",
+     "2026-09-14",
+     "2026-09-28",
+     "2026-10-12",
+     "2026-10-26",
+     "2026-11-09",
+     "2026-11-23"
+    ],
+    "prices": [
+     48033,
+     50067,
+     50567,
+     50133,
+     51833,
+     57533,
+     56633,
+     50967,
+     50100,
+     51100,
+     51467,
+     50333,
+     47600,
+     43733,
+     39533,
+     35900,
+     33700,
+     33267,
+     34467,
+     36667,
+     39033,
+     40800,
+     41600,
+     41467,
+     40900,
+     40633,
+     41333,
+     43333,
+     46567,
+     51633,
+     60767,
+     65800,
+     59767,
+     54167,
+     50567,
+     46967,
+     43833,
+     41733,
+     40900,
+     41100,
+     41633,
+     41833,
+     41067,
+     39333,
+     36900,
+     34600,
+     33233,
+     33400,
+     35400,
+     38867
+    ],
+    "n_regions": 3,
+    "first": "2025-01-06",
+    "last": "2026-11-23",
+    "n_obs": 150,
+    "basis": "mean of regions",
+    "source": "Fixture, invented"
+   }
+  ],
+  "spread": [
+   {
+    "commodity": "Cabai Merah Keriting",
+    "key": "chili",
+    "date": "2026-11-23",
+    "n_regions": 3,
+    "min": 40600,
+    "min_region": "Jawa Barat",
+    "max": 73500,
+    "max_region": "Papua",
+    "median": 43200,
+    "source": "Fixture, invented",
+    "basis": "price csv"
+   },
+   {
+    "commodity": "Bawang Merah Ukuran Sedang",
+    "key": "shallot",
+    "date": "2026-11-23",
+    "n_regions": 3,
+    "min": 30100,
+    "min_region": "Jawa Barat",
+    "max": 54500,
+    "max_region": "Papua",
+    "median": 32000,
+    "source": "Fixture, invented",
+    "basis": "price csv"
+   }
+  ],
+  "overview": [
+   {
+    "file": "pihps_fixture",
+    "commodity": "Bawang Merah Ukuran Sedang",
+    "key": "shallot",
+    "n_regions": 3,
+    "first": "2025-01-06",
+    "last": "2026-11-23",
+    "n_obs": 150,
+    "basis": "mean of regions",
+    "source": "Fixture, invented"
+   },
+   {
+    "file": "pihps_fixture",
+    "commodity": "Cabai Merah Keriting",
+    "key": "chili",
+    "n_regions": 3,
+    "first": "2025-01-06",
+    "last": "2026-11-23",
+    "n_obs": 150,
+    "basis": "mean of regions",
+    "source": "Fixture, invented"
+   }
+  ],
+  "sources": [
+   "Fixture, invented"
+  ],
+  "ramadans": [
+   {
+    "year": 2021,
+    "start": "2021-04-13",
+    "end": "2021-05-12",
+    "lebaran": "2021-05-13"
+   },
+   {
+    "year": 2022,
+    "start": "2022-04-03",
+    "end": "2022-05-01",
+    "lebaran": "2022-05-02"
+   },
+   {
+    "year": 2023,
+    "start": "2023-03-23",
+    "end": "2023-04-21",
+    "lebaran": "2023-04-22"
+   },
+   {
+    "year": 2024,
+    "start": "2024-03-12",
+    "end": "2024-04-09",
+    "lebaran": "2024-04-10"
+   },
+   {
+    "year": 2025,
+    "start": "2025-03-01",
+    "end": "2025-03-30",
+    "lebaran": "2025-03-31"
+   },
+   {
+    "year": 2026,
+    "start": "2026-02-19",
+    "end": "2026-03-20",
+    "lebaran": "2026-03-21"
+   },
+   {
+    "year": 2027,
+    "start": "2027-02-08",
+    "end": "2027-03-09",
+    "lebaran": "2027-03-10"
+   }
+  ]
+ },
+ "simulation": {
+  "what_this_is": "Monte Carlo replay of ordering policies for one illustrative store. Real: the dates and the starting prices. Assumed: demand, margins, shelf lives, the Ramadan ramp, the mudik dip and, for chili, a replayed cost path whose source is undocumented.",
+  "attribution": "Sumber: Bank Indonesia, PIHPS Nasional (https://www.bi.go.id/hargapangan); curated by Ruang Data (dataruang.my.id)",
+  "window": "1 Ramadan - 30 days to Lebaran + 14 days, years 2021-2025",
+  "central": {
+   "ramadan_multiplier": 1.4,
+   "mudik_dip": 0.6
+  },
+  "assumptions": {
+   "demand_dispersion_r": 10,
+   "shelf_price_catch_up_per_day": 0.14285714285714285,
+   "goodwill_pct_of_price": 0.05,
+   "overage_cost": "Co = (cost - salvage) x P(a carried kg expires unsold) + holding; P from a normal approximation (overage_cost()). A stand-in for the perishable dynamic program in wiki 06; for a 1-day item it is the plain Co = cost - salvage",
+   "holding_per_day": 0.02,
+   "salvage": 0.0,
+   "lead_time_days": 0,
+   "forecast_input": "P1 uses recorded sales (censored by stockouts); P2-P4 use the last 7 days of true demand, i.e. assume the forecaster de-censors perfectly",
+   "holiday_amplitude_estimated": 0.7,
+   "ramp": "linear from 1.0 on 1 Ramadan to M on the day before Lebaran; 1.0 before Ramadan",
+   "mudik_dip": "multiplier d on Lebaran day and the 6 days after, then 1.0",
+   "sweep_M": [
+    1.0,
+    1.2,
+    1.4,
+    1.6
+   ],
+   "sweep_dip": [
+    1.0,
+    0.6
+   ],
+   "n_sim": 200
+  },
+  "policies": [
+   {
+    "id": "P1",
+    "name": "Last week's sales",
+    "original": "P1 last week's sales"
+   },
+   {
+    "id": "P2",
+    "name": "Fixed 95% service",
+    "original": "P2 fixed 95% service"
+   },
+   {
+    "id": "P3",
+    "name": "Cost-aware",
+    "original": "P3 cost-driven CR"
+   },
+   {
+    "id": "P4",
+    "name": "Cost-aware, with the calendar",
+    "original": "P4 CR + holiday uplift"
+   }
+  ],
+  "commodities": [
+   {
+    "key": "cabai merah",
+    "label": "Chili",
+    "shelf_days": 4,
+    "margin": 0.25,
+    "cost_path": "a replayed chili series, source undocumented (illustrative)",
+    "policies": {
+     "P1": {
+      "waste": 0.1,
+      "fill": 86.7,
+      "profit": 471.6,
+      "waste_range": [
+       0.0,
+       0.1
+      ],
+      "fill_range": [
+       83.2,
+       92.2
+      ],
+      "profit_range": [
+       376.4,
+       582.8
+      ],
+      "best_profit_share": 0.0
+     },
+     "P2": {
+      "waste": 0.3,
+      "fill": 97.8,
+      "profit": 529.5,
+      "waste_range": [
+       0.0,
+       0.5
+      ],
+      "fill_range": [
+       97.6,
+       98.5
+      ],
+      "profit_range": [
+       402.0,
+       681.3
+      ],
+      "best_profit_share": 0.1
+     },
+     "P3": {
+      "waste": 0.3,
+      "fill": 98.0,
+      "profit": 530.4,
+      "waste_range": [
+       0.0,
+       0.5
+      ],
+      "fill_range": [
+       97.7,
+       98.7
+      ],
+      "profit_range": [
+       403.0,
+       681.7
+      ],
+      "best_profit_share": 0.1
+     },
+     "P4": {
+      "waste": 0.0,
+      "fill": 98.4,
+      "profit": 535.7,
+      "waste_range": [
+       0.0,
+       0.1
+      ],
+      "fill_range": [
+       98.1,
+       98.7
+      ],
+      "profit_range": [
+       404.1,
+       682.9
+      ],
+      "best_profit_share": 0.875
+     }
+    }
+   },
+   {
+    "key": "bawang merah",
+    "label": "Shallot",
+    "shelf_days": 10,
+    "margin": 0.2,
+    "cost_path": "flat",
+    "policies": {
+     "P1": {
+      "waste": 0.0,
+      "fill": 87.0,
+      "profit": 275.2,
+      "waste_range": [
+       0.0,
+       0.0
+      ],
+      "fill_range": [
+       83.8,
+       92.5
+      ],
+      "profit_range": [
+       269.1,
+       284.1
+      ],
+      "best_profit_share": 0.0
+     },
+     "P2": {
+      "waste": 0.0,
+      "fill": 97.8,
+      "profit": 309.4,
+      "waste_range": [
+       0.0,
+       0.0
+      ],
+      "fill_range": [
+       97.6,
+       98.5
+      ],
+      "profit_range": [
+       284.9,
+       333.9
+      ],
+      "best_profit_share": 0.5
+     },
+     "P3": {
+      "waste": 0.0,
+      "fill": 97.5,
+      "profit": 308.3,
+      "waste_range": [
+       0.0,
+       0.0
+      ],
+      "fill_range": [
+       97.3,
+       98.2
+      ],
+      "profit_range": [
+       284.0,
+       332.8
+      ],
+      "best_profit_share": 0.0
+     },
+     "P4": {
+      "waste": 0.0,
+      "fill": 98.0,
+      "profit": 310.1,
+      "waste_range": [
+       0.0,
+       0.0
+      ],
+      "fill_range": [
+       97.9,
+       98.3
+      ],
+      "profit_range": [
+       285.2,
+       333.5
+      ],
+      "best_profit_share": 0.5
+     }
+    }
+   },
+   {
+    "key": "telur ayam",
+    "label": "Eggs",
+    "shelf_days": 12,
+    "margin": 0.12,
+    "cost_path": "flat",
+    "policies": {
+     "P1": {
+      "waste": 0.0,
+      "fill": 87.4,
+      "profit": 282.7,
+      "waste_range": [
+       0.0,
+       0.0
+      ],
+      "fill_range": [
+       84.3,
+       93.2
+      ],
+      "profit_range": [
+       277.1,
+       292.9
+      ],
+      "best_profit_share": 0.0
+     },
+     "P2": {
+      "waste": 0.0,
+      "fill": 97.9,
+      "profit": 316.6,
+      "waste_range": [
+       0.0,
+       0.0
+      ],
+      "fill_range": [
+       97.8,
+       98.6
+      ],
+      "profit_range": [
+       291.7,
+       341.8
+      ],
+      "best_profit_share": 1.0
+     },
+     "P3": {
+      "waste": 0.0,
+      "fill": 96.5,
+      "profit": 312.1,
+      "waste_range": [
+       0.0,
+       0.0
+      ],
+      "fill_range": [
+       96.4,
+       97.4
+      ],
+      "profit_range": [
+       287.9,
+       337.5
+      ],
+      "best_profit_share": 0.0
+     },
+     "P4": {
+      "waste": 0.0,
+      "fill": 97.2,
+      "profit": 314.5,
+      "waste_range": [
+       0.0,
+       0.0
+      ],
+      "fill_range": [
+       97.2,
+       97.5
+      ],
+      "profit_range": [
+       289.4,
+       338.3
+      ],
+      "best_profit_share": 0.0
+     }
+    }
+   },
+   {
+    "key": "daging ayam",
+    "label": "Chicken",
+    "shelf_days": 2,
+    "margin": 0.15,
+    "cost_path": "flat",
+    "policies": {
+     "P1": {
+      "waste": 1.5,
+      "fill": 83.1,
+      "profit": 394.9,
+      "waste_range": [
+       0.4,
+       1.7
+      ],
+      "fill_range": [
+       80.6,
+       89.1
+      ],
+      "profit_range": [
+       378.2,
+       441.4
+      ],
+      "best_profit_share": 0.125
+     },
+     "P2": {
+      "waste": 5.5,
+      "fill": 97.9,
+      "profit": 340.7,
+      "waste_range": [
+       3.9,
+       5.9
+      ],
+      "fill_range": [
+       97.9,
+       98.6
+      ],
+      "profit_range": [
+       331.9,
+       397.8
+      ],
+      "best_profit_share": 0.0
+     },
+     "P3": {
+      "waste": 3.7,
+      "fill": 96.4,
+      "profit": 392.3,
+      "waste_range": [
+       2.1,
+       4.1
+      ],
+      "fill_range": [
+       96.4,
+       97.4
+      ],
+      "profit_range": [
+       381.1,
+       451.8
+      ],
+      "best_profit_share": 0.0
+     },
+     "P4": {
+      "waste": 2.4,
+      "fill": 97.1,
+      "profit": 433.3,
+      "waste_range": [
+       2.1,
+       2.5
+      ],
+      "fill_range": [
+       97.1,
+       97.4
+      ],
+      "profit_range": [
+       397.7,
+       465.6
+      ],
+      "best_profit_share": 0.875
+     }
+    }
+   }
+  ],
+  "n_scenarios": {
+   "cabai merah": 40,
+   "bawang merah": 8,
+   "telur ayam": 8,
+   "daging ayam": 8
+  },
+  "critical_ratio": {
+   "assumptions": {
+    "shock_pct": 44.4,
+    "margin_on_price": 0.25,
+    "goodwill_pct_of_price": 0.05,
+    "salvage": 0.0,
+    "demand": "NegBin(mean=20, r=10) kg per order cycle"
+   },
+   "rows": [
+    {
+     "case": "before the move",
+     "price": 100.0,
+     "cost": 75.0,
+     "cu": 30.0,
+     "co": 75.0,
+     "cr": 0.286,
+     "q": 15,
+     "exp_leftover": 1.01,
+     "exp_shortfall": 6.01
+    },
+    {
+     "case": "shelf price follows fully",
+     "price": 133.3,
+     "cost": 108.3,
+     "cu": 30.0,
+     "co": 108.3,
+     "cr": 0.217,
+     "q": 14,
+     "exp_leftover": 0.75,
+     "exp_shortfall": 6.75
+    },
+    {
+     "case": "shelf price follows half",
+     "price": 116.7,
+     "cost": 108.3,
+     "cu": 13.4,
+     "co": 108.3,
+     "cr": 0.11,
+     "q": 11,
+     "exp_leftover": 0.26,
+     "exp_shortfall": 9.26
+    },
+    {
+     "case": "shelf price frozen",
+     "price": 100.0,
+     "cost": 108.3,
+     "cu": 0.0,
+     "co": 108.3,
+     "cr": 0.0,
+     "q": 0,
+     "exp_leftover": 0.0,
+     "exp_shortfall": 20.0
+    }
+   ]
+  }
+ },
+ "pilot": {
+  "year": 2027,
+  "shadow_start": "2027-02-08",
+  "shadow_end": "2027-03-10",
+  "go_live": "2027-03-17"
+ }
+}

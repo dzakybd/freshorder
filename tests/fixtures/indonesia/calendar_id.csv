@@ -1,0 +1,68 @@
+date_start,date_end,event,type,source
+2025-01-01,2025-01-01,Tahun Baru Masehi,libur nasional,https://example.org/skb2025
+2025-01-25,2025-02-05,Payday window,payday,assumption
+2025-01-29,2025-01-29,Imlek,libur nasional,https://example.org/skb2025
+2025-02-25,2025-03-05,Payday window,payday,assumption
+2025-03-01,2025-03-30,Ramadan,ramadan,https://example.org/kemenag2025
+2025-03-23,2025-04-09,Mudik window,mudik,https://example.org/mudik
+2025-03-25,2025-04-05,Payday window,payday,assumption
+2025-03-31,2025-04-01,Idul Fitri,libur nasional,https://example.org/skb2025
+2025-04-02,2025-04-07,Cuti bersama Idul Fitri,cuti bersama,https://example.org/skb2025
+2025-04-25,2025-05-05,Payday window,payday,assumption
+2025-05-25,2025-06-05,Payday window,payday,assumption
+2025-06-06,2025-06-06,Idul Adha,libur nasional,https://example.org/skb2025
+2025-06-25,2025-07-05,Payday window,payday,assumption
+2025-06-28,2025-07-12,School holiday (semester),school,https://example.org/school
+2025-07-25,2025-08-05,Payday window,payday,assumption
+2025-08-25,2025-09-05,Payday window,payday,assumption
+2025-09-25,2025-10-05,Payday window,payday,assumption
+2025-10-25,2025-11-05,Payday window,payday,assumption
+2025-11-25,2025-12-05,Payday window,payday,assumption
+2025-12-24,2025-12-31,Christmas and New Year season,season,https://example.org/season
+2025-12-25,2025-12-25,Natal,libur nasional,https://example.org/skb2025
+2025-12-25,2026-01-05,Payday window,payday,assumption
+2026-01-01,2026-01-01,Tahun Baru Masehi,libur nasional,https://example.org/skb2026
+2026-01-25,2026-02-05,Payday window,payday,assumption
+2026-02-17,2026-02-17,Imlek,libur nasional,https://example.org/skb2026
+2026-02-19,2026-03-20,Ramadan,ramadan,https://example.org/kemenag2026
+2026-02-25,2026-03-05,Payday window,payday,assumption
+2026-03-13,2026-03-30,Mudik window,mudik,https://example.org/mudik
+2026-03-21,2026-03-22,Idul Fitri,libur nasional,https://example.org/skb2026
+2026-03-23,2026-03-24,Cuti bersama Idul Fitri,cuti bersama,https://example.org/skb2026
+2026-03-25,2026-04-05,Payday window,payday,assumption
+2026-04-25,2026-05-05,Payday window,payday,assumption
+2026-05-25,2026-06-05,Payday window,payday,assumption
+2026-05-27,2026-05-27,Idul Adha,libur nasional,https://example.org/skb2026
+2026-06-25,2026-07-05,Payday window,payday,assumption
+2026-06-27,2026-07-12,School holiday (semester),school,https://example.org/school
+2026-07-25,2026-08-05,Payday window,payday,assumption
+2026-08-25,2026-09-05,Payday window,payday,assumption
+2026-09-25,2026-10-05,Payday window,payday,assumption
+2026-10-25,2026-11-05,Payday window,payday,assumption
+2026-11-25,2026-12-05,Payday window,payday,assumption
+2026-12-24,2026-12-31,Christmas and New Year season,season,https://example.org/season
+2026-12-25,2026-12-25,Natal,libur nasional,https://example.org/skb2026
+2026-12-25,2027-01-05,Payday window,payday,assumption
+2027-01-01,2027-01-01,Tahun Baru Masehi,libur nasional,https://example.org/skb2027
+2027-01-25,2027-02-05,Payday window,payday,assumption
+2027-02-06,2027-02-06,Imlek,libur nasional,https://example.org/skb2027
+2027-02-08,2027-03-09,Ramadan,ramadan,https://example.org/kemenag2027
+2027-02-25,2027-03-05,Payday window,payday,assumption
+2027-03-02,2027-03-19,Mudik window,mudik,https://example.org/mudik
+2027-03-10,2027-03-11,Idul Fitri,libur nasional,https://example.org/skb2027
+2027-03-12,2027-03-15,Cuti bersama Idul Fitri,cuti bersama,https://example.org/skb2027
+2027-03-25,2027-04-05,Payday window,payday,assumption
+2027-04-25,2027-05-05,Payday window,payday,assumption
+2027-05-17,2027-05-17,Idul Adha,libur nasional,https://example.org/skb2027
+2027-05-25,2027-06-05,Payday window,payday,assumption
+2027-06-25,2027-07-05,Payday window,payday,assumption
+2027-06-26,2027-07-11,School holiday (semester),school,https://example.org/school
+2027-07-25,2027-08-05,Payday window,payday,assumption
+2027-08-25,2027-09-05,Payday window,payday,assumption
+2027-09-25,2027-10-05,Payday window,payday,assumption
+2027-10-25,2027-11-05,Payday window,payday,assumption
+2027-11-25,2027-12-05,Payday window,payday,assumption
+2027-12-24,2027-12-31,Christmas and New Year season,season,https://example.org/season
+2027-12-25,2027-12-25,Natal,libur nasional,https://example.org/skb2027
+2027-12-25,2028-01-05,Payday window,payday,assumption
+not-a-date,2027-01-02,Broken row,libur nasional,https://example.org/x

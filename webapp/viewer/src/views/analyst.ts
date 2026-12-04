@@ -17,12 +17,12 @@ export interface AgentHost {
 }
 
 const TAB_LABEL: Record<string, string> = {
-  overview: "Overview", audit: "Data audit", forecast: "Forecast", orders: "Orders", replay: "Replay", stock: "Stock", context: "Demand drivers", local: "Calendar & city", database: "Database", downloads: "Downloads", report: "Report",
+  overview: "Overview", audit: "Data audit", forecast: "Forecast", orders: "Orders", replay: "Replay", stock: "Stock", context: "Demand drivers", local: "Calendar & city", indonesia: "Indonesia", database: "Database", downloads: "Downloads", report: "Report",
 };
 
 const SEND = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6l-.02 6.52L15 12 3.38 13.88l.02 6.52Z" fill="currentColor"/></svg>`;
 
-const BIZ_TAB_LABEL: Record<string, string> = { overview: "Summary", audit: "Hidden lost sales", forecast: "Demand outlook", orders: "Tomorrow's order", replay: "What-if results", stock: "Stock accuracy", context: "What moves demand", local: "Local calendar & climate" };
+const BIZ_TAB_LABEL: Record<string, string> = { overview: "Summary", audit: "Hidden lost sales", forecast: "Demand outlook", orders: "Tomorrow's order", replay: "What-if results", stock: "Stock accuracy", context: "What moves demand", local: "Local calendar & climate", indonesia: "Indonesia" };
 
 function actionLabel(a: AgentAction): string {
   const what = [a.series_id != null ? `series ${a.series_id}` : "", a.store_id != null ? `S${a.store_id}` : "", a.policy ? `policy ${a.policy}` : ""].filter(Boolean).join(", ");

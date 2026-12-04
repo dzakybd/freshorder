@@ -203,7 +203,8 @@ def read_context(topic: Literal[*knowledge.TOPICS]) -> str:  # type: ignore[vali
     """Background notes (markdown) for questions about meaning rather than numbers. Topics: client_brief (the stores, the
     extract, what the console is for), data_and_traps (what is and is not in the data, the traps), uncensoring (recovering
     demand hidden by stockouts), forecast (quantiles, crossing, conformal), newsvendor (Cu, Co, shelf life, packs, caps),
-    replay_and_roi (FIFO replay, matched fill rate, ROI formula), poc_design (how a live pilot would prove it). Numbers
+    replay_and_roi (FIFO replay, matched fill rate, ROI formula), poc_design (how a live pilot would prove it), indonesia
+    (sourced Indonesian market facts, the 2025-2027 calendar, prices and a simulation; no Indonesian sales data). Numbers
     still come from the other tools."""
     return {"topic": topic, "text": knowledge.read(topic)}
 
@@ -248,7 +249,18 @@ def readonly_sql(query: str) -> str:
 @safe
 def ui_action(
     tab: Literal[
-        "overview", "audit", "forecast", "orders", "replay", "stock", "context", "local", "database", "downloads", "report"
+        "overview",
+        "audit",
+        "forecast",
+        "orders",
+        "replay",
+        "stock",
+        "context",
+        "local",
+        "indonesia",
+        "database",
+        "downloads",
+        "report",
     ],
     series_id: int | None = None,
     policy: Literal[*POLICY_IDS] | None = None,  # type: ignore[valid-type]
@@ -258,7 +270,8 @@ def ui_action(
     overview (ROI readout), audit (data trap, stockout heatmap), forecast (quantile fan of a series), orders (today's orders;
     with series_id opens "why this order"), replay (policy table, day-by-day replay of a series), stock (synthetic stock
     reliability), context (what moves demand: weekends, promotions, weather), local (the 2024 China calendar, the
-    holiday_flag trap, which city city 0 is), database, downloads, report. Only use ids returned by other tools."""
+    holiday_flag trap, which city city 0 is), indonesia (market research and a simulation for Indonesia), database, downloads,
+    report. Only use ids returned by other tools."""
     if series_id is not None:
         results.series_row(series_id)
     if store_id is not None and store_id not in results.store_ids():

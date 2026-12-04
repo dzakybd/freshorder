@@ -207,7 +207,7 @@ def test_collector_is_per_context_not_global():
 
 def test_knowledge_topics_and_no_forbidden_names():
     assert set(knowledge.TOPICS) == {"client_brief", "data_and_traps", "uncensoring", "forecast", "newsvendor",
-                                     "replay_and_roi", "poc_design", "demand_drivers", "local_context"}  # fmt: skip
+                                     "replay_and_roi", "poc_design", "demand_drivers", "local_context", "indonesia"}  # fmt: skip
     files = [*(ROOT / "webapp/api/knowledge").glob("*.md"), *(ROOT / "webapp/api").glob("*.py")]
     for p in files:
         low = p.read_text().lower()
@@ -749,7 +749,7 @@ def test_cache_hits_do_not_use_the_daily_cap(client, cache, monkeypatch):
 
 
 def test_starters_are_the_template_questions():
-    assert len(analyst.STARTERS) == len(set(analyst.STARTERS)) == 5 + 4 + 2 + 2
+    assert len(analyst.STARTERS) == len(set(analyst.STARTERS)) == 5 + 4 + 2 + 2 + 4
     assert "What should store S263 order tomorrow, and why?" in analyst.STARTERS
     assert len({analyst.normalise(q) for q in analyst.STARTERS}) == len(analyst.STARTERS)
     assert max(map(len, analyst.STARTERS)) < main.MAX_CHARS
@@ -767,18 +767,20 @@ def test_viewer_question_lists_equal_the_servers():
     assert _ts_list(src, "STORE_LABELS") == list(analyst.STORE_LABELS)
     assert _ts_list(src, "CONTEXT_QUESTIONS") == list(analyst.CONTEXT_QUESTIONS)
     assert _ts_list(src, "LOCAL_QUESTIONS") == list(analyst.LOCAL_QUESTIONS)
+    assert _ts_list(src, "INDONESIA_QUESTIONS") == list(analyst.INDONESIA_QUESTIONS)
     assert (
         re.search(r'export const STORE_QUESTION = ("[^"]*");', src)
         and json.loads(re.search(r'export const STORE_QUESTION = ("[^"]*");', src)[1]) == analyst.STORE_QUESTION
     )
     viewer = [*_ts_list(src, "SUGGESTIONS")]
     viewer += [analyst.STORE_QUESTION.format(store=s) for s in _ts_list(src, "STORE_LABELS")]
-    viewer += _ts_list(src, "CONTEXT_QUESTIONS") + _ts_list(src, "LOCAL_QUESTIONS")
+    viewer += _ts_list(src, "CONTEXT_QUESTIONS") + _ts_list(src, "LOCAL_QUESTIONS") + _ts_list(src, "INDONESIA_QUESTIONS")
     assert viewer == list(analyst.STARTERS)
 
 
 def test_viewer_has_no_other_hard_coded_agent_questions():
-    for f in ("views/analyst.ts", "store-scene.ts", "views/context.ts", "views/local.ts"):
+    views = ("analyst", "context", "local", "indonesia", "indonesia-biz")
+    for f in ("store-scene.ts", *(f"views/{v}.ts" for v in views)):
         text = (ROOT / "webapp/viewer/src" / f).read_text()
         assert "What should store" not in text and "Which items are we losing" not in text, f
 

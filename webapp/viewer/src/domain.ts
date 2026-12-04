@@ -81,6 +81,7 @@ export const NAV_ICONS: Record<string, string> = {
   downloads: "M12 3v12m-5-5 5 5 5-5M4 20h16",
   context: "M9 4.5a3.5 3.5 0 0 1 3.4 2.6M5.5 8a3.5 3.5 0 0 1 2-3M7 19a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17 9.5a4.8 4.8 0 0 1 0 9.5z",
   local: "M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10zM12 13a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
+  indonesia: "M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z",
 };
 export const navIcon = (key: string, size = 16): string =>
   `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><path d="${NAV_ICONS[key] ?? ""}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;

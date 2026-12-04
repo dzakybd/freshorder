@@ -1,0 +1,669 @@
+{
+  "generated_for": "wiki/17-indonesia-fresh-brief.md",
+  "attribution": "Sumber: Bank Indonesia, PIHPS Nasional (https://www.bi.go.id/hargapangan); curated by Ruang Data (dataruang.my.id)",
+  "sources": {
+    "pihps_snapshot": {
+      "repo": "datasets/pohonmaple/pihps-harga-pangan-harian",
+      "revision": "78ff5db52106badec79584519abf213bb7269a2b",
+      "last_modified": "2026-10-05",
+      "licence_field": "other",
+      "dates": [
+        "2026-10-02",
+        "2026-10-05"
+      ],
+      "rows": 1350,
+      "provinces": 34,
+      "commodities": 21,
+      "market_type": "Tradisional only",
+      "depth_note": "2 dates only; no Ramadan/Lebaran history. Used for levels and cross-province dispersion."
+    },
+    "chili_series": {
+      "repo": "spaces/abzhorrr/api-prediksi-cabai-kota-depok",
+      "revision": "164a8ddb18d01399166dadd1b27ecfedc6052ac7",
+      "last_modified": "2026-06-16",
+      "licence_field": "mit",
+      "area": "Kota Depok",
+      "first": "2021-01-04",
+      "last": "2025-12-31",
+      "days": 1823,
+      "provenance": "undocumented in the repo (no README text, no source column) [verify]; level and spikes are plausible for red chili",
+      "licence_note": "the 'mit' licence field is the space's (code) card; the data has no stated licence or source. Not redistributed here, only derived aggregates"
+    },
+    "user_supplied_files": [],
+    "search": "HfApi.list_datasets(search=...) for pihps, harga pangan, harga-pangan, pangan, cabai, bawang, komoditas, bapanas, wfp food prices: no deeper PIHPS mirror found (checked 2026-12-04)"
+  },
+  "calendar_used": {
+    "2021": {
+      "ramadan_start": "2021-04-13",
+      "ramadan_end": "2021-05-12",
+      "lebaran": "2021-05-13",
+      "status": "official"
+    },
+    "2022": {
+      "ramadan_start": "2022-04-03",
+      "ramadan_end": "2022-05-01",
+      "lebaran": "2022-05-02",
+      "status": "official"
+    },
+    "2023": {
+      "ramadan_start": "2023-03-23",
+      "ramadan_end": "2023-04-21",
+      "lebaran": "2023-04-22",
+      "status": "official"
+    },
+    "2024": {
+      "ramadan_start": "2024-03-12",
+      "ramadan_end": "2024-04-09",
+      "lebaran": "2024-04-10",
+      "status": "official"
+    },
+    "2025": {
+      "ramadan_start": "2025-03-01",
+      "ramadan_end": "2025-03-30",
+      "lebaran": "2025-03-31",
+      "status": "official"
+    },
+    "2026": {
+      "ramadan_start": "2026-02-19",
+      "ramadan_end": "2026-03-20",
+      "lebaran": "2026-03-21",
+      "status": "official"
+    },
+    "2027": {
+      "ramadan_start": "2027-02-08",
+      "ramadan_end": "2027-03-09",
+      "lebaran": "2027-03-10",
+      "status": "official_skb"
+    }
+  },
+  "dispersion": {
+    "date": "2026-10-05",
+    "snapshot_national_vs_mean_max_gap_pct": 0.16,
+    "rows": [
+      {
+        "commodity": "Cabai Rawit Hijau",
+        "kategori": "Cabai",
+        "provinces": 32,
+        "mean": 73016,
+        "median": 69200,
+        "min": 36300,
+        "min_prov": "Jawa Timur",
+        "max": 157500,
+        "max_prov": "Maluku Utara",
+        "cv_pct": 39.5,
+        "jakarta": 56950,
+        "java_avg": 48508,
+        "papua_avg": 78650,
+        "papua_vs_java_pct": 62.1,
+        "jakarta_vs_mean_pct": -22.0
+      },
+      {
+        "commodity": "Cabai Merah Besar",
+        "kategori": "Cabai",
+        "provinces": 27,
+        "mean": 67131,
+        "median": 63900,
+        "min": 32450,
+        "min_prov": "Nusa Tenggara Barat",
+        "max": 130000,
+        "max_prov": "Maluku Utara",
+        "cv_pct": 34.1,
+        "jakarta": 60400,
+        "java_avg": 50433,
+        "papua_avg": 95000,
+        "papua_vs_java_pct": 88.4,
+        "jakarta_vs_mean_pct": -10.0
+      },
+      {
+        "commodity": "Cabai Rawit Merah",
+        "kategori": "Cabai",
+        "provinces": 32,
+        "mean": 101539,
+        "median": 91150,
+        "min": 60000,
+        "min_prov": "Nusa Tenggara Barat",
+        "max": 155000,
+        "max_prov": "Maluku Utara",
+        "cv_pct": 27.7,
+        "jakarta": 91900,
+        "java_avg": 80767,
+        "papua_avg": 136025,
+        "papua_vs_java_pct": 68.4,
+        "jakarta_vs_mean_pct": -9.5
+      },
+      {
+        "commodity": "Cabai Merah Keriting",
+        "kategori": "Cabai",
+        "provinces": 34,
+        "mean": 80259,
+        "median": 78125,
+        "min": 48350,
+        "min_prov": "Nusa Tenggara Timur",
+        "max": 117500,
+        "max_prov": "Papua Barat",
+        "cv_pct": 25.1,
+        "jakarta": 68300,
+        "java_avg": 62783,
+        "papua_avg": 117325,
+        "papua_vs_java_pct": 86.9,
+        "jakarta_vs_mean_pct": -14.9
+      },
+      {
+        "commodity": "Bawang Merah Ukuran Sedang",
+        "kategori": "Bawang",
+        "provinces": 34,
+        "mean": 37187,
+        "median": 37000,
+        "min": 22500,
+        "min_prov": "Nusa Tenggara Barat",
+        "max": 62150,
+        "max_prov": "Papua",
+        "cv_pct": 22.7,
+        "jakarta": 37800,
+        "java_avg": 33683,
+        "papua_avg": 57325,
+        "papua_vs_java_pct": 70.2,
+        "jakarta_vs_mean_pct": 1.6
+      },
+      {
+        "commodity": "Bawang Putih Ukuran Sedang",
+        "kategori": "Bawang",
+        "provinces": 34,
+        "mean": 38899,
+        "median": 37250,
+        "min": 29100,
+        "min_prov": "Jawa Timur",
+        "max": 60000,
+        "max_prov": "Maluku Utara",
+        "cv_pct": 16.8,
+        "jakarta": 43950,
+        "java_avg": 38025,
+        "papua_avg": 52825,
+        "papua_vs_java_pct": 38.9,
+        "jakarta_vs_mean_pct": 13.0
+      },
+      {
+        "commodity": "Telur Ayam Ras Segar",
+        "kategori": "Telur",
+        "provinces": 34,
+        "mean": 29809,
+        "median": 29625,
+        "min": 24600,
+        "min_prov": "Jawa Timur",
+        "max": 41250,
+        "max_prov": "Maluku Utara",
+        "cv_pct": 12.3,
+        "jakarta": 25850,
+        "java_avg": 25592,
+        "papua_avg": 36275,
+        "papua_vs_java_pct": 41.7,
+        "jakarta_vs_mean_pct": -13.3
+      },
+      {
+        "commodity": "Daging Ayam Ras Segar",
+        "kategori": "Daging",
+        "provinces": 34,
+        "mean": 41697,
+        "median": 40450,
+        "min": 32850,
+        "min_prov": "Sulawesi Selatan",
+        "max": 53400,
+        "max_prov": "Sumatera Barat",
+        "cv_pct": 11.8,
+        "jakarta": 41200,
+        "java_avg": 40142,
+        "papua_avg": 50250,
+        "papua_vs_java_pct": 25.2,
+        "jakarta_vs_mean_pct": -1.2
+      },
+      {
+        "commodity": "Beras Kualitas Super I",
+        "kategori": "Beras",
+        "provinces": 34,
+        "mean": 17937,
+        "median": 17625,
+        "min": 15400,
+        "min_prov": "Sulawesi Selatan",
+        "max": 26150,
+        "max_prov": "Kalimantan Tengah",
+        "cv_pct": 11.3,
+        "jakarta": 21350,
+        "java_avg": 17975,
+        "papua_avg": 19975,
+        "papua_vs_java_pct": 11.1,
+        "jakarta_vs_mean_pct": 19.0
+      },
+      {
+        "commodity": "Beras Kualitas Medium II",
+        "kategori": "Beras",
+        "provinces": 33,
+        "mean": 16420,
+        "median": 16200,
+        "min": 12500,
+        "min_prov": "Nusa Tenggara Barat",
+        "max": 23350,
+        "max_prov": "Kalimantan Selatan",
+        "cv_pct": 11.1,
+        "jakarta": 16200,
+        "java_avg": 15283,
+        "papua_avg": 18275,
+        "papua_vs_java_pct": 19.6,
+        "jakarta_vs_mean_pct": -1.3
+      },
+      {
+        "commodity": "Beras Kualitas Bawah II",
+        "kategori": "Beras",
+        "provinces": 33,
+        "mean": 14708,
+        "median": 14650,
+        "min": 12200,
+        "min_prov": "Jambi",
+        "max": 18100,
+        "max_prov": "Kalimantan Selatan",
+        "cv_pct": 10.1,
+        "jakarta": 14300,
+        "java_avg": 13992,
+        "papua_avg": 17475,
+        "papua_vs_java_pct": 24.9,
+        "jakarta_vs_mean_pct": -2.8
+      },
+      {
+        "commodity": "Minyak Goreng Kemasan Bermerk 1",
+        "kategori": "Minyak Goreng",
+        "provinces": 34,
+        "mean": 24366,
+        "median": 24000,
+        "min": 19650,
+        "min_prov": "Banten",
+        "max": 31450,
+        "max_prov": "Gorontalo",
+        "cv_pct": 9.5,
+        "jakarta": 22950,
+        "java_avg": 22592,
+        "papua_avg": 28775,
+        "papua_vs_java_pct": 27.4,
+        "jakarta_vs_mean_pct": -5.8
+      },
+      {
+        "commodity": "Beras Kualitas Bawah I",
+        "kategori": "Beras",
+        "provinces": 33,
+        "mean": 14876,
+        "median": 14900,
+        "min": 12450,
+        "min_prov": "Kepulauan Bangka Belitung",
+        "max": 18250,
+        "max_prov": "Kalimantan Tengah",
+        "cv_pct": 9.3,
+        "jakarta": 15000,
+        "java_avg": 14625,
+        "papua_avg": 15350,
+        "papua_vs_java_pct": 5.0,
+        "jakarta_vs_mean_pct": 0.8
+      },
+      {
+        "commodity": "Beras Kualitas Super II",
+        "kategori": "Beras",
+        "provinces": 33,
+        "mean": 17348,
+        "median": 17050,
+        "min": 14250,
+        "min_prov": "Nusa Tenggara Barat",
+        "max": 22250,
+        "max_prov": "Kalimantan Tengah",
+        "cv_pct": 9.2,
+        "jakarta": 17800,
+        "java_avg": 16650,
+        "papua_avg": 19425,
+        "papua_vs_java_pct": 16.7,
+        "jakarta_vs_mean_pct": 2.6
+      },
+      {
+        "commodity": "Beras Kualitas Medium I",
+        "kategori": "Beras",
+        "provinces": 34,
+        "mean": 16621,
+        "median": 16325,
+        "min": 13650,
+        "min_prov": "Nusa Tenggara Barat",
+        "max": 20450,
+        "max_prov": "Kalimantan Selatan",
+        "cv_pct": 8.8,
+        "jakarta": 17050,
+        "java_avg": 15992,
+        "papua_avg": 18775,
+        "papua_vs_java_pct": 17.4,
+        "jakarta_vs_mean_pct": 2.6
+      },
+      {
+        "commodity": "Daging Sapi Kualitas 2",
+        "kategori": "Daging",
+        "provinces": 32,
+        "mean": 143453,
+        "median": 143550,
+        "min": 118350,
+        "min_prov": "Nusa Tenggara Timur",
+        "max": 166250,
+        "max_prov": "Kalimantan Selatan",
+        "cv_pct": 8.6,
+        "jakarta": 145950,
+        "java_avg": 145142,
+        "papua_avg": 160700,
+        "papua_vs_java_pct": 10.7,
+        "jakarta_vs_mean_pct": 1.7
+      },
+      {
+        "commodity": "Minyak Goreng Kemasan Bermerk 2",
+        "kategori": "Minyak Goreng",
+        "provinces": 34,
+        "mean": 23546,
+        "median": 23250,
+        "min": 19400,
+        "min_prov": "Kepulauan Bangka Belitung",
+        "max": 31100,
+        "max_prov": "Gorontalo",
+        "cv_pct": 8.5,
+        "jakarta": 23200,
+        "java_avg": 22942,
+        "papua_avg": 25050,
+        "papua_vs_java_pct": 9.2,
+        "jakarta_vs_mean_pct": -1.5
+      },
+      {
+        "commodity": "Minyak Goreng Curah",
+        "kategori": "Minyak Goreng",
+        "provinces": 31,
+        "mean": 20402,
+        "median": 20500,
+        "min": 16350,
+        "min_prov": "Nusa Tenggara Timur",
+        "max": 24000,
+        "max_prov": "Maluku Utara",
+        "cv_pct": 8.4,
+        "jakarta": 22450,
+        "java_avg": 20850,
+        "papua_avg": 22700,
+        "papua_vs_java_pct": 8.9,
+        "jakarta_vs_mean_pct": 10.0
+      },
+      {
+        "commodity": "Daging Sapi Kualitas 1",
+        "kategori": "Daging",
+        "provinces": 34,
+        "mean": 152562,
+        "median": 153100,
+        "min": 121650,
+        "min_prov": "Nusa Tenggara Timur",
+        "max": 172900,
+        "max_prov": "Kalimantan Selatan",
+        "cv_pct": 7.3,
+        "jakarta": 154300,
+        "java_avg": 153908,
+        "papua_avg": 166500,
+        "papua_vs_java_pct": 8.2,
+        "jakarta_vs_mean_pct": 1.1
+      },
+      {
+        "commodity": "Gula Pasir Lokal",
+        "kategori": "Gula",
+        "provinces": 34,
+        "mean": 19178,
+        "median": 19175,
+        "min": 16000,
+        "min_prov": "Kepulauan Riau",
+        "max": 22100,
+        "max_prov": "Papua",
+        "cv_pct": 5.5,
+        "jakarta": 19550,
+        "java_avg": 18600,
+        "papua_avg": 21050,
+        "papua_vs_java_pct": 13.2,
+        "jakarta_vs_mean_pct": 1.9
+      }
+    ],
+    "median_daily_change_pct_vs_previous_publication": {
+      "Bawang Merah Ukuran Sedang": 0.0,
+      "Bawang Putih Ukuran Sedang": 0.0,
+      "Beras Kualitas Bawah I": 0.0,
+      "Beras Kualitas Bawah II": 0.0,
+      "Beras Kualitas Medium I": 0.0,
+      "Beras Kualitas Medium II": 0.0,
+      "Beras Kualitas Super I": 0.0,
+      "Beras Kualitas Super II": 0.0,
+      "Cabai Merah Besar": 5.02,
+      "Cabai Merah Keriting": 8.59,
+      "Cabai Rawit Hijau": 1.92,
+      "Cabai Rawit Merah": 1.1,
+      "Daging Ayam Ras Segar": -0.19,
+      "Daging Sapi Kualitas 1": 0.0,
+      "Daging Sapi Kualitas 2": 0.0,
+      "Gula Pasir Lokal": 0.0,
+      "Minyak Goreng Curah": 0.0,
+      "Minyak Goreng Kemasan Bermerk 1": 0.0,
+      "Minyak Goreng Kemasan Bermerk 2": 0.0,
+      "Telur Ayam Ras Segar": 0.0
+    }
+  },
+  "ramadan_runup": {
+    "Cabai (jenis tidak dinyatakan) | Kota Depok": {
+      "events": {
+        "2021": {
+          "base_date": "2021-03-14",
+          "base": 128303.6,
+          "lebaran_week": 72321.4,
+          "pct": -43.6,
+          "days": 60
+        },
+        "2022": {
+          "base_date": "2022-03-04",
+          "base": 65678.6,
+          "lebaran_week": 43214.3,
+          "pct": -34.2,
+          "days": 59
+        },
+        "2023": {
+          "base_date": "2023-02-21",
+          "base": 73750.0,
+          "lebaran_week": 47392.9,
+          "pct": -35.7,
+          "days": 60
+        },
+        "2024": {
+          "base_date": "2024-02-11",
+          "base": 54107.1,
+          "lebaran_week": 52500.0,
+          "pct": -3.0,
+          "days": 59
+        },
+        "2025": {
+          "base_date": "2025-01-30",
+          "base": 79642.9,
+          "lebaran_week": 115000.0,
+          "pct": 44.4,
+          "days": 60
+        }
+      },
+      "mean_pct": -14.4,
+      "median_pct": -34.2,
+      "min_pct": -43.6,
+      "max_pct": 44.4,
+      "years": 5,
+      "bootstrap95_of_mean": [
+        -38.6,
+        17.3
+      ],
+      "baseline": {
+        "windows": 1122,
+        "delta_days": 60,
+        "median_pct": 2.3,
+        "p10_pct": -43.9,
+        "p90_pct": 108.0,
+        "share_baseline_ge_each_event": {
+          "2021": 0.895,
+          "2022": 0.817,
+          "2023": 0.825,
+          "2024": 0.563,
+          "2025": 0.246
+        }
+      }
+    }
+  },
+  "volatility": {
+    "ranking_by_weekly_sd": [
+      {
+        "commodity": "Cabai (jenis tidak dinyatakan)",
+        "area": "Kota Depok",
+        "weeks": 261,
+        "weekly_sd_pct": 16.0,
+        "weekly_abs_median_pct": 8.1,
+        "share_weeks_abs_gt_10pct": 0.427,
+        "cv": 0.379,
+        "mean": 63096.0
+      }
+    ],
+    "main_series_by_year": {
+      "2021": {
+        "cv": 0.513,
+        "weekly_sd_pct": 17.3,
+        "mean": 64495
+      },
+      "2022": {
+        "cv": 0.331,
+        "weekly_sd_pct": 15.9,
+        "mean": 61654
+      },
+      "2023": {
+        "cv": 0.352,
+        "weekly_sd_pct": 11.3,
+        "mean": 61668
+      },
+      "2024": {
+        "cv": 0.266,
+        "weekly_sd_pct": 16.7,
+        "mean": 57394
+      },
+      "2025": {
+        "cv": 0.354,
+        "weekly_sd_pct": 17.7,
+        "mean": 70038
+      }
+    },
+    "note": "Ranking by commodity and province needs a deeper PIHPS export in data/pihps/user/; the public mirror has 2 dates."
+  },
+  "ordering_example": {
+    "assumptions": {
+      "shock_pct": 44.4,
+      "margin_on_price": 0.25,
+      "goodwill_pct_of_price": 0.05,
+      "salvage": 0.0,
+      "demand": "NegBin(mean=20, r=10) kg per order cycle"
+    },
+    "rows": [
+      {
+        "case": "before the move",
+        "price": 100.0,
+        "cost": 75.0,
+        "cu": 30.0,
+        "co": 75.0,
+        "cr": 0.286,
+        "q": 15,
+        "exp_leftover": 1.01,
+        "exp_shortfall": 6.01
+      },
+      {
+        "case": "shelf price follows fully",
+        "price": 133.3,
+        "cost": 108.3,
+        "cu": 30.0,
+        "co": 108.3,
+        "cr": 0.217,
+        "q": 14,
+        "exp_leftover": 0.75,
+        "exp_shortfall": 6.75
+      },
+      {
+        "case": "shelf price follows half",
+        "price": 116.7,
+        "cost": 108.3,
+        "cu": 13.4,
+        "co": 108.3,
+        "cr": 0.11,
+        "q": 11,
+        "exp_leftover": 0.26,
+        "exp_shortfall": 9.26
+      },
+      {
+        "case": "shelf price frozen",
+        "price": 100.0,
+        "cost": 108.3,
+        "cu": 0.0,
+        "co": 108.3,
+        "cr": 0.0,
+        "q": 0,
+        "exp_leftover": 0.0,
+        "exp_shortfall": 20.0
+      }
+    ]
+  },
+  "ordering_example_cost_fall": {
+    "assumptions": {
+      "shock_pct": -43.6,
+      "margin_on_price": 0.25,
+      "goodwill_pct_of_price": 0.05,
+      "salvage": 0.0,
+      "demand": "NegBin(mean=20, r=10) kg per order cycle"
+    },
+    "rows": [
+      {
+        "case": "before the move",
+        "price": 100.0,
+        "cost": 75.0,
+        "cu": 30.0,
+        "co": 75.0,
+        "cr": 0.286,
+        "q": 15,
+        "exp_leftover": 1.01,
+        "exp_shortfall": 6.01
+      },
+      {
+        "case": "shelf price follows fully",
+        "price": 67.3,
+        "cost": 42.3,
+        "cu": 30.0,
+        "co": 42.3,
+        "cr": 0.415,
+        "q": 18,
+        "exp_leftover": 2.08,
+        "exp_shortfall": 4.08
+      },
+      {
+        "case": "shelf price follows half",
+        "price": 83.7,
+        "cost": 42.3,
+        "cu": 46.4,
+        "co": 42.3,
+        "cr": 0.523,
+        "q": 20,
+        "exp_leftover": 3.06,
+        "exp_shortfall": 3.06
+      },
+      {
+        "case": "shelf price frozen",
+        "price": 100.0,
+        "cost": 42.3,
+        "cu": 62.7,
+        "co": 42.3,
+        "cr": 0.597,
+        "q": 21,
+        "exp_leftover": 3.63,
+        "exp_shortfall": 2.63
+      }
+    ]
+  },
+  "figures": [
+    "17-chili-ramadan.png",
+    "17-cr-cost-spike.png",
+    "17-province-dispersion.png",
+    "17-runup-vs-baseline.png"
+  ]
+}

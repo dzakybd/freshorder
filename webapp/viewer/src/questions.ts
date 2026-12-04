@@ -23,3 +23,11 @@ export const CONTEXT_QUESTIONS = ["Do weekends or promotions move demand more?",
 
 /** Chips on the "Calendar & city" page. */
 export const LOCAL_QUESTIONS = ["Which dates does the holiday flag get wrong?", "Which city is this data from?"] as const;
+
+/** Chips on the "Indonesia" page. */
+export const INDONESIA_QUESTIONS = [
+  "What would fresh ordering look like in Indonesia?",
+  "How would Ramadan and Lebaran change the orders?",
+  "How should orders react when chili prices jump before Lebaran?",
+  "What would a first pilot in Indonesia look like?",
+] as const;

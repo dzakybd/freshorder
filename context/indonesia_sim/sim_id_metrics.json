@@ -1,0 +1,637 @@
+{
+  "what_this_is": "Monte Carlo replay of ordering policies for one illustrative store. Real: dates, starting prices, chili cost path. Everything else: assumptions.",
+  "attribution": "Sumber: Bank Indonesia, PIHPS Nasional (https://www.bi.go.id/hargapangan); curated by Ruang Data (dataruang.my.id)",
+  "window": "1 Ramadan - 30 days to Lebaran + 14 days, years 2021-2025",
+  "starting_prices_pihps_2026-10-05": {
+    "DKI Jakarta": {
+      "cabai merah": 68300.0,
+      "bawang merah": 37800.0,
+      "telur ayam": 25850.0,
+      "daging ayam": 41200.0
+    },
+    "Papua": {
+      "cabai merah": 117150.0,
+      "bawang merah": 62150.0,
+      "telur ayam": 37900.0,
+      "daging ayam": 51350.0
+    }
+  },
+  "assumptions": {
+    "demand_dispersion_r": 10,
+    "shelf_price_catch_up_per_day": 0.14285714285714285,
+    "goodwill_pct_of_price": 0.05,
+    "overage_cost": "Co = (cost - salvage) x P(a carried kg expires unsold) + holding; P from a normal approximation (overage_cost()). A stand-in for the perishable dynamic program in wiki 06; for a 1-day item it is the plain Co = cost - salvage",
+    "holding_per_day": 0.02,
+    "salvage": 0.0,
+    "lead_time_days": 0,
+    "forecast_input": "P1 uses recorded sales (censored by stockouts); P2-P4 use the last 7 days of true demand, i.e. assume the forecaster de-censors perfectly",
+    "holiday_amplitude_estimated": 0.7,
+    "ramp": "linear from 1.0 on 1 Ramadan to M on the day before Lebaran; 1.0 before Ramadan",
+    "mudik_dip": "multiplier d on Lebaran day and the 6 days after, then 1.0",
+    "sweep_M": [
+      1.0,
+      1.2,
+      1.4,
+      1.6
+    ],
+    "sweep_dip": [
+      1.0,
+      0.6
+    ],
+    "n_sim": 200
+  },
+  "commodities": {
+    "cabai merah": {
+      "pihps": "Cabai Merah Keriting",
+      "shelf_days": 4,
+      "margin": 0.25,
+      "base_kg": 30,
+      "cost": "depok_replay"
+    },
+    "bawang merah": {
+      "pihps": "Bawang Merah Ukuran Sedang",
+      "shelf_days": 10,
+      "margin": 0.2,
+      "base_kg": 40,
+      "cost": "flat"
+    },
+    "telur ayam": {
+      "pihps": "Telur Ayam Ras Segar",
+      "shelf_days": 12,
+      "margin": 0.12,
+      "base_kg": 100,
+      "cost": "flat"
+    },
+    "daging ayam": {
+      "pihps": "Daging Ayam Ras Segar",
+      "shelf_days": 2,
+      "margin": 0.15,
+      "base_kg": 80,
+      "cost": "flat"
+    }
+  },
+  "policies": [
+    "P1 last week's sales",
+    "P2 fixed 95% service",
+    "P3 cost-driven CR",
+    "P4 CR + holiday uplift"
+  ],
+  "summary": {
+    "bawang merah": {
+      "P1 last week's sales": {
+        "waste_pct": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "fill_rate_pct": {
+          "median": 88.2,
+          "min": 83.8,
+          "max": 92.5
+        },
+        "gross_margin_pct": {
+          "median": 20.0,
+          "min": 20.0,
+          "max": 20.0
+        },
+        "profit_rp_k_per_day": {
+          "median": 276.8,
+          "min": 269.1,
+          "max": 284.1
+        },
+        "scenarios": 8
+      },
+      "P2 fixed 95% service": {
+        "waste_pct": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "fill_rate_pct": {
+          "median": 98.2,
+          "min": 97.6,
+          "max": 98.5
+        },
+        "gross_margin_pct": {
+          "median": 20.0,
+          "min": 20.0,
+          "max": 20.0
+        },
+        "profit_rp_k_per_day": {
+          "median": 309.3,
+          "min": 284.9,
+          "max": 333.9
+        },
+        "scenarios": 8
+      },
+      "P3 cost-driven CR": {
+        "waste_pct": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "fill_rate_pct": {
+          "median": 97.9,
+          "min": 97.3,
+          "max": 98.2
+        },
+        "gross_margin_pct": {
+          "median": 20.0,
+          "min": 20.0,
+          "max": 20.0
+        },
+        "profit_rp_k_per_day": {
+          "median": 308.3,
+          "min": 284.0,
+          "max": 332.8
+        },
+        "scenarios": 8
+      },
+      "P4 CR + holiday uplift": {
+        "waste_pct": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "fill_rate_pct": {
+          "median": 98.2,
+          "min": 97.9,
+          "max": 98.3
+        },
+        "gross_margin_pct": {
+          "median": 20.0,
+          "min": 20.0,
+          "max": 20.0
+        },
+        "profit_rp_k_per_day": {
+          "median": 309.3,
+          "min": 285.2,
+          "max": 333.5
+        },
+        "scenarios": 8
+      }
+    },
+    "cabai merah": {
+      "P1 last week's sales": {
+        "waste_pct": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.1
+        },
+        "fill_rate_pct": {
+          "median": 87.9,
+          "min": 83.2,
+          "max": 92.2
+        },
+        "gross_margin_pct": {
+          "median": 27.5,
+          "min": 22.9,
+          "max": 29.2
+        },
+        "profit_rp_k_per_day": {
+          "median": 477.9,
+          "min": 376.4,
+          "max": 582.8
+        },
+        "scenarios": 40
+      },
+      "P2 fixed 95% service": {
+        "waste_pct": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.5
+        },
+        "fill_rate_pct": {
+          "median": 98.1,
+          "min": 97.6,
+          "max": 98.5
+        },
+        "gross_margin_pct": {
+          "median": 27.4,
+          "min": 22.8,
+          "max": 29.1
+        },
+        "profit_rp_k_per_day": {
+          "median": 534.1,
+          "min": 402.0,
+          "max": 681.3
+        },
+        "scenarios": 40
+      },
+      "P3 cost-driven CR": {
+        "waste_pct": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.5
+        },
+        "fill_rate_pct": {
+          "median": 98.2,
+          "min": 97.7,
+          "max": 98.7
+        },
+        "gross_margin_pct": {
+          "median": 27.4,
+          "min": 22.9,
+          "max": 29.1
+        },
+        "profit_rp_k_per_day": {
+          "median": 534.6,
+          "min": 403.0,
+          "max": 681.7
+        },
+        "scenarios": 40
+      },
+      "P4 CR + holiday uplift": {
+        "waste_pct": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.1
+        },
+        "fill_rate_pct": {
+          "median": 98.5,
+          "min": 98.1,
+          "max": 98.7
+        },
+        "gross_margin_pct": {
+          "median": 27.4,
+          "min": 23.2,
+          "max": 29.1
+        },
+        "profit_rp_k_per_day": {
+          "median": 535.8,
+          "min": 404.1,
+          "max": 682.9
+        },
+        "scenarios": 40
+      }
+    },
+    "daging ayam": {
+      "P1 last week's sales": {
+        "waste_pct": {
+          "median": 1.0,
+          "min": 0.4,
+          "max": 1.7
+        },
+        "fill_rate_pct": {
+          "median": 84.8,
+          "min": 80.6,
+          "max": 89.1
+        },
+        "gross_margin_pct": {
+          "median": 14.1,
+          "min": 13.5,
+          "max": 14.7
+        },
+        "profit_rp_k_per_day": {
+          "median": 410.6,
+          "min": 378.2,
+          "max": 441.4
+        },
+        "scenarios": 8
+      },
+      "P2 fixed 95% service": {
+        "waste_pct": {
+          "median": 4.7,
+          "min": 3.9,
+          "max": 5.9
+        },
+        "fill_rate_pct": {
+          "median": 98.2,
+          "min": 97.9,
+          "max": 98.6
+        },
+        "gross_margin_pct": {
+          "median": 10.8,
+          "min": 9.7,
+          "max": 11.6
+        },
+        "profit_rp_k_per_day": {
+          "median": 358.1,
+          "min": 331.9,
+          "max": 397.8
+        },
+        "scenarios": 8
+      },
+      "P3 cost-driven CR": {
+        "waste_pct": {
+          "median": 2.8,
+          "min": 2.1,
+          "max": 4.1
+        },
+        "fill_rate_pct": {
+          "median": 96.8,
+          "min": 96.4,
+          "max": 97.4
+        },
+        "gross_margin_pct": {
+          "median": 12.5,
+          "min": 11.4,
+          "max": 13.1
+        },
+        "profit_rp_k_per_day": {
+          "median": 407.0,
+          "min": 381.1,
+          "max": 451.8
+        },
+        "scenarios": 8
+      },
+      "P4 CR + holiday uplift": {
+        "waste_pct": {
+          "median": 2.4,
+          "min": 2.1,
+          "max": 2.5
+        },
+        "fill_rate_pct": {
+          "median": 97.3,
+          "min": 97.1,
+          "max": 97.4
+        },
+        "gross_margin_pct": {
+          "median": 12.9,
+          "min": 12.8,
+          "max": 13.1
+        },
+        "profit_rp_k_per_day": {
+          "median": 435.3,
+          "min": 397.7,
+          "max": 465.6
+        },
+        "scenarios": 8
+      }
+    },
+    "telur ayam": {
+      "P1 last week's sales": {
+        "waste_pct": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "fill_rate_pct": {
+          "median": 88.6,
+          "min": 84.3,
+          "max": 93.2
+        },
+        "gross_margin_pct": {
+          "median": 12.0,
+          "min": 12.0,
+          "max": 12.0
+        },
+        "profit_rp_k_per_day": {
+          "median": 285.0,
+          "min": 277.1,
+          "max": 292.9
+        },
+        "scenarios": 8
+      },
+      "P2 fixed 95% service": {
+        "waste_pct": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "fill_rate_pct": {
+          "median": 98.2,
+          "min": 97.8,
+          "max": 98.6
+        },
+        "gross_margin_pct": {
+          "median": 12.0,
+          "min": 12.0,
+          "max": 12.0
+        },
+        "profit_rp_k_per_day": {
+          "median": 317.2,
+          "min": 291.7,
+          "max": 341.8
+        },
+        "scenarios": 8
+      },
+      "P3 cost-driven CR": {
+        "waste_pct": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "fill_rate_pct": {
+          "median": 97.0,
+          "min": 96.4,
+          "max": 97.4
+        },
+        "gross_margin_pct": {
+          "median": 12.0,
+          "min": 12.0,
+          "max": 12.0
+        },
+        "profit_rp_k_per_day": {
+          "median": 313.0,
+          "min": 287.9,
+          "max": 337.5
+        },
+        "scenarios": 8
+      },
+      "P4 CR + holiday uplift": {
+        "waste_pct": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "fill_rate_pct": {
+          "median": 97.3,
+          "min": 97.2,
+          "max": 97.5
+        },
+        "gross_margin_pct": {
+          "median": 12.0,
+          "min": 12.0,
+          "max": 12.0
+        },
+        "profit_rp_k_per_day": {
+          "median": 314.3,
+          "min": 289.4,
+          "max": 338.3
+        },
+        "scenarios": 8
+      }
+    },
+    "_central_M1.4_dip0.6": {
+      "bawang merah": {
+        "P1 last week's sales": {
+          "waste_pct": 0.0,
+          "fill_rate_pct": 87.0,
+          "gross_margin_pct": 20.0,
+          "profit_rp_k_per_day": 275.2
+        },
+        "P2 fixed 95% service": {
+          "waste_pct": 0.0,
+          "fill_rate_pct": 97.8,
+          "gross_margin_pct": 20.0,
+          "profit_rp_k_per_day": 309.4
+        },
+        "P3 cost-driven CR": {
+          "waste_pct": 0.0,
+          "fill_rate_pct": 97.5,
+          "gross_margin_pct": 20.0,
+          "profit_rp_k_per_day": 308.3
+        },
+        "P4 CR + holiday uplift": {
+          "waste_pct": 0.0,
+          "fill_rate_pct": 98.0,
+          "gross_margin_pct": 20.0,
+          "profit_rp_k_per_day": 310.1
+        }
+      },
+      "cabai merah": {
+        "P1 last week's sales": {
+          "waste_pct": 0.1,
+          "fill_rate_pct": 86.7,
+          "gross_margin_pct": 26.5,
+          "profit_rp_k_per_day": 471.6
+        },
+        "P2 fixed 95% service": {
+          "waste_pct": 0.3,
+          "fill_rate_pct": 97.8,
+          "gross_margin_pct": 26.5,
+          "profit_rp_k_per_day": 529.5
+        },
+        "P3 cost-driven CR": {
+          "waste_pct": 0.3,
+          "fill_rate_pct": 98.0,
+          "gross_margin_pct": 26.5,
+          "profit_rp_k_per_day": 530.4
+        },
+        "P4 CR + holiday uplift": {
+          "waste_pct": 0.0,
+          "fill_rate_pct": 98.4,
+          "gross_margin_pct": 26.7,
+          "profit_rp_k_per_day": 535.7
+        }
+      },
+      "daging ayam": {
+        "P1 last week's sales": {
+          "waste_pct": 1.5,
+          "fill_rate_pct": 83.1,
+          "gross_margin_pct": 13.7,
+          "profit_rp_k_per_day": 394.9
+        },
+        "P2 fixed 95% service": {
+          "waste_pct": 5.5,
+          "fill_rate_pct": 97.9,
+          "gross_margin_pct": 10.0,
+          "profit_rp_k_per_day": 340.7
+        },
+        "P3 cost-driven CR": {
+          "waste_pct": 3.7,
+          "fill_rate_pct": 96.4,
+          "gross_margin_pct": 11.7,
+          "profit_rp_k_per_day": 392.3
+        },
+        "P4 CR + holiday uplift": {
+          "waste_pct": 2.4,
+          "fill_rate_pct": 97.1,
+          "gross_margin_pct": 12.9,
+          "profit_rp_k_per_day": 433.3
+        }
+      },
+      "telur ayam": {
+        "P1 last week's sales": {
+          "waste_pct": 0.0,
+          "fill_rate_pct": 87.4,
+          "gross_margin_pct": 12.0,
+          "profit_rp_k_per_day": 282.7
+        },
+        "P2 fixed 95% service": {
+          "waste_pct": 0.0,
+          "fill_rate_pct": 97.9,
+          "gross_margin_pct": 12.0,
+          "profit_rp_k_per_day": 316.6
+        },
+        "P3 cost-driven CR": {
+          "waste_pct": 0.0,
+          "fill_rate_pct": 96.5,
+          "gross_margin_pct": 12.0,
+          "profit_rp_k_per_day": 312.1
+        },
+        "P4 CR + holiday uplift": {
+          "waste_pct": 0.0,
+          "fill_rate_pct": 97.2,
+          "gross_margin_pct": 12.0,
+          "profit_rp_k_per_day": 314.5
+        }
+      }
+    },
+    "_share_of_scenarios_with_best_profit": {
+      "bawang merah": {
+        "P1 last week's sales": 0.0,
+        "P2 fixed 95% service": 0.5,
+        "P3 cost-driven CR": 0.0,
+        "P4 CR + holiday uplift": 0.5
+      },
+      "cabai merah": {
+        "P1 last week's sales": 0.0,
+        "P2 fixed 95% service": 0.1,
+        "P3 cost-driven CR": 0.1,
+        "P4 CR + holiday uplift": 0.875
+      },
+      "daging ayam": {
+        "P1 last week's sales": 0.125,
+        "P2 fixed 95% service": 0.0,
+        "P3 cost-driven CR": 0.0,
+        "P4 CR + holiday uplift": 0.875
+      },
+      "telur ayam": {
+        "P1 last week's sales": 0.0,
+        "P2 fixed 95% service": 1.0,
+        "P3 cost-driven CR": 0.0,
+        "P4 CR + holiday uplift": 0.0
+      }
+    }
+  },
+  "rupiah_scaling_note": "Province changes the rupiah level, not the percentages: the critical ratio and the policy ranking are scale-free. Rp figures scale the Jakarta-level profit by the PIHPS price ratio, for a 74-day window, central scenario (M 1.4, dip 0.6).",
+  "rupiah_per_store_window": {
+    "DKI Jakarta": {
+      "cabai merah": {
+        "start_price_rp_per_kg": 68300,
+        "profit_P4_minus_P1_rp_million_per_store_window": 4.74,
+        "profit_P4_minus_P2_rp_million_per_store_window": 0.46
+      },
+      "bawang merah": {
+        "start_price_rp_per_kg": 37800,
+        "profit_P4_minus_P1_rp_million_per_store_window": 2.58,
+        "profit_P4_minus_P2_rp_million_per_store_window": 0.05
+      },
+      "telur ayam": {
+        "start_price_rp_per_kg": 25850,
+        "profit_P4_minus_P1_rp_million_per_store_window": 2.35,
+        "profit_P4_minus_P2_rp_million_per_store_window": -0.16
+      },
+      "daging ayam": {
+        "start_price_rp_per_kg": 41200,
+        "profit_P4_minus_P1_rp_million_per_store_window": 2.84,
+        "profit_P4_minus_P2_rp_million_per_store_window": 6.85
+      }
+    },
+    "Papua": {
+      "cabai merah": {
+        "start_price_rp_per_kg": 117150,
+        "profit_P4_minus_P1_rp_million_per_store_window": 8.14,
+        "profit_P4_minus_P2_rp_million_per_store_window": 0.79
+      },
+      "bawang merah": {
+        "start_price_rp_per_kg": 62150,
+        "profit_P4_minus_P1_rp_million_per_store_window": 4.25,
+        "profit_P4_minus_P2_rp_million_per_store_window": 0.09
+      },
+      "telur ayam": {
+        "start_price_rp_per_kg": 37900,
+        "profit_P4_minus_P1_rp_million_per_store_window": 3.45,
+        "profit_P4_minus_P2_rp_million_per_store_window": -0.23
+      },
+      "daging ayam": {
+        "start_price_rp_per_kg": 51350,
+        "profit_P4_minus_P1_rp_million_per_store_window": 3.54,
+        "profit_P4_minus_P2_rp_million_per_store_window": 8.54
+      }
+    }
+  },
+  "rows": 256
+}

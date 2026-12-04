@@ -11,7 +11,10 @@ from dataclasses import dataclass, field
 
 MAX_POINTS, MAX_ROWS, MAX_ITEMS = 200, 100, 6
 # The viewer's hash routes (webapp/viewer/src/types.ts Tab) and policy ids (PolicyId).
-TABS = ("overview", "audit", "forecast", "orders", "replay", "stock", "context", "local", "database", "downloads", "report")
+TABS = (
+    *("overview", "audit", "forecast", "orders", "replay", "stock", "context", "local"),
+    *("indonesia", "database", "downloads", "report"),
+)
 POLICIES = ("a", "a2", "b", "c1", "c0", "c", "d", "o", "a_matched", "b_matched")
 
 

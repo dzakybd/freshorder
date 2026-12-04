@@ -154,7 +154,7 @@ export const getBrief = (s: ReadyApi, storeId?: number) => call<Brief>(s, "GET",
 
 const arr = <T>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
 
-const TABS = new Set<Tab>(["overview", "audit", "forecast", "orders", "replay", "stock", "context", "local", "database", "downloads", "report"]);
+const TABS = new Set<Tab>(["overview", "audit", "forecast", "orders", "replay", "stock", "context", "local", "indonesia", "database", "downloads", "report"]);
 
 /** Defensive parse: unknown shapes degrade to an answer-only message instead of throwing in the UI. */
 function normalizeResponse(raw: unknown): AgentResponse {

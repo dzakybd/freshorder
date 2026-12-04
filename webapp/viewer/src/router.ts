@@ -1,6 +1,6 @@
 /** Hash router: `#/orders?series=123&agent=1`. Every route is deep-linkable and works on any static host. */
 
-const ROUTES = ["overview", "audit", "forecast", "orders", "replay", "stock", "context", "local", "database", "downloads", "report"] as const;
+const ROUTES = ["overview", "audit", "forecast", "orders", "replay", "stock", "context", "local", "indonesia", "database", "downloads", "report"] as const;
 /** There is no Agent tab: `#/agent` opens the overview with the agent panel (`?agent=1` works on every tab). */
 const AGENT_ALIASES = new Set(["agent", "analyst"]);
 export type RouteName = (typeof ROUTES)[number];

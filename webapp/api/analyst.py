@@ -39,11 +39,18 @@ STORE_LABELS = ("S18", "S182", "S235", "S263")
 STORE_QUESTION = "What should store {store} order tomorrow, and why?"  # the store view's "Ask the assistant" prefill
 CONTEXT_QUESTIONS = ("Do weekends or promotions move demand more?", "Does weather help the order?")  # "What moves demand" chips
 LOCAL_QUESTIONS = ("Which dates does the holiday flag get wrong?", "Which city is this data from?")  # "Calendar & city" chips
+INDONESIA_QUESTIONS = (  # "Indonesia" page chips
+    "What would fresh ordering look like in Indonesia?",
+    "How would Ramadan and Lebaran change the orders?",
+    "How should orders react when chili prices jump before Lebaran?",
+    "What would a first pilot in Indonesia look like?",
+)
 STARTERS = (
     *SUGGESTIONS,
     *(STORE_QUESTION.format(store=s) for s in STORE_LABELS),
     *CONTEXT_QUESTIONS,
     *LOCAL_QUESTIONS,
+    *INDONESIA_QUESTIONS,
 )
 CACHE_MAX = 500  # free-typed answers kept; the STARTERS are extra and never evicted
 CACHE_VERSION = 2

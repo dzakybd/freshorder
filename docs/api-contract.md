@@ -261,7 +261,7 @@ s2change's `postgis`, `postgis_full`, `geometry` and `geojson` fields are droppe
 ### `POST /api/agent/chat` → `AgentResponse`
 ```jsonc
 {"answer": "markdown text; every number from a tool result",
- "actions": [{"type": "navigate", "tab": "overview" | "audit" | "forecast" | "orders" | "replay" | "stock" | "context" | "local" | "database" | "downloads" | "report",
+ "actions": [{"type": "navigate", "tab": "overview" | "audit" | "forecast" | "orders" | "replay" | "stock" | "context" | "local" | "indonesia" | "database" | "downloads" | "report",
               "series_id": 123 | null, "policy": "d" | null, "store_id": 18 | null}],
  "charts": [{"type": "bar" | "line", "title": "…", "x": ["…"], "series": [{"name": "…", "y": [1.0, null]}]}],
  "tables": [{"title": "…", "columns": ["…"], "rows": [["…", 1.0, true, null]]}],

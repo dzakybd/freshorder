@@ -24,6 +24,7 @@ const ROUTES = [
   ["replay-sensitivity", "#/replay?view=sensitivity"],
   ["replay-pilot", "#/replay?view=pilot"],
   ["stock", "#/stock"],
+  ["indonesia", "#/indonesia"],
   ["database", "#/database"],
   ["downloads", "#/downloads"],
   ["report", "#/report"],
