@@ -1,6 +1,7 @@
 import type { AppContext, View } from "../app";
 import type { ReadyApi } from "../api";
 import { getOrderExplain, getOrders } from "../api";
+import { journeyHtml } from "../journey";
 import { legendHtml, mountPlot } from "../charts";
 import type { Layer } from "../charts";
 import { CLOSE, FORMULA_NOTE, esc, fmtInt, fmtNum, fmtShare, prefersReducedMotion, q } from "../domain";
@@ -199,7 +200,7 @@ export async function createOrders(ctx: AppContext): Promise<View> {
       q(d, "[data-close]").addEventListener("click", closeDrawer);
       q<HTMLButtonElement>(d, "[data-close]").focus();
       void getOrderExplain(api, id, data.origin).then(
-        (x) => drawer === d && fillDrawer(d, x, cuts),
+        (x) => drawer === d && fillDrawer(d, x, cuts, api),
         (err: unknown) => drawer === d && (q(d, ".drawer-body").innerHTML = errorBox("Could not explain this order", err)),
       );
     };
@@ -223,7 +224,7 @@ export async function createOrders(ctx: AppContext): Promise<View> {
   };
 }
 
-function fillDrawer(d: HTMLElement, x: OrderExplanation, cuts: DemandCuts): void {
+function fillDrawer(d: HTMLElement, x: OrderExplanation, cuts: DemandCuts, api: ReadyApi): void {
   const biz = isBiz();
   q(d, "#why-title").textContent = x.series.label;
   const lv = x.levels;
@@ -254,12 +255,20 @@ function fillDrawer(d: HTMLElement, x: OrderExplanation, cuts: DemandCuts): void
   body.innerHTML = biz
     ? `${fixtureNote(x)}
     <div class="reason"><b>${esc(orderWhyLong(x, cuts))}</b><small>Written from the numbers behind this order by a fixed template; no language model.</small></div>
+    <div id="why-journey"></div>
     <div><h3>At a glance</h3>${haveSellOrderHtml(x)}</div>
     <div><h3>The order</h3><p style="margin:0;color:var(--text);font-size:var(--fs-md)"><b>${x.packs} pack${x.packs === 1 ? "" : "s"} (${fmtInt(x.order_units)} units of product)</b> of ${fmtNum(x.pack, 0)} per ${term("case pack")}.</p></div>
     ${how(`<div class="series-head" style="margin:0">${seriesMeta(x.series)}</div><div class="reason">${esc(x.reason)}<small>The console's one-sentence reason, built from a template on the numbers below.</small></div>${rest}`)}`
     : `${fixtureNote(x)}
     <div class="series-head" style="margin:0">${seriesMeta(x.series)}</div>
     <div class="reason">${esc(x.reason)}<small>Sentence built from a template on the numbers below; no language model.</small></div>${rest}`;
+  if (biz) {
+    const host = q(body, "#why-journey");
+    void journeyHtml(api, x).then((html) => {
+      if (html && host.isConnected) host.innerHTML = html;
+      else host.remove();
+    });
+  }
   const curve = x.curve;
   if (curve) {
     mountPlot(q(body, "#why-curve"), () => {

@@ -3,6 +3,7 @@ import type { ApiState, ChatMessage } from "../api";
 import { chat, friendlyError } from "../api";
 import { chartElement } from "../charts";
 import { CHEVRON, LIVE_URL, esc, q } from "../domain";
+import { setPrefillSink } from "../agent-bridge";
 import { renderRich } from "../rich";
 import { isBiz } from "../mode";
 import { withUnlock } from "../unlock";
@@ -262,6 +263,12 @@ export function mountAnalyst(root: HTMLElement, host: AgentHost, apiPromise: Pro
     }
   });
   for (const c of chips) c.addEventListener("click", () => void ask(c.textContent ?? ""));
+  // A question prefilled by another view (the store view): put it in the box, do not send it.
+  setPrefillSink((text) => {
+    input.value = text;
+    autosize();
+    input.focus({ preventScroll: true });
+  });
   clear.addEventListener("click", () => {
     controller?.abort();
     busy = false;

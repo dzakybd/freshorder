@@ -1,5 +1,6 @@
 import "../styles/chat.css"; // .md, for the store brief
 import type { AppContext, View } from "../app";
+import type { Route } from "../router";
 import type { ReadyApi } from "../api";
 import { getAudit, getBrief, getOverview, getStores } from "../api";
 import { legendHtml, mountPlot } from "../charts";
@@ -9,6 +10,7 @@ import { term } from "../glossary";
 import { isBiz } from "../mode";
 import { PLAIN_MONEY, POLICY_PLAIN, how, keyTiles, means, profitRange, wasteRange } from "../plain";
 import { renderRich } from "../rich";
+import { loadStores, mountStoreScene } from "../store-scene";
 import { go, hrefFor } from "../router";
 import type { Overview, PolicyMetrics, RoiGain, StoreRow } from "../types";
 import { errorBox, fixtureNote, segmented, onSegment, skeleton, tilesHtml, withApi } from "../ui";
@@ -34,6 +36,7 @@ export async function createOverview(ctx: AppContext): Promise<View> {
   el.innerHTML = `<div class="page ov">${skeleton(2)}</div>`;
   const page = q(el, ".page");
   let started = false;
+  let pending: Route | null = null;
 
   async function render(api: ReadyApi): Promise<void> {
     const [o, stores] = await Promise.all([getOverview(api), getStores(api).catch(() => [] as StoreRow[])]);
@@ -72,6 +75,7 @@ export async function createOverview(ctx: AppContext): Promise<View> {
         <div class="prov"><span class="pill public">Public data, presented as the client's extract</span><span class="pill num">${fmtInt(pv.store_ids.length)} stores · ${fmtInt(pv.n_series)} items · ${pv.n_days} days</span></div>
       </div>
       ${fixtureNote(o)}
+      <div id="ov-scene"></div>
       <ol class="story">
         <li><h3>The problem</h3><p>Stores order from what sold. But an item that sold out cannot sell more, so past sales understate what customers wanted. Ordering from them under-orders, and the shelf runs empty again.</p></li>
         <li><h3>What we found</h3><p>Sales hide demand: <b>${hidden === null ? "many" : fmtShare(hidden)}</b> of item-days had at least one hour with an empty shelf${ratio === null ? "" : `, and on those days items sold <b>${fmtNum(ratio, 2)}×</b> as much as on other days, because the busy days are the ones that run out`}. <a href="${hrefFor("audit")}">See the hidden lost sales →</a></p></li>
@@ -148,6 +152,19 @@ export async function createOverview(ctx: AppContext): Promise<View> {
     renderCalc(q(page, "#ov-calc"), o, biz);
     if (biz) q(page, "#ov-ask").addEventListener("click", () => go("overview", { agent: "1" }));
 
+    // Store view (Business mode): a failure here must not take the summary down with it.
+    if (biz) {
+      const sceneHost = q(page, "#ov-scene");
+      const initial = Number(pending?.params.get("store"));
+      loadStores(api).then(
+        (data) => mountStoreScene(sceneHost, data, { store: Number.isFinite(initial) && pending?.params.get("store") ? initial : null, inside: pending?.params.get("view") === "inside" }),
+        (err: unknown) => {
+          console.error(err);
+          sceneHost.remove();
+        },
+      );
+    }
+
     // Stores
     q(page, "#ov-stores").innerHTML = stores.length && biz
       ? `<div class="table-wrap dt"><table><thead><tr><th>Store</th><th class="num">Items</th><th class="num">Shelves served</th><th class="num">Food thrown away</th><th></th></tr></thead><tbody>${stores
@@ -186,9 +203,10 @@ export async function createOverview(ctx: AppContext): Promise<View> {
 
   return {
     el,
-    show() {
+    show(route) {
       if (started) return;
       started = true;
+      pending = route;
       void withApi(ctx, page, "overview", render);
     },
   };

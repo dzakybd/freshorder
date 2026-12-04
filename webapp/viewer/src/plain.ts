@@ -46,7 +46,7 @@ export interface KeyResults {
   cB?: Comparison;
 }
 
-const wasteChange = (d: PolicyMetrics, base?: PolicyMetrics): number | null => (base && base.waste_pct ? ((d.waste_pct - base.waste_pct) / base.waste_pct) * 100 : null);
+export const wasteChange = (d: PolicyMetrics, base?: PolicyMetrics): number | null => (base && base.waste_pct ? ((d.waste_pct - base.waste_pct) / base.waste_pct) * 100 : null);
 
 function range(vals: (number | null | undefined)[], digits: number, unit: string): string {
   const v = vals.filter((x): x is number => typeof x === "number");

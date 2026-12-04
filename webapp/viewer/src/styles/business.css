@@ -92,3 +92,22 @@ details.how[open] > summary { box-shadow: 0 -1px 0 var(--hair) inset; }
   .biz-orders td.units::after { content: " units"; }
   .biz-orders td.why { display: block; margin-top: 4px; font-size: var(--fs-xs); }
 }
+
+/* Order journey: a shipment-tracker stepper in the order drawer */
+.journey-wrap h3 { font-size: var(--fs-sm); text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-3); margin-bottom: var(--s-3); }
+.journey { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; }
+.step { position: relative; display: grid; justify-items: center; align-content: start; gap: 2px; padding: 0 2px; text-align: center; }
+.step:not(:last-child)::after { content: ""; position: absolute; top: 17px; left: calc(50% + 22px); right: calc(-50% + 22px); height: 2px; border-radius: 1px; background: var(--accent); opacity: 0.45; }
+.step-ico { display: grid; place-items: center; width: 36px; height: 36px; margin-bottom: 4px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-ink); box-shadow: 0 0 0 1px rgb(22 163 74 / 0.3); }
+.step.warn .step-ico { background: rgb(245 158 11 / 0.14); color: #92400e; box-shadow: 0 0 0 1px rgb(245 158 11 / 0.4); }
+.step.next .step-ico { background: var(--accent); color: var(--on-accent); box-shadow: 0 0 0 4px rgb(22 163 74 / 0.18); }
+.step b { font-size: 11.5px; font-weight: 650; color: var(--text-2); }
+.step-val { font-size: var(--fs-sm); font-weight: 750; color: var(--text); line-height: 1.25; }
+.step small { font-size: 11px; line-height: 1.35; color: var(--text-3); }
+.step.next .step-val { color: var(--accent-ink); }
+@media (max-width: 720px) {
+  .journey { grid-auto-flow: row; gap: var(--s-3); }
+  .step { grid-template-columns: 36px minmax(0, 1fr); justify-items: start; column-gap: var(--s-3); text-align: left; row-gap: 0; }
+  .step-ico { grid-row: 1 / span 3; margin: 0; }
+  .step:not(:last-child)::after { top: 38px; bottom: -14px; left: 17px; right: auto; width: 2px; height: auto; }
+}
