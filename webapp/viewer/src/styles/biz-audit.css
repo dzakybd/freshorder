@@ -1,0 +1,21 @@
+/* Business mode: Hidden lost sales */
+
+.au-cards .stat-card { align-content: start; }
+.au-shelves { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; }
+.au-shelf { display: grid; place-items: center; aspect-ratio: 1; border-radius: 8px; color: #b6c2ba; }
+.au-shelf svg { width: 78%; height: 78%; }
+.au-shelf.out { background: rgb(220 38 38 / 0.1); color: #b91c1c; box-shadow: 0 0 0 1.5px rgb(220 38 38 / 0.45) inset; }
+
+.au-stack { display: flex; gap: 3px; height: 26px; }
+.au-stack i { display: grid; align-items: center; padding: 0 8px; font-style: normal; font-size: 11px; font-weight: 700; border-radius: 6px; white-space: nowrap; overflow: hidden; }
+.au-stack .seen { background: #cbd5e1; color: #334155; }
+.au-stack .hidden { background: repeating-linear-gradient(135deg, rgb(22 163 74 / 0.35) 0 4px, rgb(22 163 74 / 0.18) 4px 8px); box-shadow: 0 0 0 1.5px rgb(22 163 74 / 0.6) inset; min-width: 8px; }
+.au-stack .hidden::after { content: "hidden"; color: #166534; }
+
+.vz-panel .sec-head { align-items: center; margin-bottom: var(--s-2); }
+.vz-panel .sec-head .vz-title { margin: 0; }
+.au-cap { margin: 0 0 var(--s-2); font-size: var(--fs-xs); color: var(--text-3); }
+.au-name { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--s-2) var(--s-3); font-size: var(--fs-md); font-weight: 700; }
+.au-sub { font-weight: 550; font-size: var(--fs-sm); color: var(--text-3); }
+.au-chart, .au-clock { margin-top: var(--s-2); }
+.au-recover .hbars { max-width: 640px; }

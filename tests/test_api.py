@@ -285,6 +285,7 @@ def test_series_days(api):
     body = api.get("/api/series/1/days", params={"from": 1, "to": 2}).json()
     assert [d["day"] for d in body["days"]] == [1, 2] and body["days"][0]["dt"] == "2024-03-29"
     assert body["days"][0]["hours_sale"] is None and body["days"][0]["oos_hours"] == 4
+    assert body["days"][0]["precpt"] == 2.5 and body["days"][0]["avg_temperature"] == 22.0
     hours = api.get("/api/series/1/days", params={"from": 1, "to": 1, "hours": "true"}).json()["days"][0]
     assert len(hours["hours_sale"]) == 24 and hours["hours_oos"][-1] == 1
     assert api.get("/api/series/999/days").status_code == 404

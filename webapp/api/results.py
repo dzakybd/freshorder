@@ -315,6 +315,7 @@ def series_days(series_id: int, day_from: int = 0, day_to: int = 96, hours: bool
     hcols = "hours_sale, hours_oos" if hours else "NULL::real[] AS hours_sale, NULL::smallint[] AS hours_oos"
     rows = db.query(
         "SELECT day::int, dt, sales, demand, demand_pooled, share_in, oos_hours::int, low_conf, discount, holiday, activity, "
+        "precpt, avg_temperature, avg_humidity, avg_wind_level, "
         f"{hcols} FROM series_days WHERE series_id = :s AND day BETWEEN :a AND :b ORDER BY day",
         s=int(series_id), a=day_from, b=day_to,
     )  # fmt: skip

@@ -153,7 +153,9 @@ def build_series(sub: pd.DataFrame, dem: pd.DataFrame) -> pd.DataFrame:
 
 
 def build_series_days(sub: pd.DataFrame, dem: pd.DataFrame) -> pd.DataFrame:
-    d = dem.merge(sub[["series_id", "day", "hours_sale", "hours_stock_status"]], on=["series_id", "day"], validate="1:1")
+    weather = ["precpt", "avg_temperature", "avg_humidity", "avg_wind_level"]
+    keep = ["series_id", "day", "hours_sale", "hours_stock_status", *weather]
+    d = dem.drop(columns=[c for c in weather if c in dem.columns]).merge(sub[keep], on=["series_id", "day"], validate="1:1")
     d = d.sort_values(["series_id", "day"])
     return pd.DataFrame(
         {
@@ -169,6 +171,10 @@ def build_series_days(sub: pd.DataFrame, dem: pd.DataFrame) -> pd.DataFrame:
             "discount": d.discount,
             "holiday": d.holiday_flag.astype(bool),
             "activity": d.activity_flag.astype(bool),
+            "precpt": d.precpt,
+            "avg_temperature": d.avg_temperature,
+            "avg_humidity": d.avg_humidity,
+            "avg_wind_level": d.avg_wind_level,
             "hours_sale": [(np.asarray(h, float) * UNIT_SCALE).tolist() for h in d.hours_sale],
             "hours_oos": [np.asarray(h, int).tolist() for h in d.hours_stock_status],
         }

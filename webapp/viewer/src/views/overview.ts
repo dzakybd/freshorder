@@ -8,7 +8,10 @@ import type { Layer } from "../charts";
 import { esc, fmtCI, fmtInt, fmtNum, fmtPct, fmtSigned, fmtShare, moneyNote, policyColor, q } from "../domain";
 import { term } from "../glossary";
 import { isBiz } from "../mode";
-import { PLAIN_MONEY, POLICY_PLAIN, how, keyTiles, means, profitRange, wasteRange } from "../plain";
+import { PLAIN_MONEY, POLICY_PLAIN, how, profitRange, wasteChange, wasteRange } from "../plain";
+import { aboutHalf, aboutPct, binnedOfTen, bars, crateRow, info, pageHead, shelfGauge, statCard, statusChip, steps, whole } from "../viz";
+import { icon } from "../icons";
+import "../styles/biz-overview.css";
 import { renderRich } from "../rich";
 import { loadStores, mountStoreScene } from "../store-scene";
 import { go, hrefFor } from "../router";
@@ -53,8 +56,7 @@ export async function createOverview(ctx: AppContext): Promise<View> {
     const hidden = au ? num(au.metrics.stockout["series_days_with_any_oos_hour_share"]) : null;
     const ratio = au ? num(au.metrics.censoring.mean_sale_oos_days_vs_clean_days) : null;
     const kr = { d, a: am, b: bm, cA, cB };
-    const cut = wasteRange(kr).replaceAll("−", "").replaceAll("+", "");
-    const frontierPanel = `<div class="panel">
+        const frontierPanel = `<div class="panel">
           <h3>${biz ? "Shelves served against food thrown away" : "Frontier: fill rate against waste"}</h3>
           <p class="panel-sub">${biz ? "Each curve is one ordering rule run from cautious to generous. Up and to the left is better: the same shelf availability for less food thrown away." : "Each curve sweeps its service level from 0.3 to 0.98. Up and to the left is better: the same fill rate for less waste."}</p>
           <div class="plot" id="ov-frontier"></div>
@@ -68,34 +70,61 @@ export async function createOverview(ctx: AppContext): Promise<View> {
           <p class="note" style="padding: 0 var(--s-5) var(--s-4)"><a href="${hrefFor("replay")}">${biz ? "All the rules compared" : "All 8 policies in the replay"} →</a></p>
         </div>`;
 
+    const wA = wasteChange(d, am);
+    const wB = wasteChange(d, bm);
+    const wVals = [wA, wB].filter((x): x is number => x !== null);
+    const binned = binnedOfTen(wA, wB);
+    const aboutW = wVals.length ? aboutPct(...wVals) : null;
+    const pVals = [cA.profit_after_penalty_pct[1], cB.profit_after_penalty_pct[1]];
+    const wasteCard = statCard({
+      ico: "trash",
+      tone: "good",
+      big: aboutW === null ? "Less waste" : `About ${aboutW}% less waste`,
+      label: "Food thrown away",
+      info: `Exact: ${wasteRange(kr)} against the 7-day average rule and the safety-stock rule, both set to the same shelf availability.\nReplay of ${a.counted_days} past days.`,
+      visual: binned === null ? "" : `<div class="crate-rows"><div class="crate-line"><span>Old rules</span>${crateRow(10, 10, "saved", 18)}</div><div class="crate-line new"><span>New rule</span>${crateRow(10, binned, "saved", 18)}</div></div>`,
+    });
+    const shelfCard = statCard({
+      ico: "full",
+      tone: "accent",
+      big: `${whole(d.fill_rate_pct)}% of demand served`,
+      label: "Shelves just as full",
+      info: `Exact: ${fmtNum(d.fill_rate_pct, 1)}% of customer demand served, the same as the two old rules.`,
+      visual: shelfGauge(d.fill_rate_pct),
+    });
+    const profitCard = statCard({
+      ico: "coin",
+      tone: "good",
+      big: `About +${fmtNum(aboutHalf(...pVals), 1)}% profit`,
+      label: "Profit",
+      info: `Exact: ${profitRange(kr)} after the cost of lost shoppers. Assumptions are in "Public data · assumptions".`,
+      visual: statusChip("good", "up", "from less waste, not more sales"),
+    });
     const bizPage = `
-      <div class="page-head"><span class="eyebrow">Summary · 4 fresh stores</span>
-        <h1>A smarter order rule throws away ${esc(cut)} less food and keeps shelves just as full</h1>
-        <p>Fresh food is ordered from what sold, but an empty shelf cannot sell. Ordering from what customers wanted, not what sold, is what makes the difference.</p>
-        <div class="prov"><span class="pill public">Public data, presented as the client's extract</span><span class="pill num">${fmtInt(pv.store_ids.length)} stores · ${fmtInt(pv.n_series)} items · ${pv.n_days} days</span></div>
-      </div>
+      ${pageHead(`New ordering rule: ${aboutW === null ? "less" : `about ${aboutW}%`} less waste, shelves just as full`, `${fmtInt(pv.store_ids.length)} stores · ${fmtInt(pv.n_series)} items · replay of ${a.counted_days} days`, `Public data, shown as a client's extract. Results come from replaying past days, not a live test. ${hidden === null ? "" : `${fmtShare(hidden)} of item-days had an empty-shelf hour.`}`)}
       ${fixtureNote(o)}
+      <div class="stat-row">${wasteCard}${shelfCard}${profitCard}</div>
       <div id="ov-scene"></div>
-      <ol class="story">
-        <li><h3>The problem</h3><p>Stores order from what sold. But an item that sold out cannot sell more, so past sales understate what customers wanted. Ordering from them under-orders, and the shelf runs empty again.</p></li>
-        <li><h3>What we found</h3><p>Sales hide demand: <b>${hidden === null ? "many" : fmtShare(hidden)}</b> of item-days had at least one hour with an empty shelf${ratio === null ? "" : `, and on those days items sold <b>${fmtNum(ratio, 2)}×</b> as much as on other days, because the busy days are the ones that run out`}. <a href="${hrefFor("audit")}">See the hidden lost sales →</a></p></li>
-        <li><h3>What we changed</h3><p>A smarter order rule. For each item it forecasts a likely range of demand, not one number, then orders the amount where one more unit should earn more than it risks being thrown away, in whole packs (${term("case pack")}) and within ${term("shelf life")} and shelf space.</p></li>
-      </ol>
-      <section class="result-sec"><h2>The result</h2>
-        ${tilesHtml(keyTiles(kr), "biz-tiles")}
-        <p class="note">Replayed day by day over ${a.counted_days} days of the stores' history, against two common ordering rules (a 7-day average and a ${term("safety stock")} rule) adjusted to serve the same share of demand. The first number in each range is against the 7-day average, the second against the safety-stock rule. This is a replay on past data, not a live test.</p>
+      <section class="vz-panel"><h2 class="vz-title">Why it works ${ratio === null ? "" : info(`On days an item ran out it still sold ${fmtNum(ratio, 2)}x as much as on other days: busy days are the ones that run out.`)}</h2>
+        ${steps([
+          { ico: "emptyshelf", text: "Empty shelves hide what customers want" },
+          { ico: "eye", text: "We estimate the real demand" },
+          { ico: "crate", text: "Orders follow a likely range" },
+        ])}
+        <p class="ov-links"><a href="${hrefFor("audit")}">${icon("emptyshelf", 16)}See the hidden lost sales</a><a href="${hrefFor("forecast")}">${icon("sun", 16)}See the demand outlook</a></p>
       </section>
-      ${means(`<ul><li><b>Store manager:</b> less to throw away, and shelves are no emptier than today.</li><li><b>Operations director:</b> one rule for every item, with a plain reason next to every order.</li><li><b>CFO:</b> a profit gain of ${esc(profitRange(kr))}, which comes from throwing away less, not from selling more.</li></ul>`)}
-      <section class="sec pilot-sec"><h2>How a store pilot would confirm it</h2>
-        <ol><li><b>Shadow mode first:</b> the console computes orders but stores keep ordering as they do today.</li><li><b>Then a split:</b> some stores use the new rule while ${term("control stores")} keep the old one, for at least 6 to 8 weeks.</li><li><b>Compare the change:</b> how waste, availability and profit moved in each group over the same weeks.</li></ol>
-        <a href="${hrefFor("replay", { view: "pilot" })}">See how the pilot readout would look →</a>
+      <section class="vz-panel"><h2 class="vz-title">Food thrown away in each store ${info("Share of units sold or thrown away, new rule, replay.")}</h2><div id="ov-stores"></div></section>
+      <section class="vz-panel"><h2 class="vz-title">Next: prove it in stores</h2>
+        ${steps([
+          { ico: "eye", text: "Shadow mode: stores keep ordering" },
+          { ico: "flask", text: "Some stores switch, some do not" },
+          { ico: "calendar", text: "Compare after 6 to 8 weeks" },
+        ])}
+        <p class="ov-links"><a href="${hrefFor("replay", { view: "pilot" })}">${icon("arrow", 16)}See the pilot readout</a></p>
       </section>
-      <div class="cta-row"><a class="btn primary" href="${hrefFor("orders")}">See tomorrow's order</a><button type="button" class="btn" id="ov-ask">Ask the assistant</button></div>
-
+      <div class="cta-row"><a class="btn primary" href="${hrefFor("orders")}">${icon("truck", 18)}See tomorrow's order</a><button type="button" class="btn" id="ov-ask">${icon("chat", 18)}Ask the assistant</button></div>
       <section class="sec panel" id="ov-calc"></section>
-
-      <section class="sec panel"><h3>Store by store</h3><p class="panel-sub">The new rule's replay results for each store.</p><div id="ov-stores"></div></section>
-      ${how(`<section class="sec grid-main">${frontierPanel}${matchedPanel}</section><section class="sec"><div class="panel"><div class="sec-head" style="margin-bottom:var(--s-2)"><div><h3>Store brief for today</h3><p class="panel-sub" style="margin:2px 0 0">Written from the order and replay tables by a fixed template.</p></div><select id="ov-brief-store" aria-label="Store for the brief"><option value="">All stores</option>${pv.store_ids.map((s) => `<option value="${s}">S${s}</option>`).join("")}</select></div><div id="ov-brief" class="brief md"><span class="spinner"></span></div></div></section><p class="note">Intervals are 95% paired bootstraps over series. Profit is in formula units (price 1.0, cost 0.70 per unit). Demand is recovered demand, a model, not observed demand.</p>`)}`;
+      ${how(`<section class="sec grid-main">${frontierPanel}${matchedPanel}</section><section class="sec"><div class="panel"><div class="sec-head" style="margin-bottom:var(--s-2)"><div><h3>Store brief for today</h3></div><select id="ov-brief-store" aria-label="Store for the brief"><option value="">All stores</option>${pv.store_ids.map((s) => `<option value="${s}">S${s}</option>`).join("")}</select></div><div id="ov-brief" class="brief md"><span class="spinner"></span></div></div></section>`, "See the full numbers")}`;
 
     const analystPage = `
       <div class="page-head"><span class="eyebrow">ROI readout · today is day ${o.today.day} (${esc(o.today.dt)})</span>
@@ -167,12 +196,14 @@ export async function createOverview(ctx: AppContext): Promise<View> {
 
     // Stores
     q(page, "#ov-stores").innerHTML = stores.length && biz
-      ? `<div class="table-wrap dt"><table><thead><tr><th>Store</th><th class="num">Items</th><th class="num">Shelves served</th><th class="num">Food thrown away</th><th></th></tr></thead><tbody>${stores
-          .map(
-            (s) =>
-              `<tr><td class="lab">${esc(s.label)}</td><td class="num">${fmtInt(s.n_series)}</td>${s.kpis ? `<td class="num">${fmtPct(s.kpis.fill_rate_pct)}</td><td class="num">${fmtPct(s.kpis.waste_pct, 2)}</td>` : `<td class="muted" colspan="2">not loaded yet</td>`}<td><a href="${hrefFor("orders", { store: String(s.store_id) })}">Order →</a></td></tr>`,
-          )
-          .join("")}</tbody></table></div><p class="note">Shelves served: share of customer demand served. Food thrown away: share of units sold or thrown away.</p>`
+      ? (() => {
+          const rows = stores.filter((s) => s.kpis);
+          const best = Math.min(...rows.map((s) => s.kpis?.waste_pct ?? Infinity));
+          return bars(
+            rows.map((s) => ({ label: s.label, value: s.kpis?.waste_pct ?? 0, text: fmtPct(s.kpis?.waste_pct, 2), lead: icon("store", 16), color: (s.kpis?.waste_pct ?? 0) === best ? "#16a34a" : "#86c9a0", title: `${s.label}: ${fmtPct(s.kpis?.fill_rate_pct)} of demand served` })),
+            { aria: "Food thrown away in each store under the new rule" },
+          );
+        })()
       : stores.length
       ? `<div class="table-wrap dt"><table><thead><tr><th>Store</th><th class="num">Series</th><th class="num">Fill (d)</th><th class="num">Waste (d)</th><th class="num">Profit (d)</th><th></th></tr></thead><tbody>${stores
           .map(
@@ -270,24 +301,22 @@ function renderCalc(host: HTMLElement, o: Overview, biz = false): void {
   draw();
 }
 
-/** The same linear scaling in plain words: matched comparisons only, plain inputs, the assumption in one sentence. */
+/** The same linear scaling, compact: four inputs and two rounded results. */
 function renderCalcBiz(host: HTMLElement, o: Overview): void {
   const a = o.assumptions;
   const DAYS_PER_YEAR = 365;
-  const PLAIN: [RoiKey, string][] = [["d_vs_b_matched", "a safety-stock rule"], ["d_vs_a_matched", "a 7-day average rule"]];
+  const PLAIN: [RoiKey, string][] = [["d_vs_b_matched", "vs safety-stock rule"], ["d_vs_a_matched", "vs 7-day average"]];
   const state = { key: "d_vs_b_matched" as RoiKey, price: a.price_per_unit_currency, skus: a.skus_per_store, stores: a.stores, days: DAYS_PER_YEAR };
+  const compact = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
   host.innerHTML = `
-    <div class="sec-head"><div><h3 style="font-size:var(--fs-md)">What could it be worth?</h3><p>Enter your own numbers. The result scales what the replay measured per store in a straight line; nothing is re-simulated.</p></div>
-    <div class="toolbar" style="margin:0"><span class="muted" style="font-size:var(--fs-xs);font-weight:600">Compared with</span>${segmented("roi", PLAIN.filter(([k]) => k in o.roi.per_store_per_year).map(([value, label]) => ({ value, label })), state.key, "Comparison")}</div></div>
+    <div class="sec-head"><div><h3 class="vz-title" style="font-size:var(--fs-md)">What could it be worth? ${info(`Scales what the replay measured per store in a straight line, nothing is re-simulated. Each item sells for the price you enter and costs ${fmtInt(a.unit_cost_share_of_price * 100)}% of it. Starting values are the replay's: ${fmtNum(a.price_per_unit_currency, 2)} per item, ${fmtInt(a.skus_per_store)} items per store, ${a.stores} stores, measured over ${a.counted_days} days, at the same shelf availability.`)}</h3></div>
+    <div class="toolbar" style="margin:0">${segmented("roi", PLAIN.filter(([k]) => k in o.roi.per_store_per_year).map(([value, label]) => ({ value, label })), state.key, "Comparison")}</div></div>
     <div class="calc">
-      <div>
-        <div class="calc-inputs">
-          <label>How many stores?<input class="input" type="number" min="1" step="1" data-k="stores" value="${state.stores}"></label>
-          <label>Average price of an item<input class="input" type="number" min="0" step="0.1" data-k="price" value="${state.price}"></label>
-          <label>Different items per store<input class="input" type="number" min="1" step="1" data-k="skus" value="${state.skus}"></label>
-          <label>Days per year<input class="input" type="number" min="1" step="1" data-k="days" value="${state.days}"></label>
-        </div>
-        <p class="note"><b>Assumption:</b> each item sells for the price you enter and costs ${fmtInt(a.unit_cost_share_of_price * 100)}% of that price. The starting numbers are the replay's: ${fmtNum(a.price_per_unit_currency, 2)} per item, ${fmtInt(a.skus_per_store)} items per store, ${a.stores} stores, measured over ${a.counted_days} days. The comparison is made at the same shelf availability.</p>
+      <div class="calc-inputs">
+        <label>Stores<input class="input" type="number" min="1" step="1" data-k="stores" value="${state.stores}"></label>
+        <label>Item price<input class="input" type="number" min="0" step="0.1" data-k="price" value="${state.price}"></label>
+        <label>Items per store<input class="input" type="number" min="1" step="1" data-k="skus" value="${state.skus}"></label>
+        <label>Days a year<input class="input" type="number" min="1" step="1" data-k="days" value="${state.days}"></label>
       </div>
       <div class="calc-out" id="calc-out"></div>
     </div>`;
@@ -296,11 +325,12 @@ function renderCalcBiz(host: HTMLElement, o: Overview): void {
     const g: RoiGain = o.roi.per_store_per_year[state.key];
     const priceF = state.price / a.price_per_unit_currency;
     const scale = state.stores * (state.skus / a.skus_per_store) * (state.days / DAYS_PER_YEAR);
-    out.innerHTML = `<div class="big">
-        <div><b>${fmtInt(g.profit_after_penalty_gain * priceF * scale)}</b><span>extra profit per year (in your currency)</span></div>
-        <div><b>${fmtInt(g.waste_units_avoided * scale)}</b><span>fewer units of product thrown away per year</span></div>
-      </div>
-      ${how(`<div class="formula">gain = per_store_per_year × stores × (items / ${fmtInt(a.skus_per_store)}) × (days / ${DAYS_PER_YEAR}) × (price / ${fmtNum(a.price_per_unit_currency, 2)})<br>${esc(ROI_LABEL[state.key])}: per store per year = ${fmtInt(g.profit_after_penalty_gain)} profit, ${fmtInt(g.waste_units_avoided)} waste units<br>${esc(moneyNote(a))}. ${esc(a.note)}.</div>`)}`;
+    const profit = g.profit_after_penalty_gain * priceF * scale;
+    const waste = g.waste_units_avoided * scale;
+    out.innerHTML = `<div class="calc-cards">
+        <div class="calc-card" title="${fmtInt(profit)} extra profit per year"><span class="stat-ico">${icon("coin", 20)}</span><b>${compact.format(profit)}</b><span>extra profit a year</span></div>
+        <div class="calc-card" title="${fmtInt(waste)} fewer units thrown away per year"><span class="stat-ico">${icon("trash", 20)}</span><b>${compact.format(waste)}</b><span>fewer units binned a year</span></div>
+      </div>`;
   };
   host.addEventListener("input", (e) => {
     const t = e.target as HTMLInputElement;

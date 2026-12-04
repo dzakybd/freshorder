@@ -1,0 +1,9 @@
+/* Summary (Business): link rows and the compact calculator. */
+.ov-links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-5); margin: var(--s-4) 0 0; font-size: var(--fs-sm); font-weight: 650; }
+.ov-links a { display: inline-flex; align-items: center; gap: 6px; }
+.ov .calc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-5); align-items: center; }
+@media (max-width: 760px) { .ov .calc { grid-template-columns: 1fr; } }
+.calc-cards { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); }
+.calc-card { display: grid; justify-items: start; gap: 4px; padding: var(--s-4); border-radius: var(--r-md); background: var(--accent-soft); font-size: var(--fs-sm); font-weight: 600; color: var(--text-2); }
+.calc-card b { font-size: 1.9rem; line-height: 1.1; letter-spacing: -0.02em; color: var(--accent-ink); }
+.ov .vz-panel .hbars .hb-l { min-width: 70px; }

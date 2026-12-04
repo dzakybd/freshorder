@@ -2,11 +2,14 @@ import "@fontsource-variable/inter/wght.css";
 import "./styles/base.css";
 import "./styles/console.css";
 import "./styles/business.css";
+import "./styles/viz.css";
 import type { AppContext, View } from "./app";
-import { getOverview, mockMode, resolveApi } from "./api";
+import { getOrders, getOverview, mockMode, resolveApi } from "./api";
 import { logoSvg } from "./brand";
 import { navIcon } from "./domain";
 import { initTerms } from "./glossary";
+import { fmtInt, fmtNum } from "./domain";
+import { initInfo, showPopover } from "./viz";
 import { getMode, isBiz, onMode, setMode } from "./mode";
 import type { Route, RouteName } from "./router";
 import { go, onRoute, parseHash, replaceParams } from "./router";
@@ -82,6 +85,49 @@ void ctx.api.then(async (api) => {
   }
 });
 
+/* Business mode: one compact "Public data · assumptions" chip replaces the repeated disclaimers; it opens the list. */
+const publicChip = document.querySelector<HTMLElement>(".public-chip");
+const publicChipHtml = publicChip?.innerHTML ?? "";
+let assumptionsHtml = "<p>Public data (FreshRetailNet-50K, CC BY 4.0), shown as a client's extract.</p>";
+void ctx.api.then(async (api) => {
+  if (api.kind !== "ready") return;
+  try {
+    const [o, od] = await Promise.all([getOverview(api), getOrders(api, { origin: 80, limit: 1 })]);
+    const e = od.economics;
+    const a = o.assumptions;
+    assumptionsHtml = `<p><b>Public data, shown as a client's extract</b></p><ul>
+      <li>${o.provenance.dataset}, ${o.provenance.license.toUpperCase()}: ${fmtInt(o.provenance.store_ids.length)} stores, ${fmtInt(o.provenance.n_series)} items, ${o.provenance.n_days} days.</li>
+      <li>No product names in the data: items are "Store · SKU number"; groups are "Group N".</li>
+      <li>Each item sells for ${fmtNum(e.price, 2)} and costs ${fmtNum(e.cost, 2)} (assumed).</li>
+      <li>Pack of ${fmtNum(e.pack_units, 0)}, shelf life ${e.shelf_life_days} days, delivery ${e.lead_time_days} day (assumed).</li>
+      <li>${fmtNum(e.switch_prob * 100, 0)}% of shoppers who find an empty shelf buy elsewhere (assumed).</li>
+      <li>Results are a replay of ${a.counted_days} past days, not a live test.</li></ul>`;
+  } catch {
+    // keep the short text
+  }
+});
+function bizChip(): void {
+  if (!publicChip) return;
+  if (isBiz()) {
+    publicChip.innerHTML = `<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><circle cx="8" cy="8" r="6.3" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 7.2v4M8 4.8v.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span class="pc-text">Public data · assumptions</span>`;
+    publicChip.setAttribute("role", "button");
+    publicChip.tabIndex = 0;
+    publicChip.dataset["popover"] = "1";
+    publicChip.removeAttribute("title");
+  } else {
+    publicChip.innerHTML = publicChipHtml;
+    publicChip.removeAttribute("role");
+    publicChip.removeAttribute("tabindex");
+    delete publicChip.dataset["popover"];
+    publicChip.title = "FreshRetailNet-50K by Dingdong-Inc, CC BY 4.0. Presented here as the client's extract.";
+  }
+}
+const openAssumptions = (): void => {
+  if (publicChip) showPopover(publicChip, assumptionsHtml);
+};
+publicChip?.addEventListener("click", () => isBiz() && openAssumptions());
+publicChip?.addEventListener("keydown", (e) => (e.key === "Enter" || e.key === " ") && isBiz() && (e.preventDefault(), openAssumptions()));
+
 /* Business / Analyst: labels carrying data-biz switch text; the views are rebuilt on a change. */
 const modeSeg = document.getElementById("mode-seg") as HTMLElement;
 for (const el of document.querySelectorAll<HTMLElement>("[data-biz]")) el.dataset["an"] = el.textContent ?? "";
@@ -89,6 +135,7 @@ function applyMode(): void {
   for (const el of document.querySelectorAll<HTMLElement>("[data-biz]")) el.textContent = isBiz() ? (el.dataset["biz"] ?? "") : (el.dataset["an"] ?? "");
   for (const b of modeSeg.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset["value"] === getMode()));
   renderToday();
+  bizChip();
 }
 modeSeg.addEventListener("click", (e) => {
   const v = (e.target as HTMLElement).closest("button")?.dataset["value"];
@@ -96,6 +143,7 @@ modeSeg.addEventListener("click", (e) => {
 });
 applyMode();
 initTerms();
+initInfo();
 
 const views = new Map<RouteName, Promise<View>>();
 let current: View | null = null;

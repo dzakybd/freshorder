@@ -7,11 +7,12 @@ import "./styles/scene.css";
 import type { ReadyApi } from "./api";
 import { getOrders, getReplaySummary, getSeries, getStores } from "./api";
 import { prefillAgent } from "./agent-bridge";
-import { esc, fmtInt, fmtNum, fmtPct, prefersReducedMotion, q } from "./domain";
+import { esc, fmtInt, fmtNum, prefersReducedMotion, q } from "./domain";
 import { heatColor, roomScene, streetScene } from "./iso";
 import { icon } from "./icons";
 import { wasteChange } from "./plain";
 import { go, hrefFor, replaceParams } from "./router";
+import { aboutPct, binnedOfTen, crateRow, groupGlyph, shelfGauge } from "./viz";
 import type { Orders, ReplaySummary, SeriesRow, StoreRow } from "./types";
 
 export interface StoreData {
@@ -80,11 +81,17 @@ export async function loadStores(api: ReadyApi): Promise<StoreData[]> {
 const lessWaste = (s: StoreData): string | null => {
   const v = [s.vsA, s.vsB].filter((x): x is number => x !== null && x < 0).map((x) => Math.round(Math.abs(x))).sort((a, b) => a - b);
   if (!v.length) return null;
-  const [lo, hi] = [v[0] as number, v.at(-1) as number];
-  return lo === hi ? `${lo}% less waste` : `${lo}–${hi}% less waste`;
+  return `about ${aboutPct(...v)}% less waste`;
 };
-const signed = (v: number): string => `${v < 0 ? "−" : "+"}${fmtNum(Math.abs(v), 0)}%`;
-const trend = (text: string, tone: "good" | "flat" = "good"): string => `<span class="trend ${tone}">${esc(text)}</span>`;
+/** The exact range behind the rounded pin text. */
+const lessWasteExact = (s: StoreData): string => {
+  const v = [s.vsA, s.vsB].filter((x): x is number => x !== null && x < 0).map((x) => Math.round(Math.abs(x))).sort((a, b) => a - b);
+  return v.length ? (v[0] === v.at(-1) ? `${v[0]}%` : `${v[0]}–${v.at(-1)}%`) : "";
+};
+/** Ten small icons, the first `n` flagged. */
+const tenIcons = (n: number, ico: string, tone: "warn" | "good" = "warn"): string =>
+  `<span class="ten ${tone}" role="img" aria-label="${n} of 10">${Array.from({ length: 10 }, (_, i) => `<span class="${i < n ? "on" : ""}">${icon(ico, 16)}</span>`).join("")}</span>`;
+const binnedOutOfTen = (s: StoreData): number | null => binnedOfTen(s.vsA, s.vsB);
 const kpi = (ico: string, label: string, value: string, sub: string, chips = ""): string =>
   `<div class="kpi"><span class="kpi-ico">${icon(ico, 20)}</span><div class="kpi-body"><span class="kpi-label">${esc(label)}</span><b class="kpi-value num">${value}</b><span class="kpi-sub">${sub}</span>${chips ? `<span class="kpi-chips">${chips}</span>` : ""}</div></div>`;
 
@@ -109,10 +116,11 @@ function groupsOf(s: StoreData): Group[] {
     .map(([key, topCount]) => {
       const [c1, c2] = key.split("/").map(Number) as [number, number];
       const items = s.series.filter((r) => r.cat1 === c1 && r.cat2 === c2);
-      return { key, label: `cat ${key}`, cat1: c1, cat2: c2, items, topCount, empty: mean(items.map((r) => r.oos_day_share)) };
+      return { key, label: `Group ${c1}`, cat1: c1, cat2: c2, items, topCount, empty: mean(items.map((r) => r.oos_day_share)) };
     })
     .sort((a, b) => b.topCount - a.topCount || b.items.length - a.items.length)
-    .slice(0, 12);
+    .slice(0, 12)
+    .map((g, _i, all) => (all.filter((o) => o.cat1 === g.cat1).length > 1 ? { ...g, label: `Group ${g.cat1} · ${g.cat2}` } : g));
 }
 
 export interface SceneOptions {
@@ -131,7 +139,7 @@ export function mountStoreScene(host: HTMLElement, data: StoreData[], opts: Scen
   let shelf: string | null = null;
 
   host.innerHTML = `<section class="sv" aria-label="Store view" data-has-sel="${sel !== null}">
-      <div class="sv-head"><div><span class="eyebrow">Tomorrow's order, store by store</span><h2>The four stores at a glance</h2></div><p>Each pin is one of the extract's four stores. Tap or click a store to see its numbers.</p></div>
+      <div class="sv-head"><div><h2>Four stores, tomorrow</h2></div><p>Tap a store.</p></div>
       <div class="sv-grid">
         <div class="sv-stage"><div class="sv-bar" id="sv-bar"></div><div class="sv-canvas" id="sv-canvas"></div><p class="sv-legend" id="sv-legend"></p></div>
         <aside class="sv-panel" id="sv-panel" aria-label="Store details"></aside>
@@ -193,10 +201,10 @@ export function mountStoreScene(host: HTMLElement, data: StoreData[], opts: Scen
         .map((s, i) => {
           const [px, py] = at(i);
           const lw = lessWaste(s);
-          return `<button type="button" class="pin${below(i) ? " below" : ""}" data-store="${s.id}" style="left:${(((px - x) / w) * 100).toFixed(2)}%;top:${(((py - y) / h) * 100).toFixed(2)}%;--i:${i}" aria-pressed="${s.id === sel}" aria-label="${esc(`${s.label}: order ${s.packs} packs tomorrow${lw ? `, ${lw}` : ""}. Open details`)}"><span class="pin-in"><span class="pin-name">${esc(s.label)}</span><b class="pin-main num">${fmtInt(s.packs)}<small> packs</small></b><span class="pin-sub">to order tomorrow</span>${lw ? `<span class="trend good">${esc(lw)}</span>` : ""}</span></button>`;
+          return `<button type="button" class="pin${below(i) ? " below" : ""}" data-store="${s.id}" style="left:${(((px - x) / w) * 100).toFixed(2)}%;top:${(((py - y) / h) * 100).toFixed(2)}%;--i:${i}" aria-pressed="${s.id === sel}" aria-label="${esc(`${s.label}: order ${s.packs} packs tomorrow${lw ? `, ${lw} (${lessWasteExact(s)})` : ""}. Open details`)}"><span class="pin-in"><span class="pin-name">${esc(s.label)}</span><b class="pin-main num">${fmtInt(s.packs)}<small> packs</small></b>${lw ? `<span class="trend good" title="${esc(lessWasteExact(s))} less waste in the replay">${esc(lw)}</span>` : ""}</span></button>`;
         })
         .join("")}</div>`;
-    legend.innerHTML = `<i class="lg-pin"></i><span>Pin: packs to order tomorrow, and the waste cut the new rule showed in this store's replay</span>`;
+    legend.innerHTML = "";
     mark();
   }
 
@@ -216,62 +224,59 @@ export function mountStoreScene(host: HTMLElement, data: StoreData[], opts: Scen
       <div class="sv-pins">${groups
         .map((g, i) => {
           const [ax, ay] = room.anchors[i] as [number, number];
-          return `<button type="button" class="sh-label" data-shelf="${g.key}" style="left:${(((ax - x) / w) * 100).toFixed(2)}%;top:${(((ay - y) / h) * 100).toFixed(2)}%" aria-pressed="${g.key === shelf}" aria-label="${esc(`${g.label}: ${g.items.length} items, empty-shelf hour on ${pct(g.empty)} of item-days`)}"><span class="sh-cat"><span class="sh-word">cat </span>${esc(g.key)}</span><b class="num">${pct(g.empty)}</b></button>`;
+          return `<button type="button" class="sh-label" data-shelf="${g.key}" style="left:${(((ax - x) / w) * 100).toFixed(2)}%;top:${(((ay - y) / h) * 100).toFixed(2)}%" aria-pressed="${g.key === shelf}" aria-label="${esc(`${g.label}: ${g.items.length} items, empty-shelf hour on ${pct(g.empty)} of item-days`)}"><span class="sh-cat">${groupGlyph(g.cat1, 16)}${esc(g.label)}</span><b class="num">${pct(g.empty)}</b></button>`;
         })
         .join("")}</div>`;
-    legend.innerHTML = `<span class="lg-bar" style="background:linear-gradient(90deg,${heatColor(0)},${heatColor(0.5)},${heatColor(1)})"></span><span><b>Shelf colour:</b> how often items in that category had an empty-shelf hour. Greener ran empty least (${pct(lo)} of item-days), redder most (${pct(hi)}). The label shows the exact share.</span>`;
+    legend.innerHTML = `<span class="lg-bar" style="background:linear-gradient(90deg,${heatColor(0)},${heatColor(0.5)},${heatColor(1)})"></span><span>Greener: shelves rarely empty. Redder: often empty.</span>`;
   }
 
   /* The panel */
 
   function panelDefault(): string {
-    return `<div class="sv-ph"><div><span class="muted">Overview</span><h3>All four stores, tomorrow</h3></div></div>
+    return `<div class="sv-ph"><div><h3>All four stores</h3></div></div>
       <div class="kpis">
-        ${kpi("basket", "To order tomorrow", `${fmtInt(totals.packs)} packs`, `${fmtInt(totals.units)} units across ${fmtInt(totals.items)} of ${fmtInt(totals.all)} items`)}
-        ${kpi("shelf", "Item-days with an empty shelf", pct(avgEmpty), "had at least one hour with an empty shelf, across the four stores")}
-      </div>
-      <p class="sv-hint">${icon("store", 16)}<span>Click a store on the street, or a pin, to open its numbers. Orders are for ${esc(data[0]?.orders.dt ?? "today")} (today), delivered the next day.</span></p>`;
+        ${kpi("truck", "To order tomorrow", `${fmtInt(totals.packs)} packs`, "")}
+        ${kpi("emptyshelf", "Empty shelves", `about ${Math.round(avgEmpty * 10)} in 10`, tenIcons(Math.round(avgEmpty * 10), "emptyshelf"))}
+      </div>`;
   }
 
   function actions(s: StoreData, withOpen: boolean): string {
     return `<div class="sv-actions">
         <a class="btn primary" href="${hrefFor("orders", { store: String(s.id) })}">${icon("basket", 16)}See this store's order</a>
-        <button type="button" class="btn" data-act="ask">${icon("chat", 16)}Ask the assistant about this store</button>
         ${withOpen ? `<button type="button" class="btn" data-act="inside">${icon("shelf", 16)}Open store</button>` : ""}
+        <button type="button" class="btn ghost" data-act="ask">${icon("chat", 16)}Ask the assistant</button>
       </div>`;
   }
 
   function panelStore(s: StoreData): string {
-    const wasteChips = [s.vsA !== null ? trend(`${signed(s.vsA)} vs 7-day average rule`, s.vsA <= 0 ? "good" : "flat") : "", s.vsB !== null ? trend(`${signed(s.vsB)} vs safety-stock rule`, s.vsB <= 0 ? "good" : "flat") : ""].join("");
-    const base = s.wasteA !== null && s.wasteB !== null ? ` The 7-day average and safety-stock rules threw away ${fmtPct(s.wasteA, 2)} and ${fmtPct(s.wasteB, 2)} at the same shelf availability.` : "";
-    const diff = (s.emptyShare - avgEmpty) * 100;
-    return `<div class="sv-ph"><div><span class="muted">${fmtInt(s.nItems)} items · today is ${esc(s.orders.dt)}</span><h3>${esc(s.label)}</h3></div><button type="button" class="btn sm ghost icon" data-act="close" aria-label="Close the store panel">${icon("back", 16)}</button></div>
+    const n = binnedOutOfTen(s);
+    const waste =
+      n !== null
+        ? `<div class="crate-rows"><div class="crate-line"><span>Old rules</span>${crateRow(10, 10, "saved", 20)}</div><div class="crate-line new"><span>New rule</span>${crateRow(10, n, "saved", 20)}</div></div>`
+        : "";
+    return `<div class="sv-ph"><div><span class="muted">${fmtInt(s.nItems)} items</span><h3>${esc(s.label)}</h3></div><button type="button" class="btn sm ghost icon" data-act="close" aria-label="Close the store panel">${icon("back", 16)}</button></div>
       <div class="kpis">
-        ${kpi("basket", "To order tomorrow", `${fmtInt(s.packs)} packs`, `${fmtInt(s.units)} units across ${fmtInt(s.itemsToOrder)} of ${fmtInt(s.nItems)} items`)}
-        ${kpi("shelf", "Item-days with an empty shelf", pct(s.emptyShare), "had at least one hour with an empty shelf, in this store's own sales record", Math.abs(diff) >= 0.05 ? trend(`${diff > 0 ? "+" : "−"}${fmtNum(Math.abs(diff), 1)} pts vs all 4 stores`, "flat") : "")}
-        ${s.waste !== null ? kpi("leaf", "Food thrown away (replay)", fmtPct(s.waste, 2), `of units sold or thrown away under the new rule.${esc(base)}`, wasteChips) : ""}
-        ${s.fill !== null ? kpi("full", "Shelves served (replay)", fmtPct(s.fill, 1), "of customer demand served, set to match the two common rules") : ""}
+        ${kpi("truck", "To order tomorrow", `${fmtInt(s.packs)} packs`, "")}
+        ${waste ? kpi("trash", "Waste", lessWaste(s) ?? "", waste) : ""}
+        ${s.fill !== null ? kpi("full", "Demand served", `${fmtNum(s.fill, 0)}%`, shelfGauge(s.fill)) : ""}
+        ${kpi("emptyshelf", "Empty shelves", `about ${Math.round(s.emptyShare * 10)} in 10`, tenIcons(Math.round(s.emptyShare * 10), "emptyshelf"))}
       </div>
-      ${actions(s, true)}
-      <p class="note">Orders: tomorrow's order for ${esc(s.label)}. Waste and shelves served: the replay of ${s.days} days for this store. A replay on past data, not a live test.</p>`;
+      ${actions(s, true)}`;
   }
 
   function panelInside(s: StoreData): string {
     const g = groupsOf(s).find((x) => x.key === shelf);
-    const head = `<div class="sv-ph"><div><span class="muted">Inside ${esc(s.label)} · fresh department</span><h3>${g ? esc(g.label) : "One shelf per category group"}</h3></div><button type="button" class="btn sm ghost" data-act="outside">${icon("back", 16)}All stores</button></div>`;
-    if (!g) {
-      return `${head}<p class="sv-hint"><span>The data has category ids but no names, so each shelf is a category group labelled <b>cat 20/50</b>. Shelves are the groups of ${esc(s.label)}'s 16 busiest items. Click a shelf for its items.</span></p>${actions(s, false)}`;
-    }
+    const head = `<div class="sv-ph"><div><span class="muted">Inside ${esc(s.label)}</span><h3>${g ? `<span class="grp-tag">${groupGlyph(g.cat1, 24)}${esc(g.label)}</span>` : "Pick a shelf"}</h3></div><button type="button" class="btn sm ghost" data-act="outside">${icon("back", 16)}All stores</button></div>`;
+    if (!g) return `${head}${actions(s, false)}`;
     const orderBy = new Map(s.orders.items.map((r) => [r.series_id, r]));
     const items = [...g.items].sort((a, b) => b.mean_demand - a.mean_demand).slice(0, 3);
     return `${head}<div class="kpis">
-        ${kpi("basket", "Items in this group", fmtInt(g.items.length), `${fmtInt(g.topCount)} of them are among the store's 16 busiest items`)}
-        ${kpi("shelf", "Item-days with an empty shelf", pct(g.empty), "had at least one hour with an empty shelf")}
+        ${kpi("emptyshelf", "Empty shelves", `about ${Math.round(g.empty * 10)} in 10`, tenIcons(Math.round(g.empty * 10), "emptyshelf"))}
       </div>
       <ul class="sv-items">${items
         .map((r) => {
           const o = orderBy.get(r.series_id);
-          return `<li><a href="${hrefFor("orders", { store: String(s.id), series: String(r.series_id) })}"><b>${esc(r.label)}</b><span>${o ? `${fmtInt(o.packs)} pack${o.packs === 1 ? "" : "s"} tomorrow` : ""}</span></a></li>`;
+          return `<li><a href="${hrefFor("orders", { store: String(s.id), series: String(r.series_id) })}"><b>${groupGlyph(r.cat1, 16)} Item ${r.product_id}</b><span>${o ? `${fmtInt(o.packs)} pack${o.packs === 1 ? "" : "s"}` : ""}</span></a></li>`;
         })
         .join("")}</ul>
       ${actions(s, false)}`;

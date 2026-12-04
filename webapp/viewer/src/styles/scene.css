@@ -120,3 +120,13 @@
 @keyframes sheet-up { from { transform: translateY(32px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .sv-panel { animation: none; } .sv-scrim { animation: none; } }
 .pin.is-sel .trend { background: rgb(255 255 255 / 0.14); color: #bbf7d0; box-shadow: none; }
+
+/* Store panel pictograms */
+.ten { display: inline-flex; gap: 1px; }
+.ten > span { display: grid; place-items: center; color: var(--surface-3); }
+.ten.warn > span.on { color: #d97706; }
+.ten.good > span.on { color: var(--accent); }
+.kpi-sub .crate-rows { margin-top: 4px; }
+.kpi-sub .shelf-gauge { max-width: 220px; }
+.sh-cat { display: inline-flex; align-items: center; gap: 4px; }
+.sv-legend:empty { display: none; }

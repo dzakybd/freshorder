@@ -55,10 +55,19 @@ CREATE TABLE IF NOT EXISTS series_days (
     discount       real,                              -- price ratio, 1.0 = no discount
     holiday        boolean  NOT NULL DEFAULT false,
     activity       boolean  NOT NULL DEFAULT false,   -- promotion flag
+    precpt           real,                            -- weather of the store's day, from the extract: precipitation
+    avg_temperature  real,                            -- degrees Celsius
+    avg_humidity     real,                            -- percent
+    avg_wind_level   real,                            -- wind level
     hours_sale     real[],                            -- 24 hourly sales, units, hour 0..23
     hours_oos      smallint[],                        -- 24 hourly flags, 1 = out of stock, hour 0..23
     PRIMARY KEY (series_id, day)
 );
+-- Weather columns were added after the first release: bring older databases up to date (no-op on a fresh one).
+ALTER TABLE series_days ADD COLUMN IF NOT EXISTS precpt real;
+ALTER TABLE series_days ADD COLUMN IF NOT EXISTS avg_temperature real;
+ALTER TABLE series_days ADD COLUMN IF NOT EXISTS avg_humidity real;
+ALTER TABLE series_days ADD COLUMN IF NOT EXISTS avg_wind_level real;
 CREATE INDEX IF NOT EXISTS series_days_day_idx ON series_days (day);
 
 -- Forecasts (lgbm_conf h1..5, ma7_rec h1, lgbm_raw h1 for the crossing example) ----------------------------------

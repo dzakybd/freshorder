@@ -8,6 +8,9 @@ import type { Route } from "../router";
 import { replaceParams } from "../router";
 import type { DbPage, DbTable } from "../types";
 import { withUnlock } from "../unlock";
+import { isBiz } from "../mode";
+import { info as infoBtn, pageHead } from "../viz";
+import { tablesOverview } from "./database-biz";
 
 const SIZES = [10, 25, 50, 100] as const;
 /** Wide tables: the diagram shows the keys and the columns a reader needs, the explorer shows all of them. */
@@ -66,8 +69,9 @@ function cell(v: unknown): { text: string; full: string; cls: string } {
 export async function createDatabase(ctx: AppContext): Promise<View> {
   const el = document.createElement("div");
   el.className = "view";
-  el.innerHTML = `<div class="page db">
-    <div class="page-head"><span class="eyebrow">Hand-over</span><h1>Explore the database</h1><p>Every number in the console is a row in this Postgres database: the client's extract (public FreshRetailNet-50K data), recovered demand, forecasts, today's orders and the replay ledger. Browse each table, follow the keys between them, or download a table as SQL.</p></div>
+  const biz = isBiz();
+  el.innerHTML = `<div class="page db${biz ? " db-biz" : ""}">
+    ${biz ? pageHead("Every number comes from one database", "Tap a table to open it.", "Every number in the console is a row in this Postgres database: the client's extract, recovered demand, forecasts, today's orders and the replay ledger. Browse each table, follow the keys between them, or download a table as SQL.") : `<div class="page-head"><span class="eyebrow">Hand-over</span><h1>Explore the database</h1><p>Every number in the console is a row in this Postgres database: the client's extract (public FreshRetailNet-50K data), recovered demand, forecasts, today's orders and the replay ledger. Browse each table, follow the keys between them, or download a table as SQL.</p></div>`}
     <div id="db-body"><div class="db-skel" role="status"><span class="sr-only">Connecting to the database…</span><i class="skel s-card"></i><i class="skel s-tall"></i></div></div></div>`;
   const body = q(el, "#db-body");
   let started = false;
@@ -98,19 +102,20 @@ export async function createDatabase(ctx: AppContext): Promise<View> {
       filter: fc ? { column: fc, value: params.get("fv") ?? "" } : null,
     };
 
-    body.innerHTML = `
+    const explorerHtml = `
       <section class="card conn" aria-labelledby="conn-h">
-        <div class="conn-head"><h2 id="conn-h">Connection</h2><div class="conn-badges" id="conn-badges"><span class="muted"><span class="spinner"></span></span></div></div>
+        <div class="conn-head"><h2 id="conn-h">Connection${biz ? ` ${infoBtn("Read-only: you can query but not change anything. Try: psql \"<uri>\" -c \"SELECT label, order_units FROM orders JOIN series USING (series_id) ORDER BY order_units DESC LIMIT 5;\"")}` : ""}</h2><div class="conn-badges" id="conn-badges"><span class="muted"><span class="spinner"></span></span></div></div>
         <div class="conn-uri"><code id="conn-uri" class="mono">…</code><button type="button" class="btn sm primary" id="copy-uri" aria-live="polite">Copy URI</button></div>
-        <p class="muted conn-hint">Read-only: you can query but not change anything. Try it: <code>psql "&lt;uri&gt;" -c "SELECT label, order_units FROM orders JOIN series USING (series_id) ORDER BY order_units DESC LIMIT 5;"</code></p>
-        <div class="conn-actions"><a class="btn sm" href="${dbExportUrl(api)}" download>Download the whole database (.sql)</a><span class="muted">Schema, constraints, indexes and every row; loads into any Postgres 16.</span></div>
+        ${biz ? "" : `<p class="muted conn-hint">Read-only: you can query but not change anything. Try it: <code>psql "&lt;uri&gt;" -c "SELECT label, order_units FROM orders JOIN series USING (series_id) ORDER BY order_units DESC LIMIT 5;"</code></p>`}
+        <div class="conn-actions"><a class="btn sm" href="${dbExportUrl(api)}" download>Download the whole database (.sql)</a>${biz ? "" : `<span class="muted">Schema, constraints, indexes and every row; loads into any Postgres 16.</span>`}</div>
       </section>
-      <details class="card erd" open><summary><span>How the tables relate</span><small class="muted">Entity-relationship diagram of the live schema. Click a table to open it below.</small></summary><div id="db-erd"><span class="muted"><span class="spinner"></span> Drawing…</span></div></details>
+      <details class="card erd"${biz ? "" : " open"}><summary><span>How the tables relate</span>${biz ? "" : `<small class="muted">Entity-relationship diagram of the live schema. Click a table to open it below.</small>`}</summary><div id="db-erd"><span class="muted"><span class="spinner"></span> Drawing…</span></div></details>
       <section class="explorer" aria-labelledby="ex-h">
         <h2 id="ex-h" class="sr-only">Table explorer</h2>
         <div class="ex-tabs" role="tablist" aria-label="Tables">${tables.map((t) => `<button type="button" role="tab" class="ex-tab" data-table="${esc(t.table)}"><span class="mono">${esc(t.table)}</span><small class="num">${fmtInt(t.rows)}</small></button>`).join("")}</div>
         <div class="card ex-panel" role="tabpanel"><div id="ex-info"></div><div id="ex-grid" aria-live="polite"></div></div>
       </section>`;
+    body.innerHTML = biz ? `${tablesOverview(tables)}<details class="more db-open"><summary>Browse the data and connect</summary><div class="more-body">${explorerHtml}</div></details>` : explorerHtml;
 
     void dbConnection(api).then(
       (c) => {
@@ -251,7 +256,14 @@ export async function createDatabase(ctx: AppContext): Promise<View> {
       const tab = t.closest<HTMLElement>(".ex-tab")?.dataset["table"];
       if (tab) return open({ table: tab, filter: null });
       const to = t.closest<HTMLElement>("[data-open]")?.dataset["open"];
-      if (to) return open({ table: to, filter: null });
+      if (to) {
+        if (t.closest(".dbz-card")) {
+          const d = q<HTMLDetailsElement>(body, "details.db-open");
+          d.open = true;
+          q(body, ".explorer").scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+        return open({ table: to, filter: null });
+      }
       const fk = t.closest<HTMLElement>("[data-fk]");
       if (fk) return open({ table: fk.dataset["fk"]!, filter: { column: fk.dataset["col"]!, value: fk.dataset["val"]! }, page: 1, sort: undefined, desc: false });
       if (t.closest("[data-clear]")) return open({ filter: null, page: 1 });

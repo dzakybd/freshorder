@@ -6,12 +6,16 @@ import type { Layer } from "../charts";
 import { dayToDate, esc, fmtInt, fmtNum, fmtShare, q } from "../domain";
 import { term } from "../glossary";
 import { isBiz } from "../mode";
-import { bizHead, how, means, takeaway } from "../plain";
+import { how, takeaway } from "../plain";
 import type { Route } from "../router";
 import { replaceParams } from "../router";
 import type { Audit, SbClass, SeriesDays } from "../types";
-import { errorBox, fixtureNote, mountSeriesPicker, numParam, onSegment, segmented, seriesMeta, skeleton, tilesHtml, withApi } from "../ui";
+import { errorBox, fixtureNote, mountSeriesPicker, numParam, onSegment, segmented, seriesMeta, skeleton, withApi } from "../ui";
 import type { SeriesPicker } from "../ui";
+import { aboutPct, groupTag, info, more, pageHead } from "../viz";
+import { dayPartSvg, hourProfile, inTen, itemSvg, recoverPanel, statRow } from "./audit-biz";
+import { mountSvg } from "./biz-svg";
+import "../styles/biz-audit.css";
 
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const dayLabel = (i: number): string => new Date(`${dayToDate(i)}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
@@ -64,48 +68,28 @@ export async function createAudit(ctx: AppContext): Promise<View> {
           <p class="note">Of ${fmtInt(nSeries)} series. Cuts: ADI ${fmtNum(num(m.intermittency["adi_cut"]), 2)}, CV² ${fmtNum(num(m.intermittency["cv2_cut"]), 2)}.</p></div>
       </section>`;
     const missingList = `<ul class="missing">${au.missing.map((x) => `<li><span class="${x.in_data ? "mark-yes" : "mark-no"}" aria-label="${x.in_data ? "in the data" : "not in the data"}">${x.in_data ? "✓" : "✕"}</span><div><b>${esc(x.item)}</b><br><span>${esc(x.how_handled)}</span></div></li>`).join("")}</ul>`;
-    const upliftNote = `${uplift === null ? "–" : `${fmtNum(uplift, 1)}%`}`;
 
     const bizPage = `
-      ${bizHead("Hidden lost sales", `Sales hide demand: ${fmtShare(anySt)} of item-days had at least one hour with an empty shelf`, `The data records what sold, hour by hour, and flags every hour a shelf was empty. When a shelf is empty, customers still come but nothing is recorded. Ordering from sales alone teaches the system to under-order.`)}
+      ${pageHead(`Over ${inTen(anySt)} in 10 item&#8209;days hit an empty shelf`, "Sales only record what was on the shelf, so empty shelves hide demand.", "The data records what sold, hour by hour, and flags every hour a shelf was empty. When a shelf is empty, customers still come but nothing is recorded. Ordering from sales alone teaches the system to under-order.")}
       ${fixtureNote(au)}
-      ${tilesHtml(
-        [
-          { label: "Item-days with an empty-shelf hour", value: fmtShare(anySt), sub: "an item-day is one item, in one store, on one day", tone: "bad" },
-          { label: "Daytime hours with the shelf empty", value: fmtShare(num(so["oos_hours_share_of_6_22_hours"])), sub: `of item-hours between 06:00 and 22:00 were ${term("stockout", "out of stock")}`, tone: "bad" },
-          { label: "Items with a fully empty day", value: fmtShare(num(so["series_with_any_full_day_oos_share"])), sub: "had at least one day with an empty shelf all day", tone: "bad" },
-        ],
-        "biz-tiles",
-      )}
-      ${means(`<ul><li>Days when an item ran out sold <b>${fmtNum(cens.mean_sale_oos_days_vs_clean_days, 2)}×</b> as much as other days: busy days are the ones that run out, so a sold-out day understates demand.</li><li>Ordering from sales alone under-orders the items customers want most, so the shelf runs empty again.</li><li>We estimate the hidden demand and order from that instead.</li></ul>`)}
+      ${statRow(au)}
 
-      <section class="sec panel">
-        <div class="sec-head"><div><h3 style="font-size:var(--fs-md)">When shelves ran empty (darker = more empty shelves)</h3><p>Each column is a day and each row an hour. The colour is the share of this store's items with an empty shelf. Hours outside 06:00 to 22:00 also carry flags; the analysis leaves them out.</p></div>
+      <section class="vz-panel">
+        <div class="sec-head"><h3 class="vz-title"><span id="au-clock-title">When shelves run empty</span>${info("Each bar is the average share of items with an empty shelf in that hour. Pale night bars (before 06:00 and from 22:00) also carry flags, but the analysis leaves them out.")}</h3>
           ${segmented("store", au.heatmaps.map((h) => ({ value: String(h.store_id), label: `S${h.store_id}` })), String(store), "Store")}</div>
-        <div id="au-heat-take"></div>
-        <div class="heat" id="au-heat"></div>
-        ${scaleLegend(OOS_RAMP, "0%", "100%", "Share of items with an empty shelf")}
+        <div class="plot au-clock" id="au-clock"></div>
+        ${more(`<p class="au-cap">Each column is a day and each row an hour; darker means more empty shelves. Night hours also carry flags, but the analysis leaves them out.</p><div class="heat" id="au-heat"></div>${scaleLegend(OOS_RAMP, "0%", "100%", "Share of items with an empty shelf")}`, "See day-by-day detail")}
       </section>
 
-      <section class="sec panel">
-        <div class="sec-head"><div><h3 style="font-size:var(--fs-md)">One item: what sold against what customers likely wanted</h3><p>The estimate fills each empty-shelf hour using the item's usual pattern across the hours it was in stock. Days with too few in-stock hours to trust that are marked as less certain.</p></div>
-          ${segmented("dview", [{ value: "both", label: "Both" }, { value: "observed", label: "What sold" }, { value: "recovered", label: "Estimated demand" }], "both", "Demand view")}</div>
+      <section class="vz-panel">
+        <h3 class="vz-title">Empty-shelf days hide what customers wanted${info("The estimate fills each empty-shelf hour using the item's usual pattern across the hours it was in stock.")}</h3>
         <div id="au-picker"></div>
         <div class="series-head" id="au-meta"></div>
         <div id="au-take" style="margin-top:var(--s-3)"></div>
-        <div class="plot" id="au-series"></div>
-        <div id="au-series-legend"></div>
+        <div class="plot au-chart" id="au-series"></div>
       </section>
 
-      <section class="sec grid-2">
-        <div class="panel"><h3>Can we recover the hidden demand? We tested it.</h3>
-          <p class="panel-sub">We took ${fmtInt(un.n_cases)} cases where no shelf was empty, hid some sales on purpose, and checked how close each method got to what really sold.</p>
-          ${casesTable(["naive", "series_profile"], true)}
-          <p class="note">Average miss: how far off the estimate is, as a share of what really sold. On the real data, the estimated demand is <b>${upliftNote}</b> higher than recorded sales. It is an estimate, not an observation.</p></div>
-        <div class="panel"><h3>What we had to assume</h3>
-          <p class="panel-sub">The data does not include these, so the console uses stated assumptions and tests them in the what-if results.</p>
-          ${missingList}</div>
-      </section>
+      ${recoverPanel(au)}
       ${how(`${statPanels}<section class="sec panel"><h3>Recovery test, all methods</h3>${casesTable(["naive", "pooled_profile", "series_profile"], false)}</section>`)}`;
 
     const analystPage = `
@@ -173,23 +157,20 @@ export async function createAudit(ctx: AppContext): Promise<View> {
         aria: `Stockout share by hour and day, store S${h.store_id}`,
       };
     });
-    const heatTake = () => {
-      const host = page.querySelector<HTMLElement>("#au-heat-take");
-      const h = au.heatmaps.find((x) => x.store_id === store) ?? au.heatmaps[0];
-      if (!host || !h || !h.oos_share.length) return;
-      let best = 6;
-      let bestV = -1;
-      for (let hr = 6; hr < 22; hr++) {
-        const v = h.oos_share.reduce((acc, d) => acc + (d[hr] ?? 0), 0) / h.oos_share.length;
-        if (v > bestV) (best = hr), (bestV = v);
-      }
-      host.innerHTML = takeaway(`Store S${h.store_id}: shelves are emptiest around ${String(best).padStart(2, "0")}:00, when on average ${fmtShare(bestV, 0)} of items are out of stock. Pale cells are hours with full shelves.`);
-    };
-    if (biz) heatTake();
+    const clockHost = page.querySelector<HTMLElement>("#au-clock");
+    const redrawClock = clockHost
+      ? mountSvg(clockHost, (w) => {
+          const h = au.heatmaps.find((x) => x.store_id === store) ?? au.heatmaps[0];
+          const prof = h ? hourProfile(h.oos_share) : null;
+          if (!h || !prof) return `<p class="muted empty">No data to plot.</p>`;
+          q(page, "#au-clock-title").textContent = `Shelves run empty most in the ${prof.part}`;
+          return dayPartSvg(w, prof, h.store_id);
+        })
+      : null;
     onSegment(page, "store", (v) => {
       store = Number(v);
-      if (biz) heatTake();
       replaceParams("audit", { store: String(store), series: picker?.current()?.series_id.toString() });
+      redrawClock?.();
       redrawHeat();
     });
 
@@ -198,33 +179,26 @@ export async function createAudit(ctx: AppContext): Promise<View> {
     let days: SeriesDays | null = null;
     const plotHost = q(page, "#au-series");
     const metaHost = q(page, "#au-meta");
-    const redrawSeries = mountPlot(plotHost, () => {
-      if (!days) return null;
-      const xs = days.days.map((d) => d.day);
-      const layers: Layer[] = [];
-      const maxY = Math.max(1, ...days.days.map((d) => Math.max(d.sales, d.demand)));
-      // Stockout hours as a strip along the bottom: height ∝ hours out of stock (of 16 store hours).
-      layers.push({ kind: "bars", x: xs, y: days.days.map((d) => (d.oos_hours / 16) * maxY * 0.18), color: "rgb(220 38 38 / 0.28)", width: 0.85, titles: days.days.map((d) => `day ${d.day} (${d.dt}): ${d.oos_hours} stockout hours`) });
-      if (dview !== "observed") {
-        layers.push({ kind: "line", x: xs, y: days.days.map((d) => d.demand), color: "#16a34a", width: 2.2 });
-        const low = days.days.filter((d) => d.low_conf);
-        layers.push({ kind: "points", x: low.map((d) => d.day), y: low.map((d) => d.demand), color: "#f59e0b", r: 4.5, titles: low.map((d) => `day ${d.day}: low confidence (few in-stock hours)`) });
-      }
-      if (dview !== "recovered") layers.push({ kind: "line", x: xs, y: days.days.map((d) => d.sales), color: "#334155", width: 1.6, dash: dview === "both" ? "4 3" : "" });
-      if (biz) {
-        const gap = days.days.reduce((best, d) => (d.oos_hours > best.oos_hours ? d : best), days.days[0]!);
-        if (gap.oos_hours > 0) layers.push({ kind: "note", x: gap.day, y: dview === "observed" ? gap.sales : Math.max(gap.demand, gap.sales), text: "Shelf was empty here: real demand was higher than sales", dy: -36, dx: 30 });
-      }
-      return { layers, height: 280, xLabel: biz ? "Day number (day 0 = 28 Mar 2024)" : "Day", yLabel: biz ? "Units of product per day" : "Units per day", aria: "Observed sales and recovered demand per day" };
-    });
+    const redrawSeries = biz
+      ? mountSvg(plotHost, (w) => (days ? itemSvg(w, days) : ""))
+      : mountPlot(plotHost, () => {
+          if (!days) return null;
+          const xs = days.days.map((d) => d.day);
+          const layers: Layer[] = [];
+          const maxY = Math.max(1, ...days.days.map((d) => Math.max(d.sales, d.demand)));
+          // Stockout hours as a strip along the bottom: height ∝ hours out of stock (of 16 store hours).
+          layers.push({ kind: "bars", x: xs, y: days.days.map((d) => (d.oos_hours / 16) * maxY * 0.18), color: "rgb(220 38 38 / 0.28)", width: 0.85, titles: days.days.map((d) => `day ${d.day} (${d.dt}): ${d.oos_hours} stockout hours`) });
+          if (dview !== "observed") {
+            layers.push({ kind: "line", x: xs, y: days.days.map((d) => d.demand), color: "#16a34a", width: 2.2 });
+            const low = days.days.filter((d) => d.low_conf);
+            layers.push({ kind: "points", x: low.map((d) => d.day), y: low.map((d) => d.demand), color: "#f59e0b", r: 4.5, titles: low.map((d) => `day ${d.day}: low confidence (few in-stock hours)`) });
+          }
+          if (dview !== "recovered") layers.push({ kind: "line", x: xs, y: days.days.map((d) => d.sales), color: "#334155", width: 1.6, dash: dview === "both" ? "4 3" : "" });
+          return { layers, height: 280, xLabel: "Day", yLabel: "Units per day", aria: "Observed sales and recovered demand per day" };
+        });
     const legend = () => {
-      q(page, "#au-series-legend").innerHTML = biz
-        ? legendHtml([
-            ...(dview !== "recovered" ? [{ name: "what actually sold", color: "#334155", kind: dview === "both" ? ("dash" as const) : ("line" as const) }] : []),
-            ...(dview !== "observed" ? [{ name: "estimated real demand", color: "#16a34a" }, { name: "less certain day (few in-stock hours)", color: "#f59e0b", kind: "dot" as const }] : []),
-            { name: "hours the shelf was empty (bar height)", color: "rgb(220 38 38 / 0.45)", kind: "bar" },
-          ])
-        : legendHtml([
+      if (biz) return;
+      q(page, "#au-series-legend").innerHTML = legendHtml([
         ...(dview !== "recovered" ? [{ name: "observed sales", color: "#334155", kind: dview === "both" ? ("dash" as const) : ("line" as const) }] : []),
         ...(dview !== "observed" ? [{ name: "recovered demand (model)", color: "#16a34a" }, { name: "low-confidence day", color: "#f59e0b", kind: "dot" as const }] : []),
         { name: "stockout hours (bar height, of 16)", color: "rgb(220 38 38 / 0.45)", kind: "bar" },
@@ -235,11 +209,11 @@ export async function createAudit(ctx: AppContext): Promise<View> {
       try {
         days = await getSeriesDays(api, id);
         const s = days.series;
-        metaHost.innerHTML = `<h3>${esc(s.label)}</h3>${biz ? "" : seriesMeta(s)}${fixtureNote(days)}`;
+        metaHost.innerHTML = biz ? `<span class="au-name">${groupTag(s.cat1)}<span class="au-sub">Store ${s.store_id} · Item ${s.product_id}</span></span>${fixtureNote(days)}` : `<h3>${esc(s.label)}</h3>${seriesMeta(s)}${fixtureNote(days)}`;
         let sales = 0;
         let demand = 0;
         for (const d of days.days) (sales += d.sales), (demand += d.demand);
-        if (biz) q(page, "#au-take").innerHTML = takeaway(`Over these ${days.days.length} days this item sold ${fmtInt(sales)} units of product, but we estimate customers wanted about ${fmtNum(demand / (sales || 1), 2)}× that. The red bars mark days the shelf ran empty.`);
+        if (biz) q(page, "#au-take").innerHTML = takeaway(`Customers likely wanted about ${aboutPct(Math.max(0, (demand / (sales || 1) - 1) * 100))}% more than what sold.`);
         else metaHost.insertAdjacentHTML("beforeend", `<span class="pill good num">recovered ÷ observed = ${fmtNum(demand / (sales || 1), 2)}×</span>`);
         redrawSeries();
         legend();

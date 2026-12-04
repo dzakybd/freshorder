@@ -113,6 +113,7 @@ The annualising calculator scales `roi.per_store_per_year` linearly in price, SK
 ```jsonc
 {"series": SeriesRow, "days": [{"day": 0, "dt": "2024-03-28", "sales": 5.0, "demand": 13.8, "demand_pooled": 10.1, "share_in": 0.36,
   "oos_hours": 10, "low_conf": false, "discount": 0.814, "holiday": false, "activity": true,
+  "precpt": 1.7, "avg_temperature": 16.03, "avg_humidity": 73.48, "avg_wind_level": 1.36,
   "hours_sale": [24 numbers] | null, "hours_oos": [24 of 0/1] | null}]}
 ```
 

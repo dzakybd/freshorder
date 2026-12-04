@@ -4,6 +4,7 @@
  */
 import { esc, fmtInt, fmtNum, fmtSigned } from "./domain";
 import { term } from "./glossary";
+import { icon } from "./icons";
 import type { Comparison, OrderExplanation, OrderRow, PolicyId, PolicyMetrics, SeriesRow } from "./types";
 import type { Tile } from "./ui";
 
@@ -125,15 +126,15 @@ export function orderWhyLong(x: OrderExplanation, cuts: DemandCuts): string {
   return `${intro} ${have} ${act}`;
 }
 
-/** Have / expect to sell / order as three bars on one scale. */
+/** Have / sells a day / order as three big bars on one scale, each with a concept icon. Units of product. */
 export function haveSellOrderHtml(x: OrderExplanation): string {
-  const rows: [string, number, string][] = [
-    ["You have", x.ip, "have"],
-    ["Expect to sell on a normal day", x.median_demand ?? 0, "sell"],
-    ["Order", x.order_units, "order"],
+  const rows: [string, string, number, string, string][] = [
+    ["Have", "shelf", x.ip, "have", "Stock on the shelf plus stock already on the way."],
+    ["Sells a day", "cart", x.median_demand ?? 0, "sell", "A typical day's sales for this item."],
+    ["Order", "truck", x.order_units, "order", "Units in tomorrow's order."],
   ];
-  const max = Math.max(1, ...rows.map((r) => r[1]));
-  return `<div class="hso" role="img" aria-label="${esc(rows.map(([n, v]) => `${n}: ${fmtNum(v, 0)} units`).join(", "))}">${rows
-    .map(([name, v, cls]) => `<div class="hso-row"><span>${esc(name)}</span><div class="hso-track"><i class="${cls}" style="width:${Math.max(1, (v / max) * 100).toFixed(1)}%"></i></div><b class="num">${fmtNum(v, 0)}</b></div>`)
-    .join("")}</div><p class="note">Units of product. "You have" counts stock on the shelf plus stock already on the way.</p>`;
+  const max = Math.max(1, ...rows.map((r) => r[2]));
+  return `<div class="hso bo-hso" role="img" aria-label="${esc(rows.map(([n, , v]) => `${n}: ${fmtNum(v, 0)} units`).join(", "))}"><span class="bo-hso-cap">in units</span>${rows
+    .map(([name, ico, v, cls, tip]) => `<div class="hso-row" title="${esc(tip)}"><span>${icon(ico, 18)}${esc(name)}</span><div class="hso-track"><i class="${cls}" style="width:${Math.max(1, (v / max) * 100).toFixed(1)}%"></i></div><b class="num">${fmtNum(v, 0)}</b></div>`)
+    .join("")}</div>`;
 }

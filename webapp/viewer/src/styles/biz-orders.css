@@ -1,0 +1,82 @@
+/* Business mode: Tomorrow's order. One visual row per item, a verdict chip and a stacked have / sells / order picture in the drawer. */
+
+.bo-stats { margin-top: var(--s-4); }
+.bo-stats .stat-big small { font-size: var(--fs-md); }
+
+/* List: always a column of cards, never a wide table */
+.bo-wrap { max-height: none; overflow: visible; }
+.bo-list, .bo-list tbody { display: block; }
+.bo-list thead tr, .bo-list tbody tr { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.3fr) 132px 148px; gap: var(--s-4); align-items: center; }
+.bo-list thead tr { padding: 8px var(--s-4); background: var(--surface-2); border-radius: var(--r-md) var(--r-md) 0 0; }
+.bo-list th { position: static; padding: 0; background: none; min-width: 0; }
+.bo-list tbody tr { padding: 10px var(--s-4); box-shadow: 0 -1px 0 var(--hair) inset; }
+.bo-list tbody tr:first-child { box-shadow: none; }
+.table-wrap .bo-list td { display: block; padding: 0; background: none; box-shadow: none; white-space: normal; min-width: 0; max-width: none; }
+.dt .bo-list tbody tr[aria-selected="true"] { background: rgb(22 163 74 / 0.09); box-shadow: 3px 0 0 var(--accent) inset; }
+.dt .bo-list tbody tr[aria-selected="true"] td { background: none; }
+.dt .bo-list tbody tr.click:active td { background: none; }
+@media (hover: hover) and (pointer: fine) { .dt .bo-list tbody tr.click:hover { background: var(--tint-2, rgb(22 163 74 / 0.05)); } }
+.bo-list tbody tr:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+.table-wrap .bo-list td.bo-item { display: flex; align-items: center; gap: 10px; }
+.bo-item span { display: grid; min-width: 0; line-height: 1.25; }
+.bo-item b { font-weight: 650; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bo-item small { font-size: var(--fs-xs); color: var(--text-3); }
+.table-wrap .bo-list td.bo-packs { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.bo-packs b { min-width: 2ch; font-size: var(--fs-md); font-weight: 780; color: var(--text); text-align: right; }
+.bo-crates { display: block; flex: 0 0 auto; height: 14px; width: auto; max-width: 100%; }
+.bo-more { font-size: var(--fs-xs); font-weight: 700; color: var(--text-3); }
+.table-wrap .bo-list td.bo-status { display: flex; }
+
+/* Mini bars (have / sells a day / order) on one scale */
+.bo-mini { display: grid; gap: 3px; width: 100%; }
+.bo-mini i { display: block; height: 5px; border-radius: 3px; }
+.bo-mini i.have, .bo-key i.have { background: #6366f1; }
+.bo-mini i.sell, .bo-key i.sell { background: #94a3b8; }
+.bo-mini i.order, .bo-key i.order { background: var(--accent); }
+.bo-key { white-space: nowrap; display: inline-flex; align-items: center; flex-wrap: nowrap; gap: 4px 6px; text-transform: none; letter-spacing: 0; font-size: var(--fs-xs); font-weight: 600; color: var(--text-2); }
+.bo-key i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-left: 4px; }
+.bo-key i:first-child { margin-left: 0; }
+.bo-more-row { display: flex; justify-content: center; padding: var(--s-3); box-shadow: 0 1px 0 var(--hair) inset; }
+
+@media (max-width: 720px) {
+  .bo-list thead tr { display: flex; flex-wrap: wrap; gap: 4px var(--s-4); }
+  .bo-list th.bo-h-status { display: none; }
+  .bo-list th.bo-h-bars { margin-left: auto; }
+  .bo-list tbody tr { grid-template-columns: minmax(0, 1fr) 128px; gap: 8px var(--s-3); padding: 12px; }
+  .bo-item b { white-space: normal; }
+  .table-wrap .bo-list td.bo-status { justify-content: flex-end; }
+  .bo-packs { grid-row: 2; }
+  .bo-bars { grid-row: 2; }
+  .bo-crates { height: 12px; flex: 0 1 auto; min-width: 0; }
+  .bo-bars { min-width: 0; }
+}
+
+/* Drawer */
+.bo-title { display: inline-flex; align-items: center; gap: 10px; }
+.bo-verdict .vz-chip { padding: 7px 16px 7px 12px; font-size: var(--fs-md); }
+.bo-hso { position: relative; gap: var(--s-3); padding-top: var(--s-4); }
+.bo-hso-cap { position: absolute; top: 0; right: 0; font-size: var(--fs-xs); color: var(--text-3); font-weight: 600; }
+.bo-hso .hso-row { grid-template-columns: minmax(112px, 148px) minmax(0, 1fr) 48px; font-size: var(--fs-md); }
+.bo-hso .hso-row span { display: inline-flex; align-items: center; gap: 8px; font-weight: 650; color: var(--text); }
+.bo-hso .hso-row span svg { flex: none; }
+.bo-hso .hso-row:nth-child(2) span svg { color: #6366f1; }
+.bo-hso .hso-row:nth-child(3) span svg { color: #64748b; }
+.bo-hso .hso-row:nth-child(4) span svg { color: var(--accent-ink); }
+.bo-hso .hso-track { height: 26px; border-radius: 6px; }
+.bo-hso .hso-track i { border-radius: 6px; }
+.bo-hso .hso-row b { font-size: var(--fs-md); font-weight: 780; }
+@media (max-width: 520px) { .bo-hso .hso-row { grid-template-columns: minmax(96px, 112px) minmax(0, 1fr) 40px; gap: var(--s-2); font-size: var(--fs-sm); } .bo-hso .hso-track { height: 22px; } }
+
+/* Journey: icon, one word, one value; sentences live in the titles and the ⓘ */
+.bo-jwrap h3 { display: flex; align-items: center; gap: 4px; margin-bottom: var(--s-3); }
+.bo-j { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; }
+.bo-step { position: relative; display: grid; justify-items: center; align-content: start; gap: 1px; padding: 0 1px; text-align: center; cursor: default; }
+.bo-step:not(:last-child)::after { content: ""; position: absolute; top: 16px; left: calc(50% + 20px); right: calc(-50% + 20px); height: 2px; border-radius: 1px; background: var(--accent); opacity: 0.4; }
+.bo-step-ico { display: grid; place-items: center; width: 32px; height: 32px; margin-bottom: 4px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-ink); box-shadow: 0 0 0 1px rgb(22 163 74 / 0.3); }
+.bo-step.warn .bo-step-ico { background: rgb(245 158 11 / 0.14); color: #92400e; box-shadow: 0 0 0 1px rgb(245 158 11 / 0.4); }
+.bo-step.next .bo-step-ico { background: var(--accent); color: var(--on-accent); box-shadow: 0 0 0 4px rgb(22 163 74 / 0.18); }
+.bo-step-l { font-size: 11px; font-weight: 650; color: var(--text-3); }
+.bo-step-v { font-size: var(--fs-sm); font-weight: 780; color: var(--text); line-height: 1.2; }
+.bo-step.next .bo-step-v { color: var(--accent-ink); }
+@media (max-width: 420px) { .bo-step-v { font-size: 12px; } .bo-step-l { font-size: 10.5px; } .bo-step-ico { width: 28px; height: 28px; } .bo-step:not(:last-child)::after { top: 14px; left: calc(50% + 17px); right: calc(-50% + 17px); } }

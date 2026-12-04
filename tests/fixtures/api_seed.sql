@@ -7,8 +7,8 @@ INSERT INTO series (series_id, store_id, product_id, cat1, cat2, cat3, label, me
  (1, 18, 7, 3, 10, 11, 'S18 · SKU 7 · cat 3/10', 5.5, 6.25, 1.0, 0.25, 'smooth', 0.5),
  (2, 182, 4, 29, 78, 82, 'S182 · SKU 4 · cat 29/78', 10.0, 12.0, 1.5, 0.75, 'lumpy', 0.75);
 
-INSERT INTO series_days (series_id, day, dt, sales, demand, demand_pooled, share_in, oos_hours, low_conf, discount, holiday, activity, hours_sale, hours_oos)
-SELECT s, d, DATE '2024-03-28' + d, 10 + s + d, 12 + s + d, 11 + s + d, 0.75, CASE WHEN d = 1 THEN 4 ELSE 0 END, false, 1.0, false, d = 2,
+INSERT INTO series_days (series_id, day, dt, sales, demand, demand_pooled, share_in, oos_hours, low_conf, discount, holiday, activity, precpt, avg_temperature, avg_humidity, avg_wind_level, hours_sale, hours_oos)
+SELECT s, d, DATE '2024-03-28' + d, 10 + s + d, 12 + s + d, 11 + s + d, 0.75, CASE WHEN d = 1 THEN 4 ELSE 0 END, false, 1.0, false, d = 2, 2.5, 22.0, 76.0, 1.5,
        array_fill(0.5::real, ARRAY[24]),
        CASE WHEN d = 1 THEN array_cat(array_fill(0::smallint, ARRAY[18]), array_fill(1::smallint, ARRAY[6])) ELSE array_fill(0::smallint, ARRAY[24]) END
 FROM generate_series(0, 2) s, generate_series(0, 96) d;

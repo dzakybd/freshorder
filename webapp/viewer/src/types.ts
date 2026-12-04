@@ -195,6 +195,11 @@ export interface SeriesDay {
   discount: number | null;
   holiday: boolean;
   activity: boolean;
+  /** Weather of the store's day, from the extract. */
+  precpt: number | null;
+  avg_temperature: number | null;
+  avg_humidity: number | null;
+  avg_wind_level: number | null;
   /** 24 values when hours=true, else null */
   hours_sale: number[] | null;
   hours_oos: number[] | null;

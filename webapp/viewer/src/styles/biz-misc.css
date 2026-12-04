@@ -1,0 +1,78 @@
+/* Business mode: Stock accuracy, Report, Database and Downloads. */
+
+/* Shared two-column panel row */
+.bm-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); }
+.bm-pair > .vz-panel { margin-top: var(--s-5); }
+@media (max-width: 860px) { .bm-pair { grid-template-columns: 1fr; } .bm-pair > .vz-panel + .vz-panel { margin-top: 0; } }
+.bm-chip-row { margin-bottom: var(--s-3); }
+.bm-lead-ico { display: inline-grid; place-items: center; flex: none; }
+.bm-lead-ico.good { color: #16a34a; }
+.bm-lead-ico.bad { color: #dc2626; }
+.bm-more .table-wrap { margin-top: 0; }
+
+/* Stock accuracy */
+.sa-picker { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3); margin-bottom: var(--s-2); }
+.sa-picker .series-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); margin: 0; }
+.sa-picker label { font-size: var(--fs-xs); font-weight: 600; color: var(--text-3); }
+.sa-key { display: flex; flex-wrap: wrap; gap: var(--s-4); margin-top: var(--s-2); font-size: var(--fs-xs); font-weight: 650; color: var(--text-2); }
+.sa-key span { display: inline-flex; align-items: center; gap: 6px; }
+.sa-key i { width: 18px; height: 3px; border-radius: 2px; }
+
+/* Report cover */
+.rc-cover { display: block; }
+.rc-cover .stat-row { margin-top: var(--s-4); }
+.rc-cta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); margin: var(--s-2) 0 var(--s-5); }
+.rc-cta .btn { min-height: 48px; padding: 0 var(--s-6, 28px); font-size: var(--fs-md); gap: 10px; }
+.rc-cta .btn svg { width: 20px; height: 20px; }
+.rc-cta .muted { font-size: var(--fs-sm); }
+.rc-full > .more-body { display: block; }
+.rc-full .rp-grid { margin-top: var(--s-2); }
+
+/* Database tables overview */
+.dbz-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--s-3); margin: var(--s-5) 0; }
+.dbz-card { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 4px var(--s-3); padding: var(--s-3) var(--s-4); border: 0; border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--shadow-1); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: transform 160ms var(--ease-out), box-shadow 160ms ease; }
+.dbz-card:active { transform: scale(0.98); }
+.dbz-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .dbz-card:hover { box-shadow: var(--shadow-2); } }
+.dbz-ico { grid-row: span 2; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-ink); }
+.dbz-card b { font-family: var(--mono); font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.dbz-card span.dbz-t { font-size: var(--fs-xs); color: var(--text-2); line-height: 1.35; }
+.dbz-card small { grid-column: 1 / -1; color: var(--text-3); font-size: var(--fs-xs); font-weight: 600; }
+.db-open .more-body { gap: var(--s-4); }
+.db-biz .conn { margin-bottom: 0; }
+.db-biz .erd { margin-bottom: 0; }
+.rc-full .rp-actions { display: none; }
+
+/* Downloads */
+.dz-feature { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-4); padding: var(--s-4) var(--s-5); border-radius: var(--r-lg); background: var(--accent-soft); box-shadow: 0 0 0 1px rgb(22 163 74 / 0.25); margin-top: var(--s-5); }
+.dz-feature .dz-ico { width: 52px; height: 52px; }
+.dz-feature h2 { font-size: var(--fs-md); margin: 0; }
+.dz-feature p { margin: 2px 0 0; font-size: var(--fs-sm); color: var(--text-2); }
+.dz-feature .btn { min-height: 44px; padding: 0 var(--s-5); }
+@media (max-width: 560px) { .dz-feature { grid-template-columns: auto minmax(0, 1fr); } .dz-feature .btn { grid-column: 1 / -1; justify-content: center; } }
+.dz-sec { margin-top: var(--s-6, 28px); }
+.dz-sec > h2 { display: flex; align-items: center; gap: 8px; font-size: var(--fs-md); margin: 0 0 var(--s-3); }
+.dz-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--s-3); }
+.dz-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px var(--s-3); align-items: center; padding: var(--s-3) var(--s-4); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--shadow-1); min-width: 0; }
+.dz-ico { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--surface-2); color: var(--text-2); }
+.dz-ico.sheet { background: rgb(22 163 74 / 0.12); color: #166534; }
+.dz-ico.doc { background: rgb(99 102 241 / 0.12); color: #4338ca; }
+.dz-ico.data { background: rgb(245 158 11 / 0.15); color: #92400e; }
+.dz-ico.img { background: rgb(2 132 199 / 0.12); color: #075985; }
+.dz-ico.pdf { background: rgb(220 38 38 / 0.1); color: #991b1b; }
+.dz-name { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.dz-name b { font-family: var(--mono); font-size: var(--fs-sm); overflow-wrap: anywhere; line-height: 1.3; }
+.dz-text { min-width: 0; display: grid; gap: 2px; }
+.dz-text > span { font-size: var(--fs-xs); color: var(--text-2); line-height: 1.35; }
+.dz-foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2); }
+.dz-foot .num { white-space: nowrap; font-size: var(--fs-xs); color: var(--text-3); font-weight: 600; }
+.dz-thumb { display: block; width: 56px; height: 44px; padding: 0; border: 0; background: var(--surface-2); border-radius: 10px; overflow: hidden; cursor: zoom-in; box-shadow: var(--ring); }
+.dz-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.dz-open { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; min-width: 0; }
+.dz-open:hover b { text-decoration: underline; }
+.dz-more-grid { margin-top: var(--s-2); }
+@media (max-width: 520px) {
+  .dbz-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); }
+  .dbz-card { grid-template-columns: 1fr; padding: var(--s-3); }
+  .dbz-ico { grid-row: auto; }
+}

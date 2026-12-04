@@ -97,7 +97,7 @@ def find_series(
 @safe
 def series_history(series_id: int, days: int = 14) -> str:
     """The last `days` days (max 97, ending on day 96 = 2024-07-02) of one series: observed sales, recovered demand
-    (a model, not actual demand), out-of-stock hours (06-22), low-confidence flag, discount, holiday and promotion flags.
+    (a model, not actual demand), out-of-stock hours (06-22), low-confidence flag, discount, holiday and promotion flags, and the day's weather (precipitation, temperature, humidity, wind).
     Also totals of sales and recovered demand over those days."""
     days = max(1, min(int(days), 97))
     out = results.series_days(series_id, 97 - days, 96, False)
@@ -222,7 +222,7 @@ def _cell(v):
 def readonly_sql(query: str) -> str:
     """Run one read-only PostgreSQL SELECT (max 200 rows, 5 s). Tables: stores(store_id, city_id, label, n_series),
     series(series_id, store_id, product_id, cat1, cat2, cat3, label, mean_sales, mean_demand, adi, cv2, sb_class, oos_day_share),
-    series_days(series_id, day, dt, sales, demand, demand_pooled, share_in, oos_hours, low_conf, discount, holiday, activity, hours_sale real[24], hours_oos smallint[24]),
+    series_days(series_id, day, dt, sales, demand, demand_pooled, share_in, oos_hours, low_conf, discount, holiday, activity, precpt, avg_temperature, avg_humidity, avg_wind_level, hours_sale real[24], hours_oos smallint[24]),
     forecasts(model, horizon, series_id, origin, y, y_obs, clean, q real[19]), orders(origin, series_id, ip, median_demand, cu, co,
     critical_ratio, q_cont, q_cont_capped, cap, cap_binds, pack, pack_lo_units, pack_hi_units, profit_lo, profit_hi, order_units,
     packs, expected_profit, reason), policies(policy, label, description, kind, sort_order, params), replay_days(policy, series_id,
