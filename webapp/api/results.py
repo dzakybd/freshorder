@@ -564,6 +564,203 @@ def pilot() -> dict:
     return {"available": bool(rows), "simulated": True, "design": design, "rows": rows, "note": m.get("note") or PILOT_NOTE}
 
 
+# What moves demand (scripts/context_effects.py) and the local calendar and city (scripts/local_context.py)
+
+CONTEXT_NOTE = (
+    "Within-item comparison: each day's recovered demand against the same item's own average over the 7 days before and "
+    "after, non-promotion days only. Descriptive, not causal; the city is anonymised, so none of it transfers to another "
+    "climate without new data."
+)
+LOCAL_NOTE = (
+    "The data comes from Dingdong Maicai, a Chinese online grocer headquartered in Shanghai; cities are anonymised. The "
+    "official 2024 calendar and the candidate cities come from cited sources; weather from the Open-Meteo archive (CC BY 4.0)."
+)
+WEATHER_VARIANTS = ("weather_lag", "weather_actual")
+CONTEXT_FACTOR_ORDER = ("dow_sat", "dow_sun", "weekday_public_holiday", "promotion", "discount 0-10%", "discount 10-20%",
+                        "discount >20%", "rain_moderate", "rain_heavy", "temp_warmer", "temp_colder")  # fmt: skip
+
+
+def _effect_row(r: dict) -> dict:
+    ins = r["in_stock_shift_pct"]
+    return {
+        "group": r["grp"],
+        "factor": r["factor"],
+        "kind": r["kind"],
+        "label": r["label"],
+        "n_series": r["n_series"],
+        "shift_pct": r["shift_pct"],
+        "ci95_pct": [r["ci_lo_pct"], r["ci_hi_pct"]],
+        "ci_includes_zero": r["ci_lo_pct"] <= 0 <= r["ci_hi_pct"],
+        "model": r["model"],
+        "ci_over": r["ci_over"],
+        "in_stock": None if ins is None else {"shift_pct": ins, "ci95_pct": [r["in_stock_ci_lo_pct"], r["in_stock_ci_hi_pct"]]},
+    }
+
+
+def context(group: str | None = None) -> dict:
+    """Effects of weekday, holidays, weather and promotions on demand, and whether weather helps the forecast and the order."""
+    m = metrics("context")
+    rows = db.query("SELECT * FROM context_effects")
+    if not m or not rows:
+        return {"available": False, "note": CONTEXT_NOTE, "facts": {}, "groups": [], "effects": [], "forecast": [],
+                "replay": None, "seed_noise_max_abs": {}, "base_reproduces": None, "takeaways": []}  # fmt: skip
+    groups = {g: v for g, v in m["context_effects"]["by_group"].items()}
+    if group is not None and group not in groups:
+        raise NotFound(f"No group {group!r}. Groups: {', '.join(groups)}.")
+    order = {f: i for i, f in enumerate(CONTEXT_FACTOR_ORDER)}
+    gorder = {g: i for i, g in enumerate(groups)}
+    rows = sorted(rows, key=lambda r: (gorder.get(r["grp"], 99), order.get(r["factor"], 99)))
+    effects = [_effect_row(r) for r in rows if group is None or r["grp"] == group]
+    fw = m.get("forecast_weather", {})
+    forecast = []
+    for h in ("h1", "h3"):
+        for variant in WEATHER_VARIANTS:
+            v = fw.get(h, {}).get(variant, {}).get("lgbm_conf")
+            if v:
+                forecast.append(
+                    {
+                        "horizon": int(h[1:]),
+                        "variant": variant,
+                        "model": "lgbm_conf",
+                        "base": v["base"],
+                        "with_weather": v["variant"],
+                        "delta": v["delta"],
+                        "delta_ci95_days": v["delta_ci95_over_target_day_blocks"],
+                        "delta_ci95_series": v["delta_ci95_over_series"],
+                    }
+                )
+    rp = m.get("replay", {})
+    replay = None
+    if rp:
+        rrows = [
+            {"variant": variant, "policy": pol, **{k: c[k] for k in ("waste_pp", "fill_rate_pp", "profit_after_penalty_pct")},
+             "ci95": c["ci95_over_series"], "kpis": rp["policies"][variant][pol]}
+            for variant in WEATHER_VARIANTS for pol, c in rp["paired_vs_base"].get(variant, {}).items()
+        ]  # fmt: skip
+        replay = {
+            "target_fill_rate_pct": rp["config"]["target_fill_rate_pct"],
+            "policy": rp["config"]["policy"],
+            "matched": rp["config"]["matched"],
+            "base": rp["policies"]["base"],
+            "rows": rrows,
+        }
+    repro = fw.get("base_reproduces_results_forecast", {})
+    return {
+        "available": True,
+        "note": CONTEXT_NOTE,
+        "facts": m["context_effects"]["facts"],
+        "groups": [{"group": g, "n_series": v["n_series"], "n_series_days": v["n_series_days"]} for g, v in groups.items()],
+        "effects": effects,
+        "weather_columns": fw.get("weather_columns", []),
+        "forecast": forecast,
+        "replay": replay,
+        "seed_noise_max_abs": fw.get("seed_noise_floor_h1", {}).get("max_abs_delta", {}),
+        "base_reproduces": all(v["here"] == v["results_forecast"] for v in repro.values()) if repro else None,
+        "takeaways": m.get("takeaways", []),
+    }
+
+
+def _pct(v) -> list[float] | None:
+    """A [lo, hi] share interval in %; None when the script did not compute it (it then stores a note string)."""
+    return [100 * x for x in v] if isinstance(v, list) else None
+
+
+LOCAL_CLASS_ORDER = (
+    "normal_weekday",
+    "normal_saturday",
+    "normal_sunday",
+    "normal_weekend",
+    "public_holiday_all",
+    "makeup_workday_all",
+)
+
+
+def local() -> dict:
+    """The official 2024 calendar against the dataset's holiday_flag, demand by day type, and which city city 0 is."""
+    m = metrics("local")
+    days = db.query(
+        "SELECT dt::text AS dt, day::int, weekday, official, events, holiday_flag, flag_agrees, demand_index, "
+        "demand_index_in_stock FROM local_days ORDER BY day"
+    )
+    if not m or not days:
+        return {"available": False, "note": LOCAL_NOTE, "scope": None, "calendar": [], "days": [], "flag": None, "classes": [],
+                "city": None, "weather": None, "takeaways": []}  # fmt: skip
+    for d in days:
+        d["events"] = d["events"].split("; ") if d["events"] else []
+    rec, ins = m["demand"]["recovered_demand"]["classes"], m["demand"]["robustness_observed_sales_in_stock_only"]["classes"]
+    classes = [
+        {
+            "key": k,
+            "n_days": c["n_days"],
+            "shift_pct": 100 * c["shift_vs_normal_weekday"],
+            "ci95_series_pct": _pct(c["ci95_over_series"]),
+            "ci95_blocks_pct": _pct(c.get("ci95_over_7day_blocks")),
+            "in_stock_shift_pct": 100 * ins[k]["shift_vs_normal_weekday"] if k in ins else None,
+            "in_stock_ci95_pct": _pct(ins[k]["ci95_over_series"]) if k in ins else None,
+        }
+        for k, c in rec.items()
+    ]
+    start = {c["name"]: c["start"] for c in m["calendar"]}
+    first = {k: i for i, k in enumerate(LOCAL_CLASS_ORDER)}
+    classes.sort(key=lambda c: (first.get(c["key"], len(first)), start.get(c["key"], "9999"), c["key"]))
+    ci = m["city0_inference"]
+    ranking = db.query("SELECT * FROM city_match ORDER BY daily_rank")
+    picks = list(dict.fromkeys(["city 0", ci["daily"]["best"], ci["weekly"]["best"]]))
+    wrows = db.query(
+        "SELECT city, source, dt::text AS dt, temperature, precipitation, humidity FROM city_weather "
+        "WHERE city = ANY(:c) ORDER BY city, dt",
+        c=picks,
+    )
+    series = [
+        {"city": c, "source": next((r["source"] for r in wrows if r["city"] == c), None),
+         "points": [{k: r[k] for k in ("dt", "temperature", "precipitation", "humidity")} for r in wrows if r["city"] == c]}
+        for c in picks
+    ]  # fmt: skip
+    keep = ("daily", "weekly")
+    fv = m["flag_vs_official"]
+    return {
+        "available": True,
+        "note": LOCAL_NOTE,
+        "scope": m["method"]["scope"],
+        "calendar": [
+            {k: c.get(k) for k in ("kind", "name", "start", "end", "verified", "source", "source_url", "note")}
+            for c in m["calendar"]
+        ],
+        "days": days,
+        "flag": {
+            "n_days": fv["n_days"],
+            "n_agree": fv["n_agree"],
+            "by_official_type": fv["by_official_type"],
+            "disagreements": fv["disagreements"],
+            "all_cities_share_one_flag": fv["all_18_cities_share_one_flag_per_day"],
+        },
+        "classes": classes,
+        "city": {
+            "verdict": ci["verdict"],
+            "n_boot": m["method"]["n_boot"],
+            "separation_threshold": m["method"]["separation_threshold"],
+            "store_share": ci["store_share"],
+            **{
+                s: {k: ci[s][k] for k in ("best", "region_of_best", "bootstrap_share_top_first", "bootstrap_share_region_first")}
+                for s in keep
+            },
+            "best_score_by_region": ci["best_score_by_region"],
+            "plum_rain": ci["plum_rain"],
+            "weather_check": {
+                k: v
+                for k, v in ci["units_and_lag_check_vs_best"].items()
+                if k != "lag1_autocorr_temp_anomaly_open_meteo_all_candidates"
+            },
+            "lag1_autocorr_open_meteo": ci["units_and_lag_check_vs_best"].get(
+                "lag1_autocorr_temp_anomaly_open_meteo_all_candidates", {}
+            ),
+            "ranking": ranking,
+        },
+        "weather": {"attribution": m["method"]["weather_attribution"], "series": series},
+        "takeaways": m.get("takeaways", []),
+    }
+
+
 # Store brief (markdown from a template, no LLM)
 
 

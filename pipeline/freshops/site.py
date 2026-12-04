@@ -71,6 +71,8 @@ DOWNLOADS = [
                 "json",
             ),
             ("results/stock_hmm/metrics.json", "Stock reliability on a synthetic corruption (not real stock data).", "json"),
+            ("results/context/metrics.json", "What moves demand, and whether weather helps the forecast and the order.", "json"),
+            ("results/local/metrics.json", "The 2024 China calendar against holiday_flag, and the city 0 weather match.", "json"),
         ],
     ),
     (
@@ -103,9 +105,29 @@ DOWNLOADS = [
             ),
             ("results/simulate/sensitivity.png", "Gain of d over margin and shelf life.", "image"),
             ("results/stock_hmm/stock_hmm.png", "True, book and filtered stock for one series (synthetic).", "image"),
+            (
+                "results/context/context_effects.png",
+                "Weekday, holiday, weather and promotion effects with 95% intervals.",
+                "image",
+            ),
+            ("results/context/forecast_weather.png", "Forecast scores with and without weather inputs.", "image"),
+            ("results/local/calendar_vs_flag.png", "Official 2024 calendar against the dataset's holiday_flag.", "image"),
+            ("results/local/city0_weather_match.png", "City 0's weather against the candidate cities.", "image"),
             ("figures/01_trap_one_day.svg", "One real day: sales stop when the shelf is flagged empty.", "image"),
             ("figures/02_method.svg", "The five steps and the check behind each.", "image"),
             ("figures/03_roi_readout.svg", "Waste and profit at equal fill rate.", "image"),
+        ],
+    ),
+    (
+        "Local context",
+        "The official 2024 China calendar and its sources, used to check the dataset's holiday flag.",
+        [
+            (
+                "context/local/calendar_cn_2024.csv",
+                "Public holidays, make-up working days and dated events, with source ids.",
+                "csv",
+            ),
+            ("context/local/sources.json", "Every source behind the calendar and the candidate cities, with quotes.", "json"),
         ],
     ),
     (

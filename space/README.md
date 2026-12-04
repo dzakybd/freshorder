@@ -17,4 +17,4 @@ Seven steps on FreshRetailNet-50K (hourly sales of perishable SKUs with an hourl
 
 Code: [github.com/dzakybd/open-fresh-ordering](https://github.com/dzakybd/open-fresh-ordering).
 
-The data is public Chinese online-grocery data, not an Indonesian supermarket, and it has no costs, pack sizes or shelf lives, so those are assumptions. Gains are measured against policies written for the comparison, not against any retailer. Data: FreshRetailNet-50K, Dingdong-Inc (CC BY 4.0). Code: MIT.
+The data is public Chinese online-grocery data, not a store-based supermarket, and it has no costs, pack sizes or shelf lives, so those are assumptions. Gains are measured against policies written for the comparison, not against any retailer. Data: FreshRetailNet-50K, Dingdong-Inc (CC BY 4.0). Code: MIT.

@@ -229,7 +229,12 @@ def readonly_sql(query: str) -> str:
     day, delivered, sold, wasted, lost, demand, on_hand_end), replay_summary(policy, scope 'all' or store id text, waste_pct,
     lost_sales_pct, fill_rate_pct, gross_margin, gross_margin_pct_of_sales, profit_after_switch_penalty, units_sold, units_wasted,
     units_lost, units_demand), sensitivity("case", policy, kind, margin, shelf_life, + KPIs), frontier(curve, level, waste_pct,
-    fill_rate_pct, profit_after_penalty), stock_modes, stock_trace (synthetic), pilot_readout (simulated), run_metrics(step, metrics jsonb).
+    fill_rate_pct, profit_after_penalty), stock_modes, stock_trace (synthetic), pilot_readout (simulated),
+    context_effects(grp, factor, kind, label, n_series, shift_pct, ci_lo_pct, ci_hi_pct, model, ci_over, in_stock_shift_pct, in_stock_ci_lo_pct, in_stock_ci_hi_pct),
+    local_days(dt, day, weekday, official, events, holiday_flag, flag_agrees, demand_index, demand_index_in_stock),
+    city_weather(city, dt, source, temperature, precipitation, humidity), city_match(city, region, role, latitude, longitude, daily_rank,
+    daily_score, daily_temp_r, daily_precip_spearman, daily_humidity_r, daily_first_share, weekly_rank, weekly_score, weekly_first_share, sources),
+    run_metrics(step, metrics jsonb).
     Quantities are units (normalised sale_amount x 10); demand columns are recovered demand. Use only when the other tools cannot answer."""
     sql = guard_sql(query)
     with db.reader().connect() as conn:
@@ -242,7 +247,9 @@ def readonly_sql(query: str) -> str:
 @tool
 @safe
 def ui_action(
-    tab: Literal["overview", "audit", "forecast", "orders", "replay", "stock", "database", "downloads", "report"],
+    tab: Literal[
+        "overview", "audit", "forecast", "orders", "replay", "stock", "context", "local", "database", "downloads", "report"
+    ],
     series_id: int | None = None,
     policy: Literal[*POLICY_IDS] | None = None,  # type: ignore[valid-type]
     store_id: int | None = None,
@@ -250,7 +257,8 @@ def ui_action(
     """Switch the console the user is looking at to a tab, optionally selecting a series, a policy and a store. Tabs:
     overview (ROI readout), audit (data trap, stockout heatmap), forecast (quantile fan of a series), orders (today's orders;
     with series_id opens "why this order"), replay (policy table, day-by-day replay of a series), stock (synthetic stock
-    reliability), database, downloads, report. Only use ids returned by other tools."""
+    reliability), context (what moves demand: weekends, promotions, weather), local (the 2024 China calendar, the
+    holiday_flag trap, which city city 0 is), database, downloads, report. Only use ids returned by other tools."""
     if series_id is not None:
         results.series_row(series_id)
     if store_id is not None and store_id not in results.store_ids():

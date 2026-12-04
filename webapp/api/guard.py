@@ -8,10 +8,11 @@ from __future__ import annotations
 import sqlglot
 from sqlglot import exp
 
-# The 14 tables of pipeline/sql/schema.sql, the same set fresh_reader may SELECT.
+# The 18 tables of pipeline/sql/schema.sql, the same set fresh_reader may SELECT.
 ALLOWED_TABLES = {
     *("stores", "series", "series_days", "forecasts", "orders", "policies", "replay_days", "replay_summary"),
     *("sensitivity", "frontier", "stock_modes", "stock_trace", "pilot_readout", "run_metrics"),
+    *("context_effects", "local_days", "city_weather", "city_match"),
 }
 MAX_ROWS = 200
 MAX_SQL_CHARS = 4000

@@ -55,7 +55,7 @@ def load(
     if check:
         res = db.verify(url, ROOT)
         typer.echo(json.dumps(res, indent=1))
-        if not (res["replay_ok"] and res["orders_ok"]):
+        if not (res["replay_ok"] and res["orders_ok"] and res.get("context_ok", True) and res.get("local_ok", True)):
             raise typer.Exit(1)
 
 

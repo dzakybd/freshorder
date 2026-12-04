@@ -197,6 +197,25 @@ def test_pilot_did_recovers_a_known_effect(pd):
     assert all(abs(v) < 1e-9 for v in res["placebo_pre_period_halves"]["did"].values())
 
 
+def test_local_days_mark_the_holiday_flag_trap(frames):
+    from freshops.load import build_city_match, build_local_days, read_json
+
+    path = RESULTS / "local" / "metrics.json"
+    if not path.exists():
+        pytest.skip("results/local not built (uv run scripts/local_context.py)")
+    m = read_json(path)
+    days = build_local_days(m, frames[0])
+    assert len(days) == 97 and days.demand_index.tolist() == m["demand"]["recovered_demand"]["daily_index"]
+    wrong = days[~days.flag_agrees]
+    assert [str(d) for d in wrong.dt] == [x["date"] for x in m["flag_vs_official"]["disagreements"]]
+    assert set(wrong.official) == {"makeup_workday"} and wrong.holiday_flag.all()
+    apr7 = days[days.dt.astype(str) == "2024-04-07"].iloc[0]
+    assert apr7.official == "makeup_workday" and not apr7.holiday_flag and apr7.flag_agrees
+    cities = build_city_match(m)
+    assert len(cities) == 19 and cities.sort_values("daily_rank").city.iloc[0] == m["city0_inference"]["daily"]["best"]
+    assert cities.daily_first_share.sum() == pytest.approx(1.0) and cities.weekly_first_share.sum() == pytest.approx(1.0)
+
+
 # -------------------------------------------------------------------------------------------------------- database
 @pytest.mark.skipif(not os.environ.get("FRESHOPS_TEST_DATABASE_URL"), reason="FRESHOPS_TEST_DATABASE_URL not set")
 def test_loaded_database_matches_files():
@@ -204,7 +223,7 @@ def test_loaded_database_matches_files():
     from freshops import db
 
     res = db.verify(os.environ["FRESHOPS_TEST_DATABASE_URL"], ROOT)
-    assert res["replay_ok"] and res["orders_ok"]
+    assert res["replay_ok"] and res["orders_ok"] and res["context_ok"] and res["local_ok"]
     assert res["orders_matching"] == 647
     assert res["rows"]["series_days"] == 62759 and res["rows"]["replay_days"] == 245860
     assert all(n > 0 for n in res["rows"].values())

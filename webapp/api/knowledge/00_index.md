@@ -11,3 +11,5 @@ Short context notes the agent reads with `read_context(topic)` when a question n
 | `newsvendor` | 05_newsvendor.md | Cu, Co, critical ratio, the shelf-life-aware rule, packs, shelf cap, the reason sentence |
 | `replay_and_roi` | 06_replay_and_roi.md | FIFO replay, policies, matched fill rate, bootstrap intervals, the ROI formula, sensitivity, stock reliability |
 | `poc_design` | 07_poc_design.md | How a live pilot would prove the gain: KPIs, control stores, difference-in-differences, pitfalls |
+| `demand_drivers` | 08_demand_drivers.md | Weekend, holiday, promotion, discount and weather effects on demand; whether weather helps the forecast and the order |
+| `local_context` | 09_local_context.md | Where the data comes from (Dingdong, China), the official 2024 calendar, the holiday_flag trap, which city city 0 is |

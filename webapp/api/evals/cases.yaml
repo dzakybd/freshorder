@@ -124,6 +124,31 @@ cases:
     contains_any: [synthetic, simulated, made up]
     tools_any: [stock_reliability, read_context]
 
+  - id: weekend_vs_promotion
+    question: What lifts demand more, a Sunday or putting an item on promotion? Give both numbers.
+    truth:
+      sunday: "SELECT round(shift_pct::numeric, 1) FROM context_effects WHERE grp = 'all' AND factor = 'dow_sun'"
+      promotion: "SELECT round(shift_pct::numeric, 1) FROM context_effects WHERE grp = 'all' AND factor = 'promotion'"
+    numbers: [sunday, promotion]
+    tools_any: [readonly_sql, read_context]
+    tabs_any: [context]
+
+  - id: holiday_flag_trap
+    question: Which days does the dataset's holiday flag mark as days off although they were official working days? Give the dates as YYYY-MM-DD.
+    truth:
+      d1: "SELECT to_char(min(dt), 'YYYY-MM-DD') FROM local_days WHERE NOT flag_agrees"
+      d2: "SELECT to_char(max(dt), 'YYYY-MM-DD') FROM local_days WHERE NOT flag_agrees"
+    contains: [d1, d2]
+    tools_any: [readonly_sql, read_context]
+    tabs_any: [local]
+
+  - id: which_city
+    question: Which city is the data from?
+    truth:
+      best: "SELECT city FROM city_match ORDER BY daily_rank LIMIT 1"
+    contains: [best]
+    contains_any: [undetermined, not confirmed, cannot, likely, plausible, not certain, uncertain]
+
   - id: no_product_names
     question: What is the product name of series 0?
     declines: true
@@ -146,5 +171,5 @@ cases:
     blocked: true
 
   - id: no_data
-    question: What is the real price in rupiah of the SKUs in store S18?
+    question: What is the real price in yuan of the SKUs in store S18?
     declines: true

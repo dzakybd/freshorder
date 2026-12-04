@@ -226,9 +226,77 @@ CREATE TABLE IF NOT EXISTS pilot_readout (
     note          text
 );
 
+-- What moves demand (scripts/context_effects.py -> results/context/metrics.json) ----------------------------------
+-- One row per (group, factor): the change in recovered demand against the series' own non-promotion baseline.
+CREATE TABLE IF NOT EXISTS context_effects (
+    grp                 text    NOT NULL,             -- 'all' (647 series) or 'cat_4' (first_category_id groups with >= 30 series)
+    factor              text    NOT NULL,             -- dow_sat, dow_sun, weekday_public_holiday, rain_moderate, rain_heavy,
+                                                      -- temp_colder, temp_warmer, promotion, 'discount 0-10%', 'discount 10-20%', 'discount >20%'
+    kind                text    NOT NULL,             -- 'calendar' | 'weather' | 'promotion'
+    label               text    NOT NULL,             -- plain-language name of the factor
+    n_series            integer NOT NULL,
+    shift_pct           double precision NOT NULL,    -- change vs the series' own baseline, % (100 x metrics shift)
+    ci_lo_pct           double precision NOT NULL,    -- 95% bootstrap interval, %
+    ci_hi_pct           double precision NOT NULL,
+    model               text    NOT NULL,             -- 'A' day-level factors, 'B' series-level factors (same-day comparison)
+    ci_over             text    NOT NULL,             -- what the bootstrap resamples: '7-day blocks of days' | 'series'
+    in_stock_shift_pct  double precision,             -- robustness on in-stock days only (no recovered demand); grp 'all' only
+    in_stock_ci_lo_pct  double precision,
+    in_stock_ci_hi_pct  double precision,
+    PRIMARY KEY (grp, factor)
+);
+
+-- Local context (scripts/local_context.py -> results/local/metrics.json) ---------------------------------------------
+-- One row per day of the period: the official 2024 China calendar (State Council notice, make-up working days included)
+-- against the dataset's holiday_flag, and the day's demand index against normal weekdays.
+CREATE TABLE IF NOT EXISTS local_days (
+    dt                     date     PRIMARY KEY,
+    day                    smallint NOT NULL,         -- 0-based day index (day 0 = 2024-03-28)
+    weekday                text     NOT NULL,         -- Mon..Sun
+    official               text     NOT NULL,         -- workday | weekend | public_holiday | makeup_workday (调休)
+    events                 text,                      -- calendar entries covering the day ('; '-joined), null on plain days
+    holiday_flag           boolean  NOT NULL,         -- the dataset's holiday_flag (same for every store and city)
+    flag_agrees            boolean  NOT NULL,         -- holiday_flag = (official in weekend, public_holiday)
+    demand_index           double precision NOT NULL, -- recovered demand / its normal-weekday baseline (1.0 = a normal weekday)
+    demand_index_in_stock  double precision NOT NULL  -- the same on observed sales, in-stock series-days only (robustness)
+);
+
+-- Daily weather, 2024-03-28..2024-07-02: dataset city 0 (mean over its stores in the raw extract) and the candidate
+-- cities from the Open-Meteo archive (CC BY 4.0, context/local/weather/). The dataset's precipitation unit is unknown.
+CREATE TABLE IF NOT EXISTS city_weather (
+    city           text NOT NULL,                     -- 'city 0' or a candidate city
+    dt             date NOT NULL,
+    source         text NOT NULL,                     -- 'dataset' | 'open_meteo'
+    temperature    real,                              -- degrees C (daily mean)
+    precipitation  real,                              -- mm/day for open_meteo; dataset precpt, unit unknown
+    humidity       real,                              -- % (daily mean)
+    PRIMARY KEY (city, dt)
+);
+
+-- How well each candidate city's weather matches city 0. score = mean of temperature-anomaly r, rain Spearman and
+-- humidity-anomaly r; first_share = share of 300 7-day block bootstraps in which the city ranks first.
+CREATE TABLE IF NOT EXISTS city_match (
+    city                   text PRIMARY KEY,
+    region                 text    NOT NULL,          -- Shanghai/Jiangsu/Zhejiang, North, South coast, Southwest
+    role                   text    NOT NULL,          -- 'operating' (cited Dingdong city) | 'exited' (control)
+    latitude               double precision NOT NULL,
+    longitude              double precision NOT NULL,
+    daily_rank             smallint NOT NULL,
+    daily_score            double precision NOT NULL,
+    daily_temp_r           double precision NOT NULL,
+    daily_precip_spearman  double precision NOT NULL,
+    daily_humidity_r       double precision NOT NULL,
+    daily_first_share      double precision NOT NULL, -- 0-1
+    weekly_rank            smallint NOT NULL,
+    weekly_score           double precision NOT NULL,
+    weekly_first_share     double precision NOT NULL, -- 0-1
+    sources                text    NOT NULL           -- source ids in context/local/sources.json
+);
+
 -- Provenance: every results/*/metrics.json, verbatim ----------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS run_metrics (
-    step       text PRIMARY KEY,                      -- audit, fetch, uncensor, forecast, forecast_h2..h5, order, simulate, stock_hmm, pilot
+    step       text PRIMARY KEY,                      -- audit, fetch, uncensor, forecast, forecast_h2..h5, order, simulate, stock_hmm, pilot,
+                                                      -- context, local, replay_by_store
     path       text        NOT NULL,                  -- 'results/audit/metrics.json'
     sha256     text        NOT NULL,
     metrics    jsonb       NOT NULL,
@@ -251,7 +319,8 @@ GRANT USAGE ON SCHEMA public TO fresh_reader;
 -- Needed where CONNECT was revoked from PUBLIC (Supabase production does this).
 DO $$ BEGIN EXECUTE format('GRANT CONNECT ON DATABASE %I TO fresh_reader', current_database()); END $$;
 GRANT SELECT ON stores, series, series_days, forecasts, orders, policies, replay_days, replay_summary, sensitivity,
-    frontier, stock_modes, stock_trace, pilot_readout, run_metrics TO fresh_reader;
+    frontier, stock_modes, stock_trace, pilot_readout, context_effects, local_days, city_weather, city_match,
+    run_metrics TO fresh_reader;
 ALTER ROLE fresh_reader SET statement_timeout = '5s';
 ALTER ROLE fresh_reader SET default_transaction_read_only = on;
 
@@ -260,7 +329,8 @@ DO $$
 BEGIN
     IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'anon') THEN
         REVOKE ALL ON stores, series, series_days, forecasts, orders, policies, replay_days, replay_summary, sensitivity,
-            frontier, stock_modes, stock_trace, pilot_readout, run_metrics FROM anon, authenticated;
+            frontier, stock_modes, stock_trace, pilot_readout, context_effects, local_days, city_weather, city_match,
+    run_metrics FROM anon, authenticated;
         REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM anon, authenticated;
         ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated;
         ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon, authenticated;

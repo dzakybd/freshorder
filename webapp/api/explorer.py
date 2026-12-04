@@ -38,6 +38,10 @@ TABLES = {
     "stock_modes": "SYNTHETIC: replay KPIs when the book stock drifts, per stock-estimation mode.",
     "stock_trace": "SYNTHETIC: true, book, filtered and counted stock per series and day.",
     "pilot_readout": "SIMULATED pilot vs control difference-in-differences readout.",
+    "context_effects": "What moves demand: weekday, holiday, weather and promotion effects vs each item's baseline, 95% CIs.",
+    "local_days": "Per day: the official 2024 China calendar vs the dataset's holiday_flag, and demand vs normal weekdays.",
+    "city_weather": "Daily weather of city 0 (dataset) and of 19 candidate cities (Open-Meteo archive, CC BY 4.0).",
+    "city_match": "How well each candidate city's weather matches city 0, daily and weekly, with bootstrap first-place shares.",
     "run_metrics": "Every results/*/metrics.json, verbatim, for provenance.",
 }
 PAGE_SIZES = (10, 25, 50, 100, 200)

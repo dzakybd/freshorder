@@ -33,6 +33,10 @@ TABLES = [
     "stock_modes",
     "stock_trace",
     "pilot_readout",
+    "context_effects",
+    "local_days",
+    "city_weather",
+    "city_match",
     "run_metrics",
 ]
 
@@ -175,4 +179,45 @@ def verify(url: str, root: Path) -> dict:
         out["orders_matching"] = int(same.sum())
         out["orders_csv_rows"] = len(orders_csv)
         out["orders_ok"] = bool(same.all()) and len(db) == len(orders_csv)
+        out["context_ok"] = _verify_context(cur, root)
+        out["local_ok"] = _verify_local(cur, root)
     return out
+
+
+def _verify_context(cur, root: Path) -> bool:
+    """context_effects holds every effect of results/context/metrics.json at full precision (True when the file is absent)."""
+    import json
+
+    path = root / "results" / "context" / "metrics.json"
+    if not path.exists():
+        return True
+    ref = {
+        (g, f): 100 * e["shift"]
+        for g, v in json.loads(path.read_text())["context_effects"]["by_group"].items()
+        for f, e in v["effects"].items()
+    }
+    cur.execute("SELECT grp, factor, shift_pct FROM context_effects")
+    got = {(g, f): v for g, f, v in cur.fetchall()}
+    return got.keys() == ref.keys() and all(abs(got[k] - ref[k]) < 1e-9 for k in ref)
+
+
+def _verify_local(cur, root: Path) -> bool:
+    """local_days and city_match match results/local/metrics.json at full precision (True when the file is absent)."""
+    import json
+
+    path = root / "results" / "local" / "metrics.json"
+    if not path.exists():
+        return True
+    m = json.loads(path.read_text())
+    cur.execute("SELECT demand_index, flag_agrees FROM local_days ORDER BY day")
+    days = cur.fetchall()
+    idx = m["demand"]["recovered_demand"]["daily_index"]
+    ok_days = len(days) == len(idx) and all(abs(a - b) < 1e-12 for (a, _), b in zip(days, idx, strict=True))
+    ok_flag = sum(f for _, f in days) == m["flag_vs_official"]["n_agree"]
+    cur.execute("SELECT city, daily_score, weekly_score FROM city_match")
+    got = {c: (d, w) for c, d, w in cur.fetchall()}
+    ci = m["city0_inference"]
+    ref = {r["city"]: r["score"] for r in ci["daily"]["ranking"]}
+    refw = {r["city"]: r["score"] for r in ci["weekly"]["ranking"]}
+    ok_city = got.keys() == ref.keys() and all(abs(got[c][0] - ref[c]) < 1e-12 and abs(got[c][1] - refw[c]) < 1e-12 for c in ref)
+    return ok_days and ok_flag and ok_city

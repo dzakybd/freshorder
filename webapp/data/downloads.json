@@ -185,6 +185,34 @@
        "60"
       ]
      ]
+    },
+    {
+     "path": "results/context/metrics.json",
+     "title": "context/metrics.json",
+     "desc": "What moves demand, and whether weather helps the forecast and the order.",
+     "size": "55 KB",
+     "kind": "json",
+     "document": "previews/results_context_metrics_json.md",
+     "facts": [
+      [
+       "Lines",
+       "1,725"
+      ]
+     ]
+    },
+    {
+     "path": "results/local/metrics.json",
+     "title": "local/metrics.json",
+     "desc": "The 2024 China calendar against holiday_flag, and the city 0 weather match.",
+     "size": "78 KB",
+     "kind": "json",
+     "document": "previews/results_local_metrics_json.md",
+     "facts": [
+      [
+       "Lines",
+       "2,253"
+      ]
+     ]
     }
    ]
   },
@@ -357,6 +385,38 @@
      "image": "previews/results_stock_hmm_stock_hmm_png.png"
     },
     {
+     "path": "results/context/context_effects.png",
+     "title": "context/context_effects.png",
+     "desc": "Weekday, holiday, weather and promotion effects with 95% intervals.",
+     "size": "121 KB",
+     "kind": "image",
+     "image": "previews/results_context_context_effects_png.png"
+    },
+    {
+     "path": "results/context/forecast_weather.png",
+     "title": "context/forecast_weather.png",
+     "desc": "Forecast scores with and without weather inputs.",
+     "size": "37 KB",
+     "kind": "image",
+     "image": "previews/results_context_forecast_weather_png.png"
+    },
+    {
+     "path": "results/local/calendar_vs_flag.png",
+     "title": "local/calendar_vs_flag.png",
+     "desc": "Official 2024 calendar against the dataset's holiday_flag.",
+     "size": "39 KB",
+     "kind": "image",
+     "image": "previews/results_local_calendar_vs_flag_png.png"
+    },
+    {
+     "path": "results/local/city0_weather_match.png",
+     "title": "local/city0_weather_match.png",
+     "desc": "City 0's weather against the candidate cities.",
+     "size": "127 KB",
+     "kind": "image",
+     "image": "previews/results_local_city0_weather_match_png.png"
+    },
+    {
      "path": "figures/01_trap_one_day.svg",
      "title": "01_trap_one_day.svg",
      "desc": "One real day: sales stop when the shelf is flagged empty.",
@@ -383,6 +443,128 @@
    ]
   },
   {
+   "title": "Local context",
+   "blurb": "The official 2024 China calendar and its sources, used to check the dataset's holiday flag.",
+   "items": [
+    {
+     "path": "context/local/calendar_cn_2024.csv",
+     "title": "calendar_cn_2024.csv",
+     "desc": "Public holidays, make-up working days and dated events, with source ids.",
+     "size": "2 KB",
+     "kind": "csv",
+     "facts": [
+      [
+       "Rows",
+       "13"
+      ],
+      [
+       "Columns",
+       "7: kind, name, start, end, source, verified, note"
+      ]
+     ],
+     "sample": {
+      "columns": [
+       "kind",
+       "name",
+       "start",
+       "end",
+       "source",
+       "verified",
+       "note"
+      ],
+      "rows": [
+       [
+        "public_holiday",
+        "Qingming Festival",
+        "2024-04-04",
+        "2024-04-06",
+        "gov_2024_holidays",
+        "yes",
+        "清明节：4月4日至6日放假调休，共3天"
+       ],
+       [
+        "makeup_workday",
+        "Qingming make-up working day (Sun)",
+        "2024-04-07",
+        "2024-04-07",
+        "gov_2024_holidays",
+        "yes",
+        "4月7日（星期日）上班"
+       ],
+       [
+        "makeup_workday",
+        "Labour Day make-up working day (Sun)",
+        "2024-04-28",
+        "2024-04-28",
+        "gov_2024_holidays",
+        "yes",
+        "4月28日（星期日）上班"
+       ],
+       [
+        "public_holiday",
+        "Labour Day",
+        "2024-05-01",
+        "2024-05-05",
+        "gov_2024_holidays",
+        "yes",
+        "劳动节：5月1日至5日放假调休，共5天"
+       ],
+       [
+        "makeup_workday",
+        "Labour Day make-up working day (Sat)",
+        "2024-05-11",
+        "2024-05-11",
+        "gov_2024_holidays",
+        "yes",
+        "5月11日（星期六）上班"
+       ],
+       [
+        "public_holiday",
+        "Dragon Boat Festival",
+        "2024-06-08",
+        "2024-06-10",
+        "gov_2024_holidays",
+        "yes",
+        "端午节：6月10日放假，与周末连休 (Jun 10 Mon off, joined to the Sat-Sun weekend; no make-up day)"
+       ],
+       [
+        "commerce",
+        "618 festival: Tmall sales open (20:00)",
+        "2024-05-20",
+        "2024-05-20",
+        "cnbc_618_2024",
+        "yes",
+        "Tmall started its 618 deals as early as May 20"
+       ],
+       [
+        "commerce",
+        "618 festival: JD sales open (20:00)",
+        "2024-05-31",
+        "2024-05-31",
+        "technode_jd_618_2024",
+        "yes",
+        "JD kicks off at 8 p.m. on May 31; lasts more than two weeks"
+       ]
+      ]
+     }
+    },
+    {
+     "path": "context/local/sources.json",
+     "title": "sources.json",
+     "desc": "Every source behind the calendar and the candidate cities, with quotes.",
+     "size": "6 KB",
+     "kind": "json",
+     "document": "previews/context_local_sources_json.md",
+     "facts": [
+      [
+       "Lines",
+       "115"
+      ]
+     ]
+    }
+   ]
+  },
+  {
    "title": "Database",
    "blurb": "How the database is built, and example queries. The live tables are in the Database tab.",
    "items": [
@@ -390,13 +572,13 @@
      "path": "pipeline/sql/schema.sql",
      "title": "schema.sql",
      "desc": "Creates the tables and the read-only role.",
-     "size": "16 KB",
+     "size": "22 KB",
      "kind": "text",
      "document": "previews/pipeline_sql_schema_sql.md",
      "facts": [
       [
        "Lines",
-       "260"
+       "339"
       ]
      ]
     },
@@ -424,14 +606,14 @@
      "path": "report.md",
      "title": "report.md",
      "desc": "The client readout, as shown in the Report tab.",
-     "size": "33 KB",
+     "size": "36 KB",
      "kind": "report"
     },
     {
      "path": "webapp/data/report/freshorder-report.pdf",
      "title": "freshorder-report.pdf",
      "desc": "The same readout as a PDF, printed from the Report tab.",
-     "size": "2.5 MB",
+     "size": "2.7 MB",
      "kind": "pdf",
      "href": "report/freshorder-report.pdf"
     },
@@ -439,7 +621,7 @@
      "path": "README.md",
      "title": "README.md",
      "desc": "The method write-up: every step, its check and its limits.",
-     "size": "29 KB",
+     "size": "33 KB",
      "kind": "markdown",
      "document": "previews/README.md"
     }

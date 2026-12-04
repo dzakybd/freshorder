@@ -43,6 +43,8 @@ const ROUTES: [RegExp, string][] = [
   [/^\/api\/sensitivity$/, "sensitivity"],
   [/^\/api\/stock$/, "stock"],
   [/^\/api\/pilot$/, "pilot"],
+  [/^\/api\/context$/, "context"],
+  [/^\/api\/local$/, "local"],
   [/^\/api\/brief$/, "brief"],
   [/^\/api\/auth\/status$/, "auth_status"],
   [/^\/api\/db\/schema$/, "db_schema"],

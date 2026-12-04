@@ -149,7 +149,7 @@ def test_guard_rejects(sql):
 def test_guard_allows_exactly_the_schema_tables():
     schema = (ROOT / "pipeline/sql/schema.sql").read_text()
     created = {line.split()[5] for line in schema.splitlines() if line.startswith("CREATE TABLE IF NOT EXISTS")}
-    assert created == ALLOWED_TABLES == set(explorer.TABLES) and len(ALLOWED_TABLES) == 14
+    assert created == ALLOWED_TABLES == set(explorer.TABLES) and len(ALLOWED_TABLES) == 18
 
 
 def test_guard_caps_rows():
@@ -205,7 +205,7 @@ def test_collector_is_per_context_not_global():
 
 def test_knowledge_topics_and_no_forbidden_names():
     assert set(knowledge.TOPICS) == {"client_brief", "data_and_traps", "uncensoring", "forecast", "newsvendor",
-                                     "replay_and_roi", "poc_design"}  # fmt: skip
+                                     "replay_and_roi", "poc_design", "demand_drivers", "local_context"}  # fmt: skip
     files = [*(ROOT / "webapp/api/knowledge").glob("*.md"), *(ROOT / "webapp/api").glob("*.py")]
     for p in files:
         low = p.read_text().lower()
@@ -378,6 +378,13 @@ def test_stock(api):
 def test_pilot_not_loaded(api):
     p = api.get("/api/pilot").json()
     assert p["available"] is False and p["design"] is None and p["rows"] == [] and p["simulated"] is True
+
+
+def test_context_and_local_not_loaded(api):
+    c = api.get("/api/context").json()
+    assert c["available"] is False and c["effects"] == [] and c["replay"] is None
+    loc = api.get("/api/local").json()
+    assert loc["available"] is False and loc["days"] == [] and loc["city"] is None and loc["weather"] is None
 
 
 def test_brief(api):

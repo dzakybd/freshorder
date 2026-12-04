@@ -195,6 +195,16 @@ def pilot():
     return results.pilot()
 
 
+@app.get("/api/context")
+def context(group: str | None = Query(None, max_length=16)):
+    return results.context(group)
+
+
+@app.get("/api/local")
+def local():
+    return results.local()
+
+
 @app.get("/api/brief")
 def brief(store_id: int | None = None):
     return {"markdown": results.brief(store_id)}

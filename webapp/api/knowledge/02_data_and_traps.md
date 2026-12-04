@@ -24,6 +24,9 @@ Ordering what you sold (policy a2) lowers the next order after every stockout; i
 ## Trap 6: night flags and units
 Up to 44% of series-days carry stockout flags outside 06-22; those hours are not treated as censored. `sale_amount` is normalised, so every money figure is a formula, not an amount.
 
+## Trap 7: holiday_flag marks two working days as days off
+China moves working days around public holidays (make-up working days, 调休). The dataset's holiday_flag is 1 on 2024-04-28 (Sun) and 2024-05-11 (Sat), both official working days, while the third make-up day (Apr 7) is correctly 0. Demand on those days looks like a weekday, not a day off. Details: read_context('local_context').
+
 ## KPI definitions used here
 - Fill rate = units sold / recovered demand. Lost sales % = 100 - fill rate.
 - Waste % = units expired / (units sold + units expired), i.e. of the units that left the shelf.

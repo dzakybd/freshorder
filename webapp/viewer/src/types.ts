@@ -12,7 +12,7 @@
 /** [low, point, high] of a 95% paired bootstrap interval. */
 export type CI3 = [number, number, number];
 
-export type Tab = "overview" | "audit" | "forecast" | "orders" | "replay" | "stock" | "database" | "downloads" | "report";
+export type Tab = "overview" | "audit" | "forecast" | "orders" | "replay" | "stock" | "context" | "local" | "database" | "downloads" | "report";
 
 export type PolicyId = "a" | "a2" | "b" | "c1" | "c0" | "c" | "d" | "o" | "a_matched" | "b_matched";
 export type PolicyKind = "baseline" | "model" | "oracle" | "matched";
@@ -426,6 +426,174 @@ export interface Pilot {
   } | null;
   rows: PilotMetric[];
   note: string;
+}
+
+/* GET /api/context?group  (results/context/metrics.json + table context_effects) */
+
+export type ContextKind = "calendar" | "weather" | "promotion";
+/** Change in recovered demand against the item's own non-promotion baseline (7 days either side), in %. */
+export interface ContextEffect {
+  group: string; // "all" or "cat_<first_category_id>"
+  factor: string; // dow_sat, dow_sun, weekday_public_holiday, rain_moderate, rain_heavy, temp_colder, temp_warmer, promotion, "discount 0-10%", ...
+  kind: ContextKind;
+  label: string;
+  n_series: number;
+  shift_pct: number;
+  ci95_pct: [number, number];
+  ci_includes_zero: boolean;
+  model: "A" | "B";
+  ci_over: string;
+  /** Robustness on in-stock days only (no recovered demand); group "all" only. */
+  in_stock: { shift_pct: number; ci95_pct: [number, number] } | null;
+}
+/** Forecast scores as shares (0-1); deltas are with-weather minus without, in share units (x100 = points). */
+export interface ForecastScores {
+  wape_p50: number;
+  crps_scaled: number;
+  coverage_80: number;
+  coverage_90: number;
+}
+export interface WeatherForecastRow {
+  horizon: 1 | 3;
+  variant: "weather_lag" | "weather_actual";
+  model: "lgbm_conf";
+  base: ForecastScores;
+  with_weather: ForecastScores;
+  delta: ForecastScores;
+  delta_ci95_days: Record<keyof ForecastScores, [number, number]>;
+  delta_ci95_series: Record<keyof ForecastScores, [number, number]>;
+}
+export interface WeatherReplayKpis {
+  waste_pct: number;
+  fill_rate_pct: number;
+  lost_sales_pct: number;
+  gross_margin: number;
+  profit_after_switch_penalty: number;
+}
+export interface WeatherReplayRow {
+  variant: "weather_lag" | "weather_actual";
+  policy: "d" | "d_matched";
+  waste_pp: number;
+  fill_rate_pp: number;
+  profit_after_penalty_pct: number;
+  ci95: { waste_pp: [number, number]; fill_rate_pp: [number, number]; profit_after_penalty_pct: [number, number] };
+  kpis: WeatherReplayKpis;
+}
+export interface Context {
+  available: boolean;
+  note: string;
+  facts: Record<string, unknown> & { first_date?: string; last_date?: string; n_days?: number; n_series?: number; weekday_public_holidays?: string[]; heavy_rain_dates?: string[]; corr_daily_temperature_vs_day_index?: number; lag1_autocorr_daily_rain?: number };
+  groups: { group: string; n_series: number; n_series_days: number }[];
+  effects: ContextEffect[];
+  weather_columns?: string[];
+  forecast: WeatherForecastRow[];
+  replay: {
+    target_fill_rate_pct: number;
+    policy: string;
+    matched: string;
+    base: { d: WeatherReplayKpis; d_matched: WeatherReplayKpis };
+    rows: WeatherReplayRow[];
+  } | null;
+  /** Largest change from refitting the no-weather model with other random seeds (share units). */
+  seed_noise_max_abs: Partial<ForecastScores>;
+  /** The no-weather rerun equals results/forecast/metrics.json exactly. */
+  base_reproduces: boolean | null;
+  takeaways: string[];
+}
+
+/* GET /api/local  (results/local/metrics.json + tables local_days, city_match, city_weather) */
+
+export type OfficialDay = "workday" | "weekend" | "public_holiday" | "makeup_workday";
+export interface LocalDay {
+  dt: string;
+  day: number;
+  weekday: string; // Mon..Sun
+  official: OfficialDay;
+  events: string[];
+  holiday_flag: boolean;
+  flag_agrees: boolean;
+  /** Recovered demand / its normal-weekday baseline (1.0 = a normal weekday). */
+  demand_index: number;
+  demand_index_in_stock: number;
+}
+export interface LocalCalendarEntry {
+  kind: string; // public_holiday | makeup_workday | commerce | school | social | climate ...
+  name: string;
+  start: string;
+  end: string;
+  verified: string; // yes | computed | [verify] ...
+  source: string;
+  source_url: string | null;
+  note: string | null;
+}
+/** Demand of a day class vs normal weekdays, in % (CIs as [lo, hi] in %). */
+export interface LocalClass {
+  key: string; // normal_weekday, normal_saturday, ..., or a calendar entry name
+  n_days: number;
+  shift_pct: number;
+  ci95_series_pct: [number, number];
+  ci95_blocks_pct: [number, number] | null;
+  in_stock_shift_pct: number | null;
+  in_stock_ci95_pct: [number, number] | null;
+}
+export interface CityMatchRow {
+  city: string;
+  region: string;
+  role: "operating" | "exited";
+  latitude: number;
+  longitude: number;
+  daily_rank: number;
+  daily_score: number;
+  daily_temp_r: number;
+  daily_precip_spearman: number;
+  daily_humidity_r: number;
+  daily_first_share: number; // 0-1
+  weekly_rank: number;
+  weekly_score: number;
+  weekly_first_share: number; // 0-1
+  sources: string;
+}
+export interface CityScale {
+  best: string;
+  region_of_best: string;
+  bootstrap_share_top_first: number; // 0-1
+  bootstrap_share_region_first: number; // 0-1
+}
+export interface WeatherPoint {
+  dt: string;
+  temperature: number | null;
+  precipitation: number | null;
+  humidity: number | null;
+}
+export interface Local {
+  available: boolean;
+  note: string;
+  scope: string | null;
+  calendar: LocalCalendarEntry[];
+  days: LocalDay[];
+  flag: {
+    n_days: number;
+    n_agree: number;
+    by_official_type: Record<OfficialDay, { n_days: number; n_flagged: number }>;
+    disagreements: { date: string; weekday: string; official: string; holiday_flag: number; error: string }[];
+    all_cities_share_one_flag: boolean;
+  } | null;
+  classes: LocalClass[];
+  city: {
+    verdict: string;
+    n_boot: number;
+    separation_threshold: number;
+    store_share: { city0_stores: number; all_stores: number };
+    daily: CityScale;
+    weekly: CityScale;
+    best_score_by_region: { daily: Record<string, number>; weekly: Record<string, number> };
+    plum_rain: Record<string, unknown> & { official_onset_shanghai?: string };
+    weather_check: Record<string, unknown>;
+    lag1_autocorr_open_meteo: Record<string, number>;
+    ranking: CityMatchRow[];
+  } | null;
+  weather: { attribution: string; series: { city: string; source: "dataset" | "open_meteo" | null; points: WeatherPoint[] }[] } | null;
+  takeaways: string[];
 }
 
 /* GET /api/brief?store_id */

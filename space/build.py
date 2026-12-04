@@ -706,10 +706,10 @@ def limits(fetch, sim_cfg):
     sub = fetch["subset"]
     return [
         [
-            "Not Indonesia.",
+            "One Chinese online grocer.",
             (
-                "One Chinese online grocer in 2024. Assortment, shelf life, delivery rhythm and customer behaviour differ from an "
-                "Indonesian supermarket. The scripts run on any data with the same columns, but no number here transfers."
+                "Dingdong Maicai in 2024, one anonymised city. Assortment, shelf life, delivery rhythm and customer behaviour differ "
+                "in other markets. The scripts run on any data with the same columns, but no number here transfers."
             ),
         ],
         [

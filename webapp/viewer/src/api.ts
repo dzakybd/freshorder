@@ -7,10 +7,12 @@ import type {
   Audit,
   AuthState,
   Brief,
+  Context,
   DbConnection,
   DbPage,
   DbTable,
   ForecastModel,
+  Local,
   OrderExplanation,
   Orders,
   Overview,
@@ -144,13 +146,15 @@ export const getReplaySeries = (s: ReadyApi, id: number, policies: string[]) =>
 export const getSensitivity = (s: ReadyApi) => call<Sensitivity>(s, "GET", "/api/sensitivity");
 export const getStock = (s: ReadyApi, seriesId?: number) => call<Stock>(s, "GET", `/api/stock${qs({ series_id: seriesId })}`);
 export const getPilot = (s: ReadyApi) => call<Pilot>(s, "GET", "/api/pilot");
+export const getContext = (s: ReadyApi, group?: string) => call<Context>(s, "GET", `/api/context${qs({ group })}`);
+export const getLocal = (s: ReadyApi) => call<Local>(s, "GET", "/api/local");
 export const getBrief = (s: ReadyApi, storeId?: number) => call<Brief>(s, "GET", `/api/brief${qs({ store_id: storeId })}`);
 
 /* Agent */
 
 const arr = <T>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
 
-const TABS = new Set<Tab>(["overview", "audit", "forecast", "orders", "replay", "stock", "database", "downloads", "report"]);
+const TABS = new Set<Tab>(["overview", "audit", "forecast", "orders", "replay", "stock", "context", "local", "database", "downloads", "report"]);
 
 /** Defensive parse: unknown shapes degrade to an answer-only message instead of throwing in the UI. */
 function normalizeResponse(raw: unknown): AgentResponse {

@@ -42,6 +42,8 @@ Change any of the three only together, and tell the other packages.
 | `GET /api/sensitivity` | | `Sensitivity` | `sensitivity` | sensitivity, run_metrics simulate |
 | `GET /api/stock` | `series_id?` (trace for this series; default the first in `series_ids`) | `Stock` | `stock` | stock_modes, stock_trace, run_metrics stock_hmm |
 | `GET /api/pilot` | | `Pilot` | `pilot` | pilot_readout, run_metrics pilot (`available: false`, `design: null`, `rows: []` until loaded) |
+| `GET /api/context` | `group?` (`all` or `cat_<id>`; default every group; unknown → 404) | `Context` | `context` | context_effects, run_metrics context (`available: false` until loaded) |
+| `GET /api/local` | | `Local` | `local` | local_days, city_match, city_weather, run_metrics local (`available: false` until loaded) |
 | `GET /api/brief` | `store_id?` (default: all stores) | `Brief` | `brief` | orders, replay_summary; markdown from a template, no LLM |
 | `GET /api/auth/status` | | `AuthState` | `auth_status` | |
 | `POST /api/auth/login` | body `{"code": string}` (max 200 chars) | `AuthState` (sets cookie `fo_session`, path `/api`) | | |
@@ -53,7 +55,7 @@ Change any of the three only together, and tell the other packages.
 | `GET /api/db/connection/uri` | | `{"uri": string}` (gated when `ACCESS_CODE_HASH` is set) | | |
 | `POST /api/agent/chat` | body `{"messages": [{"role": "user"\|"assistant", "content": string}]}` (1-100 messages, content max 2000 chars, last one from the user; gated) | `AgentResponse` | `agent_chat`, `agent_chat_fallback` | agent |
 
-`/api/db/tables/{table}` and the agent's `readonly_sql` accept only the 14 tables in `schema.sql` (the guard's
+`/api/db/tables/{table}` and the agent's `readonly_sql` accept only the 18 tables in `schema.sql` (the guard's
 `ALLOWED_TABLES`), reject writes and `pg_*`, and run as `fresh_reader` (SELECT only, 5 s statement timeout).
 
 ## Response shapes
@@ -189,6 +191,53 @@ Fan bands: p05-p95 = `q[0]`-`q[18]`, p10-p90 = `q[1]`-`q[17]`, p50 = `q[9]`.
  "note": "Simulated pilot: … underpowered by design …"}
 ```
 
+### `GET /api/context` → `Context`
+Shifts are in % of the item's own baseline (100 x the metrics' fraction); forecast deltas are shares (x100 = points).
+```jsonc
+{"available": true, "note": "Within-item comparison: …", "facts": { /* context_effects.facts verbatim */ },
+ "groups": [{"group": "all", "n_series": 647, "n_series_days": 45866}, {"group": "cat_4", …}],
+ "effects": [{"group": "all", "factor": "dow_sat" | "dow_sun" | "weekday_public_holiday" | "promotion" | "discount 0-10%" | "discount 10-20%"
+              | "discount >20%" | "rain_moderate" | "rain_heavy" | "temp_warmer" | "temp_colder",
+              "kind": "calendar" | "weather" | "promotion", "label": "…", "n_series": 647, "shift_pct": …, "ci95_pct": [lo, hi],
+              "ci_includes_zero": false, "model": "A" | "B", "ci_over": "…",
+              "in_stock": {"shift_pct": …, "ci95_pct": [lo, hi]} | null}],
+ "weather_columns": ["precpt", …],
+ "forecast": [{"horizon": 1 | 3, "variant": "weather_lag" | "weather_actual", "model": "lgbm_conf",
+               "base": {"wape_p50": …, "crps_scaled": …, "coverage_80": …, "coverage_90": …}, "with_weather": {…}, "delta": {…},
+               "delta_ci95_days": {"wape_p50": [lo, hi], …}, "delta_ci95_series": {…}}],
+ "replay": {"target_fill_rate_pct": …, "policy": "d (…)", "matched": "…", "base": {"d": KPIs, "d_matched": KPIs},
+            "rows": [{"variant": "weather_lag", "policy": "d" | "d_matched", "waste_pp": …, "fill_rate_pp": …, "profit_after_penalty_pct": …,
+                      "ci95": {"waste_pp": [lo, hi], "fill_rate_pp": [lo, hi], "profit_after_penalty_pct": [lo, hi]}, "kpis": KPIs}]} | null,
+ "seed_noise_max_abs": {"wape_p50": …, …}, "base_reproduces": true, "takeaways": ["…"]}
+```
+
+### `GET /api/local` → `Local`
+Class shifts are in % against normal weekdays; shares (`*_first_share`, `bootstrap_share_*`) are 0-1.
+```jsonc
+{"available": true, "note": "The data comes from Dingdong Maicai, …", "scope": "city 0, stores 18/182/235/263, …",
+ "calendar": [{"kind": "public_holiday" | "makeup_workday" | "commerce" | "school" | "weather_season", "name": "Qingming Festival",
+               "start": "2024-04-04", "end": "2024-04-06", "verified": "yes", "source": "gov_2024_holidays", "source_url": "https://…", "note": "…"}],
+ "days": [{"dt": "2024-03-28", "day": 0, "weekday": "Thu", "official": "workday" | "weekend" | "public_holiday" | "makeup_workday",
+           "events": ["…"], "holiday_flag": false, "flag_agrees": true, "demand_index": …, "demand_index_in_stock": …}],
+ "flag": {"n_days": 97, "n_agree": 95, "by_official_type": {"workday": {"n_days": 63, "n_flagged": 0}, …},
+          "disagreements": [{"date": "2024-04-28", "weekday": "Sun", "official": "makeup_workday", "holiday_flag": 1, "error": "…"}],
+          "all_cities_share_one_flag": true},
+ "classes": [{"key": "normal_weekday" | "normal_saturday" | … | "<calendar entry name>", "n_days": 63, "shift_pct": …,
+              "ci95_series_pct": [lo, hi], "ci95_blocks_pct": [lo, hi] | null, "in_stock_shift_pct": … | null, "in_stock_ci95_pct": [lo, hi] | null}],
+ "city": {"verdict": "undetermined", "n_boot": 300, "separation_threshold": 0.95, "store_share": {"city0_stores": 290, "all_stores": 898},
+          "daily": {"best": "Shanghai", "region_of_best": "…", "bootstrap_share_top_first": …, "bootstrap_share_region_first": …},
+          "weekly": {…}, "best_score_by_region": {"daily": {"<region>": …}, "weekly": {…}},
+          "plum_rain": { /* verbatim */ }, "weather_check": { /* units_and_lag_check_vs_best */ }, "lag1_autocorr_open_meteo": {"Shanghai": …},
+          "ranking": [{"city": "Shanghai", "region": "…", "role": "operating" | "exited", "latitude": …, "longitude": …, "daily_rank": 1,
+                       "daily_score": …, "daily_temp_r": …, "daily_precip_spearman": …, "daily_humidity_r": …, "daily_first_share": …,
+                       "weekly_rank": …, "weekly_score": …, "weekly_first_share": …, "sources": "…"}]},
+ "weather": {"attribution": "Weather data by Open-Meteo.com …, CC BY 4.0",
+             "series": [{"city": "city 0" | "<candidate>", "source": "dataset" | "open_meteo",
+                         "points": [{"dt": "2024-03-28", "temperature": …, "precipitation": …, "humidity": …}]}]},
+ "takeaways": ["…"]}
+```
+`series` holds city 0, the best daily match and the best weekly match. Not loaded: `available: false`, empty lists, `null` objects.
+
 ### `GET /api/brief` → `Brief`
 `{"markdown": "# Store S18 brief, 2024-06-16 (day 80)\n…"}`
 
@@ -212,7 +261,7 @@ s2change's `postgis`, `postgis_full`, `geometry` and `geojson` fields are droppe
 ### `POST /api/agent/chat` → `AgentResponse`
 ```jsonc
 {"answer": "markdown text; every number from a tool result",
- "actions": [{"type": "navigate", "tab": "overview" | "audit" | "forecast" | "orders" | "replay" | "stock" | "database" | "downloads" | "report",
+ "actions": [{"type": "navigate", "tab": "overview" | "audit" | "forecast" | "orders" | "replay" | "stock" | "context" | "local" | "database" | "downloads" | "report",
               "series_id": 123 | null, "policy": "d" | null, "store_id": 18 | null}],
  "charts": [{"type": "bar" | "line", "title": "…", "x": ["…"], "series": [{"name": "…", "y": [1.0, null]}]}],
  "tables": [{"title": "…", "columns": ["…"], "rows": [["…", 1.0, true, null]]}],

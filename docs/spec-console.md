@@ -66,6 +66,8 @@ Rule for this section: any new number the app computes (per-store KPIs, simulate
 | `#/replay` | Policy table (8 policies plus matched a/b); per-series day-by-day stock/sold/waste/lost for a chosen policy pair; sensitivity grid (shelf life × margin heatmap) | Must |
 | `#/replay?view=pilot` | Simulated POC: stores split into pilot (d) and control (b). Pre-period = days 55–73 with all stores on b, post-period = days 74–92. Shows DiD against the known true effect, to show the readout method and how weak 2-vs-2 stores is | Nice (high demo value) |
 | `#/stock` | HMM: true/book/filtered/count trace for one series; the 4-mode table; "SYNTHETIC" banner | Nice (cheap: data exists) |
+| `#/context` | What moves demand: icon cards (weekend, promotion, price cut, holiday, rain, heat) with 95% intervals; "does adding weather help the order?" (replay at matched fill rate); promotion lift per category as a dot strip. Analyst: effect, forecast and replay tables | Nice |
+| `#/local` | Local calendar & climate: the official 2024 China calendar against the dataset's holiday_flag (make-up working days marked as the data trap); demand by day type; which city city 0 is, with its honesty level; city 0's weather against its closest match. Analyst: calendar sources, class and city tables | Nice |
 | `#/database` | Copied: schema, paged tables, export.sql, Copy URI (gated) | Must |
 | agent panel (`?agent=1` on any tab) | Store-manager assistant; answers navigate tabs and select series | Must |
 | `#/downloads` | metrics.json files, orders CSV, figures, ledger parquet, report PDF | Should |

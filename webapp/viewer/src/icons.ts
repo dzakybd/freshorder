@@ -33,6 +33,9 @@ const PATHS: Record<string, string> = {
   eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
   up: "M12 19V5M6 11l6-6 6 6",
   down: "M12 5v14M6 13l6 6 6-6",
+  flat: "M5 12h14",
+  pin: "M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10zM12 13a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
+  swap: "M4 8h13l-3-3M20 16H7l3 3",
 };
 
 export const icon = (name: keyof typeof PATHS | string, size = 18): string =>

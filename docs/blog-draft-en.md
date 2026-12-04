@@ -27,7 +27,7 @@ This is an experiment, not an ordering product. It asks what each step is worth,
 > - **Quantile forecasts need a fix:** one model per quantile crosses on 37.7% of forecasts until you sort them; the sorted LightGBM beats a 7-day mean (WAPE 31.8% against 35.2%, 27,174 forecasts).
 > - **Same fill rate, less waste:** at 94.3% fill rate, an order rule that understands shelf life wastes 34 to 43% less than a naive or safety-stock rule and earns 1.3 to 1.9% more. With a 2-day shelf life or a 2-day lead time the profit gap is 9% or more; at a 1-day shelf life the safety-stock rule loses money.
 > - **Verification:** 17 unit tests; demand recovery scored on 96,045 cases with known answers; gains carry 95% bootstrap intervals over series.
-> - **Scope:** public Chinese e-grocery data, not an Indonesian supermarket. The dataset has no costs, packs, shelf lives or lead times, so all of those are my assumptions. "Demand" in the replay is itself an estimate, and gains are against rules I wrote.
+> - **Scope:** public Chinese online-grocery data (Dingdong Maicai, one anonymised city), not a store-based supermarket. The dataset has no costs, packs, shelf lives or lead times, so all of those are my assumptions. "Demand" in the replay is itself an estimate, and gains are against rules I wrote.
 
 ## The Objection: A Better Forecast Is Enough
 
@@ -63,7 +63,7 @@ I took every SKU of the 4 largest stores in city 0: 647 series and 62,759 series
 
 - **The quantity is normalised.** `sale_amount` is multiplied by an unpublished coefficient. I multiply it by 10 and call the result "units". A typical series sells 7.7 units a day. The unit itself is unknown.
 - **There are no costs, prices, pack sizes, shelf lives or lead times.** They are assumptions in the scripts and are swept in the sensitivity runs. Real costs, prices, stock records, orders, write-offs and deliveries are not used.
-- **It is online grocery with daily replenishment.** An Indonesian supermarket fresh department with walk-in customers, different packs and different delivery rhythms is not the same business.
+- **It is online grocery with daily replenishment.** A store-based supermarket fresh department with walk-in customers, different packs and different delivery rhythms is not the same business.
 
 The setup of the replay, in one place. These are the assumptions behind every number below:
 
@@ -272,7 +272,7 @@ The checks, in the order they matter:
 
 | Limit | Why it matters | Next step |
 |---|---|---|
-| Public Chinese online-grocery data from one retailer in 2024 | Assortment, shelf lives, delivery rhythm and customer behaviour differ from an Indonesian supermarket; no number here transfers | Rerun the scripts on data with the same columns |
+| Public Chinese online-grocery data from one retailer in 2024 | Assortment, shelf lives, delivery rhythm and customer behaviour differ in other markets and in store-based supermarkets; no number here transfers | Rerun the scripts on data with the same columns |
 | Costs, packs, shelf life and lead time are assumed | They are swept, not measured | Start from a retailer's actual costs and pack sizes |
 | Recovered demand is a model | Tested on random masks, with unknown error on real stockouts | Test on stockouts with a known cause |
 | 97 days, 4 stores, one city, 38 counted days | Shows how the steps behave, not a general accuracy | A longer, wider set |

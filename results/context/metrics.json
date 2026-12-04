@@ -1,0 +1,1725 @@
+{
+  "method": [
+    "Part 1, context effects (descriptive, within-series)\n  Each series-day's recovered demand is divided by the series' own baseline: the mean recovered\n  demand of the same series over the 7 days before and after (the day itself excluded), using only\n  days without a promotion (activity_flag = 0). Comparing a series with itself removes item mix.\n  Model A (day-level factors): weighted least squares of that ratio on weekday dummies, weekday\n  public holidays, rain bands, temperature-anomaly bands, promotion and discount bands; weights =\n  baseline (so the fit is a ratio of sums, dominated by volume). 95 % CIs from a 7-day block\n  bootstrap over calendar days, because weather and holidays vary by day, not by series.\n  Model B (series-level factors): the same ratio on one dummy per calendar day + promotion +\n  discount bands, so promotion and discount are compared within the same day; CIs from a\n  bootstrap over series.\n  Fitted per first_category_id with at least MIN_SERIES series, and pooled (\"all\").",
+    "Part 2, weather in the forecast\n  Re-runs forecast.py's LightGBM quantile protocol (same features, origins, 7-day refits,\n  14-day split-conformal step; forecast.py's own functions) with weather columns appended:\n    base             no weather (must reproduce results/forecast/metrics.json)\n    weather_lag      weather of the order day (known when ordering)\n    weather_actual   observed weather of the target day(s): a perfect weather forecast, an upper bound\n  Scores WAPE / CRPS / coverage with paired bootstraps (over series and over target days), then\n  replays policy d (shelf-aware newsvendor on conformal quantiles) with simulate.py's machinery,\n  unmatched and with the order-up-to level tuned to base d's fill rate.\n  Forecast files go to data/context/<variant>/forecast_h{1,3}.npz (data/ is git-ignored)."
+  ],
+  "context_effects": {
+    "facts": {
+      "first_date": "2024-03-28",
+      "last_date": "2024-07-02",
+      "n_days": 97,
+      "n_series": 647,
+      "n_stores": 4,
+      "weekday_public_holidays": [
+        "2024-04-04",
+        "2024-04-05",
+        "2024-05-01",
+        "2024-05-02",
+        "2024-05-03",
+        "2024-06-10"
+      ],
+      "weekend_days_not_flagged": [
+        "2024-04-07"
+      ],
+      "n_flagged_weekday_days": 6,
+      "rain_thresholds_precpt": {
+        "moderate_from_p50": 2.13315,
+        "heavy_from_p90": 8.15059
+      },
+      "n_store_days_by_rain_band": {
+        "light": 194,
+        "moderate": 155,
+        "heavy": 39
+      },
+      "heavy_rain_dates": [
+        "2024-06-15",
+        "2024-06-16",
+        "2024-06-17",
+        "2024-06-18",
+        "2024-06-19",
+        "2024-06-20",
+        "2024-06-22",
+        "2024-06-23",
+        "2024-06-24",
+        "2024-06-25",
+        "2024-06-26",
+        "2024-06-27",
+        "2024-07-01",
+        "2024-07-02"
+      ],
+      "temperature_anomaly_band_c": 1.0,
+      "n_series_days_by_temp_band": {
+        "normal": 41047,
+        "colder": 2505,
+        "warmer": 2314
+      },
+      "corr_daily_temperature_vs_day_index": 0.9873349384877547,
+      "corr_daily_rain_vs_day_index": 0.575526712128877,
+      "corr_daily_rain_vs_temperature": 0.5632361206229572,
+      "lag1_autocorr_daily_rain": 0.8936159572590365,
+      "lag1_autocorr_daily_temperature_anomaly": -0.0116768369817068,
+      "share_series_days_with_promotion": 0.38028011918609284,
+      "share_promotion_days_also_discounted": 0.9730160060336881,
+      "share_series_days_with_baseline": 0.7308274510428783,
+      "groups_reported": {
+        "all": 647,
+        "cat_4": 122,
+        "cat_16": 106,
+        "cat_20": 62,
+        "cat_8": 56,
+        "cat_21": 42,
+        "cat_18": 35,
+        "cat_31": 30
+      }
+    },
+    "by_group": {
+      "all": {
+        "n_series": 647,
+        "n_series_days": 45866,
+        "effects": {
+          "dow_sat": {
+            "shift": 0.2226853626634646,
+            "ci95": [
+              0.14487153940245978,
+              0.29876239723595005
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "dow_sun": {
+            "shift": 0.29164074350280217,
+            "ci95": [
+              0.19225708151289816,
+              0.3807569204054104
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "weekday_public_holiday": {
+            "shift": 0.13948930737855791,
+            "ci95": [
+              0.014862997454723267,
+              0.33320523717455897
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "rain_moderate": {
+            "shift": -0.02722361721639786,
+            "ci95": [
+              -0.08159405632494869,
+              0.010491000458583775
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "rain_heavy": {
+            "shift": -0.03189846815222767,
+            "ci95": [
+              -0.08088494659342475,
+              0.07348386399531409
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "temp_colder": {
+            "shift": -0.04255146855577113,
+            "ci95": [
+              -0.10189123372817589,
+              0.007195972842713451
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "temp_warmer": {
+            "shift": -0.1356001343058991,
+            "ci95": [
+              -0.22975976610326374,
+              -0.05249568581233608
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "promotion": {
+            "shift": 0.1867257156273971,
+            "ci95": [
+              0.13874295488397503,
+              0.2356223777490074
+            ],
+            "model": "B",
+            "ci_over": "series",
+            "weight_share": 0.14623784717854338
+          },
+          "discount 0-10%": {
+            "shift": 0.038838465382491694,
+            "ci95": [
+              0.012655074936334056,
+              0.05913859530362318
+            ],
+            "model": "B",
+            "ci_over": "series",
+            "weight_share": 0.22132782318267374
+          },
+          "discount 10-20%": {
+            "shift": 0.21243001510228884,
+            "ci95": [
+              0.16222562853707365,
+              0.270661928556763
+            ],
+            "model": "B",
+            "ci_over": "series",
+            "weight_share": 0.08981590116534757
+          },
+          "discount >20%": {
+            "shift": 0.6985833301091273,
+            "ci95": [
+              0.5643579135317908,
+              0.8496341872847839
+            ],
+            "model": "B",
+            "ci_over": "series",
+            "weight_share": 0.0399197379291492
+          }
+        },
+        "reference_ratio_model_a": 0.9462612958778657
+      },
+      "cat_4": {
+        "n_series": 122,
+        "n_series_days": 7204,
+        "effects": {
+          "dow_sat": {
+            "shift": 0.11477494940881508,
+            "ci95": [
+              0.01162373089656032,
+              0.2254075929631848
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "dow_sun": {
+            "shift": 0.22156306364099548,
+            "ci95": [
+              0.10387072496276684,
+              0.32079249744975946
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "weekday_public_holiday": {
+            "shift": 0.001781075065164246,
+            "ci95": [
+              -0.09304399642009412,
+              0.07136412308318237
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "rain_moderate": {
+            "shift": -0.021362884066983057,
+            "ci95": [
+              -0.06691063074079308,
+              0.030909074538013864
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "rain_heavy": {
+            "shift": -0.043189537062041164,
+            "ci95": [
+              -0.08261650506661983,
+              0.0017467535201162107
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "temp_colder": {
+            "shift": -0.060152361781617966,
+            "ci95": [
+              -0.11976545672774157,
+              -0.004768542878184762
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "temp_warmer": {
+            "shift": -0.11029409722707692,
+            "ci95": [
+              -0.15953534705340078,
+              -0.017610444791985848
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "promotion": {
+            "shift": 0.13634236184684445,
+            "ci95": [
+              0.06271369331609637,
+              0.23130158986463512
+            ],
+            "model": "B",
+            "ci_over": "series",
+            "weight_share": 0.11876601178811144
+          },
+          "discount 0-10%": {
+            "shift": 0.045224947616270106,
+            "ci95": [
+              0.022940349916762127,
+              0.07009901017258237
+            ],
+            "model": "B",
+            "ci_over": "series",
+            "weight_share": 0.13970060774700577
+          },
+          "discount 10-20%": {
+            "shift": 0.1713095900802122,
+            "ci95": [
+              0.06121767326681896,
+              0.2566352448865051
+            ],
+            "model": "B",
+            "ci_over": "series",
+            "weight_share": 0.04215299854556199
+          },
+          "discount >20%": {
+            "shift": 0.20394432824487174,
+            "ci95": [
+              0.08077921847224538,
+              0.3176676317824175
+            ],
+            "model": "B",
+            "ci_over": "series",
+            "weight_share": 0.04290077816596681
+          }
+        },
+        "reference_ratio_model_a": 0.9993254678144771
+      },
+      "cat_16": {
+        "n_series": 106,
+        "n_series_days": 7246,
+        "effects": {
+          "dow_sat": {
+            "shift": 0.11109444704917239,
+            "ci95": [
+              0.046450531024227096,
+              0.15923131308055855
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "dow_sun": {
+            "shift": 0.21254270902116115,
+            "ci95": [
+              0.13486574538423265,
+              0.2850745859825423
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "weekday_public_holiday": {
+            "shift": -0.01987038126330899,
+            "ci95": [
+              -0.10032270782196594,
+              0.09027435668818516
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "rain_moderate": {
+            "shift": -0.04507971174616135,
+            "ci95": [
+              -0.10062780472872965,
+              0.04380804047775022
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "rain_heavy": {
+            "shift": 0.018784054789310993,
+            "ci95": [
+              -0.029537852573304754,
+              0.07091793247379508
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "temp_colder": {
+            "shift": -0.06390187992609753,
+            "ci95": [
+              -0.1329957814286894,
+              0.032007306481618876
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "temp_warmer": {
+            "shift": -0.1087619950046921,
+            "ci95": [
+              -0.21102692880573903,
+              -0.030369780534955346
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "promotion": {
+            "shift": 0.21379177057842924,
+            "ci95": [
+              0.12413112508464606,
+              0.290290309707968
+            ],
+            "model": "B",
+            "ci_over": "series",
+            "weight_share": 0.1808602815784334
+          },
+          "discount 0-10%": {
+            "shift": 0.04573462199094033,
+            "ci95": [
+              0.024589073078141333,
+              0.06880187683126919
+            ],
+            "model": "B",
+            "ci_over": "series",
+            "weight_share": 0.2678061228191574
+          },
+          "discount 10-20%": {
+            "shift": 0.22625738258190553,
+            "ci95": [
+              0.14678580015806145,
+              0.36888214645885053
+            ],
+            "model": "B",
+            "ci_over": "series",
+            "weight_share": 0.11757538044402625
+          },
+          "discount >20%": {
+            "shift": 1.7375864241527108,
+            "ci95": [
+              1.2703806621109797,
+              2.3525534148370104
+            ],
+            "model": "B",
+            "ci_over": "series",
+            "weight_share": 0.028892797185326256
+          }
+        },
+        "reference_ratio_model_a": 0.9705385925418283
+      },
+      "cat_20": {
+        "n_series": 62,
+        "n_series_days": 3690,
+        "effects": {
+          "dow_sat": {
+            "shift": 0.1034651251697232,
+            "ci95": [
+              0.05263725623254793,
+              0.17357207226960988
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "dow_sun": {
+            "shift": 0.17654771413819226,
+            "ci95": [
+              0.07515051639531277,
+              0.2864934861057712
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "weekday_public_holiday": {
+            "shift": -0.09141138201247782,
+            "ci95": [
+              -0.17895702720876833,
+              0.017480152324828507
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "rain_moderate": {
+            "shift": -0.03749175589993773,
+            "ci95": [
+              -0.08516760710984299,
+              0.01448826805526877
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "rain_heavy": {
+            "shift": -0.022895694656772513,
+            "ci95": [
+              -0.0642273112242094,
+              0.07416069654975554
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "temp_colder": {
+            "shift": -0.08801919725968348,
+            "ci95": [
+              -0.14398323626208617,
+              -0.0490097011912166
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "temp_warmer": {
+            "shift": -0.044431661038013825,
+            "ci95": [
+              -0.10062051683660124,
+              0.07467659382323617
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "promotion": {
+            "shift": 0.01406625390997196,
+            "ci95": [
+              -0.079680157056987,
+              0.08451508103235675
+            ],
+            "model": "B",
+            "ci_over": "series",
+            "weight_share": 0.12501802365641257
+          },
+          "discount 0-10%": {
+            "shift": 0.059037764946567095,
+            "ci95": [
+              0.033157208914506915,
+              0.0799240537604749
+            ],
+            "model": "B",
+            "ci_over": "series",
+            "weight_share": 0.40472246809896334
+          },
+          "discount 10-20%": {
+            "shift": 0.35304289003572775,
+            "ci95": [
+              0.23019955323977465,
+              0.49191930308156767
+            ],
+            "model": "B",
+            "ci_over": "series",
+            "weight_share": 0.031148087774741914
+          },
+          "discount >20%": {
+            "shift": 0.49351839017068133,
+            "ci95": [
+              0.38506929100526527,
+              0.6266196221313476
+            ],
+            "model": "B",
+            "ci_over": "series",
+            "weight_share": 0.05218134967029852
+          }
+        },
+        "reference_ratio_model_a": 0.9950029876042136
+      },
+      "cat_8": {
+        "n_series": 56,
+        "n_series_days": 3681,
+        "effects": {
+          "dow_sat": {
+            "shift": 0.017474216605721567,
+            "ci95": [
+              -0.07103356302217698,
+              0.09347927391090316
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "dow_sun": {
+            "shift": 0.1211822284602907,
+            "ci95": [
+              -0.007478351661155159,
+              0.24165137960365007
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "weekday_public_holiday": {
+            "shift": 0.02093422984065988,
+            "ci95": [
+              -0.08688884031329638,
+              0.11972698019683262
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "rain_moderate": {
+            "shift": 0.02188478601776486,
+            "ci95": [
+              -0.03285711296400649,
+              0.10136844020482082
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "rain_heavy": {
+            "shift": 0.04491411564472523,
+            "ci95": [
+              0.002103199264234805,
+              0.08195417244774436
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "temp_colder": {
+            "shift": -0.07157738181225416,
+            "ci95": [
+              -0.20300564241156954,
+              0.07560482861385098
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "temp_warmer": {
+            "shift": -0.07547048791294078,
+            "ci95": [
+              -0.17617684273735557,
+              -0.004361539510210189
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "promotion": {
+            "shift": 0.06224108756295732,
+            "ci95": [
+              -0.006219999400041317,
+              0.1387508855820937
+            ],
+            "model": "B",
+            "ci_over": "series",
+            "weight_share": 0.14967921991266717
+          },
+          "discount 0-10%": {
+            "shift": 0.07761299839881537,
+            "ci95": [
+              0.04663502210541416,
+              0.12066187664053697
+            ],
+            "model": "B",
+            "ci_over": "series",
+            "weight_share": 0.2085696525885925
+          },
+          "discount 10-20%": {
+            "shift": 0.23301969938962386,
+            "ci95": [
+              0.136902307576301,
+              0.3322935028815869
+            ],
+            "model": "B",
+            "ci_over": "series",
+            "weight_share": 0.09520654413892443
+          },
+          "discount >20%": {
+            "shift": 0.7862567296335519,
+            "ci95": [
+              0.5039987989818002,
+              1.161040013184032
+            ],
+            "model": "B",
+            "ci_over": "series",
+            "weight_share": 0.019792628306586704
+          }
+        },
+        "reference_ratio_model_a": 0.9939514345747279
+      },
+      "cat_21": {
+        "n_series": 42,
+        "n_series_days": 3155,
+        "effects": {
+          "dow_sat": {
+            "shift": 0.28758031163147657,
+            "ci95": [
+              0.21443274150897582,
+              0.377702793221153
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "dow_sun": {
+            "shift": 0.28989423209813,
+            "ci95": [
+              0.17564899428239053,
+              0.4025190274530508
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "weekday_public_holiday": {
+            "shift": 0.29776704014181177,
+            "ci95": [
+              0.17080029731259488,
+              0.4868328852387854
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "rain_moderate": {
+            "shift": 0.008611008367691872,
+            "ci95": [
+              -0.04845332127793137,
+              0.05762992146435163
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "rain_heavy": {
+            "shift": -0.05068857516950282,
+            "ci95": [
+              -0.11598425804399669,
+              0.00972467580538868
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "temp_colder": {
+            "shift": -0.06346093295956778,
+            "ci95": [
+              -0.15849454150233688,
+              0.04468036793986188
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "temp_warmer": {
+            "shift": -0.08450282011670188,
+            "ci95": [
+              -0.25981434522556013,
+              0.10007470705092163
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "promotion": {
+            "shift": 0.019676218824527414,
+            "ci95": [
+              -0.14776902655017007,
+              0.12084319614252671
+            ],
+            "model": "B",
+            "ci_over": "series",
+            "weight_share": 0.09182665422382706
+          },
+          "discount 0-10%": {
+            "shift": 0.08781305541840467,
+            "ci95": [
+              0.03677986667506882,
+              0.15098416140528428
+            ],
+            "model": "B",
+            "ci_over": "series",
+            "weight_share": 0.09279829824707458
+          },
+          "discount 10-20%": {
+            "shift": 0.07046054387869671,
+            "ci95": [
+              -0.06776881921351664,
+              0.2485244070217025
+            ],
+            "model": "B",
+            "ci_over": "series",
+            "weight_share": 0.06927911613038273
+          },
+          "discount >20%": {
+            "shift": 1.0844841898742192,
+            "ci95": [
+              0.337032777658037,
+              3.585492322613264
+            ],
+            "model": "B",
+            "ci_over": "series",
+            "weight_share": 0.005575489817822528
+          }
+        },
+        "reference_ratio_model_a": 0.9297509657196658
+      },
+      "cat_18": {
+        "n_series": 35,
+        "n_series_days": 2976,
+        "effects": {
+          "dow_sat": {
+            "shift": 0.1824432408295034,
+            "ci95": [
+              0.048517902978806364,
+              0.290827476981417
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "dow_sun": {
+            "shift": 0.19429116647133418,
+            "ci95": [
+              0.08332540386952798,
+              0.2853246424511391
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "weekday_public_holiday": {
+            "shift": 0.07857894250114988,
+            "ci95": [
+              -0.03204919026000946,
+              0.2180610819328205
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "rain_moderate": {
+            "shift": -0.008141362785476784,
+            "ci95": [
+              -0.08370297822719211,
+              0.06327326912266978
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "rain_heavy": {
+            "shift": 0.027968171397298403,
+            "ci95": [
+              -0.16526469514669073,
+              0.12865069572015617
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "temp_colder": {
+            "shift": -0.04494754318252428,
+            "ci95": [
+              -0.12995718839230858,
+              0.08758580658392881
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "temp_warmer": {
+            "shift": -0.11615558815295826,
+            "ci95": [
+              -0.2682396209832677,
+              0.0059928127687491626
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "promotion": {
+            "shift": 0.3001903723424241,
+            "ci95": [
+              0.19018281521723726,
+              0.4042716868179819
+            ],
+            "model": "B",
+            "ci_over": "series",
+            "weight_share": 0.252594324026381
+          },
+          "discount 0-10%": {
+            "shift": 0.11775362802637124,
+            "ci95": [
+              0.070229451094283,
+              0.19771976320987167
+            ],
+            "model": "B",
+            "ci_over": "series",
+            "weight_share": 0.30213173784203134
+          },
+          "discount 10-20%": {
+            "shift": 0.2093089587295183,
+            "ci95": [
+              0.10027306039584184,
+              0.37480393297008757
+            ],
+            "model": "B",
+            "ci_over": "series",
+            "weight_share": 0.14178990892973795
+          },
+          "discount >20%": {
+            "shift": 0.6078745067893859,
+            "ci95": [
+              0.3967362878510511,
+              0.9671581811634725
+            ],
+            "model": "B",
+            "ci_over": "series",
+            "weight_share": 0.018335527158960953
+          }
+        },
+        "reference_ratio_model_a": 0.8995891997743114
+      },
+      "cat_31": {
+        "n_series": 30,
+        "n_series_days": 2426,
+        "effects": {
+          "dow_sat": {
+            "shift": 0.29433700662324674,
+            "ci95": [
+              0.1881623830460833,
+              0.3988944278360563
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "dow_sun": {
+            "shift": 0.27444110583904535,
+            "ci95": [
+              0.09628091929302765,
+              0.4323585877729476
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "weekday_public_holiday": {
+            "shift": 0.06253631016780194,
+            "ci95": [
+              -0.1964198108403334,
+              0.4155642998560139
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "rain_moderate": {
+            "shift": -0.00806885628163958,
+            "ci95": [
+              -0.07723496727357976,
+              0.05792389745222968
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "rain_heavy": {
+            "shift": 0.06915441086325291,
+            "ci95": [
+              -0.048779469021911326,
+              0.5074988816968217
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "temp_colder": {
+            "shift": -0.009654448390360398,
+            "ci95": [
+              -0.2003516280679729,
+              0.2117856976036575
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "temp_warmer": {
+            "shift": -0.11821262699414291,
+            "ci95": [
+              -0.20734447056729907,
+              0.05214671738055678
+            ],
+            "model": "A",
+            "ci_over": "7-day blocks of days"
+          },
+          "promotion": {
+            "shift": 0.34856247808912166,
+            "ci95": [
+              0.14595410288742972,
+              0.47259851467198044
+            ],
+            "model": "B",
+            "ci_over": "series",
+            "weight_share": 0.1283896630454078
+          },
+          "discount 0-10%": {
+            "shift": 0.11566275288141337,
+            "ci95": [
+              0.07068432882924192,
+              0.17965926288115383
+            ],
+            "model": "B",
+            "ci_over": "series",
+            "weight_share": 0.21111234846271063
+          },
+          "discount 10-20%": {
+            "shift": 0.12523323358475258,
+            "ci95": [
+              -0.03410395007029448,
+              0.3703064981884664
+            ],
+            "model": "B",
+            "ci_over": "series",
+            "weight_share": 0.09760159820257122
+          },
+          "discount >20%": {
+            "shift": 0.5144771997152238,
+            "ci95": [
+              -0.06914525488713107,
+              1.240121654586867
+            ],
+            "model": "B",
+            "ci_over": "series",
+            "weight_share": 0.015370327323729532
+          }
+        },
+        "reference_ratio_model_a": 0.9006675966084642
+      }
+    },
+    "robustness_in_stock_days_only_all": {
+      "dow_sat": {
+        "shift": 0.12787912939992258,
+        "ci95": [
+          0.0821656523248962,
+          0.18498567133938185
+        ]
+      },
+      "dow_sun": {
+        "shift": 0.19822914876366002,
+        "ci95": [
+          0.14255178664290688,
+          0.26110478577365714
+        ]
+      },
+      "weekday_public_holiday": {
+        "shift": 0.012128311442652608,
+        "ci95": [
+          -0.057620499766355186,
+          0.18110143637847767
+        ]
+      },
+      "rain_moderate": {
+        "shift": -0.037036683194159654,
+        "ci95": [
+          -0.07093228955249553,
+          -0.006508865913379813
+        ]
+      },
+      "rain_heavy": {
+        "shift": -0.02372396621862334,
+        "ci95": [
+          -0.05592319341898233,
+          0.05888067894976892
+        ]
+      },
+      "temp_colder": {
+        "shift": -0.03490736141505938,
+        "ci95": [
+          -0.08621556775930882,
+          0.0017296526922656486
+        ]
+      },
+      "temp_warmer": {
+        "shift": -0.03312050365358995,
+        "ci95": [
+          -0.11775271062517687,
+          0.024450300142195652
+        ]
+      },
+      "promotion": {
+        "shift": 0.1310574396840449,
+        "ci95": [
+          0.07988060755047544,
+          0.1942093969541788
+        ]
+      },
+      "discount 0-10%": {
+        "shift": 0.0587124486990456,
+        "ci95": [
+          0.02804863707654483,
+          0.08720358701829144
+        ]
+      },
+      "discount 10-20%": {
+        "shift": 0.07200361847969111,
+        "ci95": [
+          0.0010625835182430697,
+          0.13095575464186715
+        ]
+      },
+      "discount >20%": {
+        "shift": 0.683054416685194,
+        "ci95": [
+          0.44931946640988923,
+          0.989120797759447
+        ]
+      }
+    }
+  },
+  "forecast_weather": {
+    "h1": {
+      "weather_lag": {
+        "lgbm_sorted": {
+          "base": {
+            "wape_p50": 0.3183585116415646,
+            "crps_scaled": 0.24385298002000552,
+            "coverage_80": 0.783101494075219,
+            "coverage_90": 0.8814307794215058
+          },
+          "variant": {
+            "wape_p50": 0.32482855755317497,
+            "crps_scaled": 0.24788915140724202,
+            "coverage_80": 0.7916390667549864,
+            "coverage_90": 0.8916243468020902
+          },
+          "delta": {
+            "wape_p50": 0.006470045911610378,
+            "crps_scaled": 0.004036171387236498,
+            "coverage_80": 0.008537572679767402,
+            "coverage_90": 0.010193567380584412
+          },
+          "delta_ci95_over_series": {
+            "wape_p50": [
+              0.004880712773368816,
+              0.00821095907488804
+            ],
+            "crps_scaled": [
+              0.003054984946138184,
+              0.005060002881074439
+            ],
+            "coverage_80": [
+              0.0059965408110694285,
+              0.011043644660337075
+            ],
+            "coverage_90": [
+              0.008334253330389368,
+              0.012273680724221721
+            ]
+          },
+          "delta_ci95_over_target_day_blocks": {
+            "wape_p50": [
+              0.0017867776692960843,
+              0.011615452104224048
+            ],
+            "crps_scaled": [
+              0.00033521730924930483,
+              0.00858797223031982
+            ],
+            "coverage_80": [
+              -0.00551998233605655,
+              0.021012732759255193
+            ],
+            "coverage_90": [
+              0.00421266651946714,
+              0.017847942886582757
+            ]
+          }
+        },
+        "lgbm_conf": {
+          "base": {
+            "wape_p50": 0.318168476374423,
+            "crps_scaled": 0.24360696825962622,
+            "coverage_80": 0.7977110473246486,
+            "coverage_90": 0.8968499300802237
+          },
+          "variant": {
+            "wape_p50": 0.32348288095572736,
+            "crps_scaled": 0.246635081202703,
+            "coverage_80": 0.8067638183557813,
+            "coverage_90": 0.9027011113564437
+          },
+          "delta": {
+            "wape_p50": 0.005314404581304333,
+            "crps_scaled": 0.003028112943076783,
+            "coverage_80": 0.009052771031132667,
+            "coverage_90": 0.005851181276219974
+          },
+          "delta_ci95_over_series": {
+            "wape_p50": [
+              0.003647732786562284,
+              0.007112121973754843
+            ],
+            "crps_scaled": [
+              0.0021343615328612057,
+              0.003924413508459754
+            ],
+            "coverage_80": [
+              0.006771178332229341,
+              0.010892765143151576
+            ],
+            "coverage_90": [
+              0.003806027820710961,
+              0.007656215500110415
+            ]
+          },
+          "delta_ci95_over_target_day_blocks": {
+            "wape_p50": [
+              0.002136213573983169,
+              0.009820572861856725
+            ],
+            "crps_scaled": [
+              0.0008485594825679054,
+              0.006164229020922757
+            ],
+            "coverage_80": [
+              0.002171193052182163,
+              0.016046588650916294
+            ],
+            "coverage_90": [
+              0.0023901523515124645,
+              0.009567969382498043
+            ]
+          }
+        }
+      },
+      "weather_actual": {
+        "lgbm_sorted": {
+          "base": {
+            "wape_p50": 0.3183585116415646,
+            "crps_scaled": 0.24385298002000552,
+            "coverage_80": 0.783101494075219,
+            "coverage_90": 0.8814307794215058
+          },
+          "variant": {
+            "wape_p50": 0.31826991472157035,
+            "crps_scaled": 0.24361086596767542,
+            "coverage_80": 0.8036358283653492,
+            "coverage_90": 0.8958563332597336
+          },
+          "delta": {
+            "wape_p50": -8.85969199942438e-05,
+            "crps_scaled": -0.0002421140523301002,
+            "coverage_80": 0.020534334290130185,
+            "coverage_90": 0.014425553838227745
+          },
+          "delta_ci95_over_series": {
+            "wape_p50": [
+              -0.0013449336485846035,
+              0.001154650315137319
+            ],
+            "crps_scaled": [
+              -0.000998455281333923,
+              0.0005057940581750266
+            ],
+            "coverage_80": [
+              0.01821594170898644,
+              0.023462684919408252
+            ],
+            "coverage_90": [
+              0.012806359019651103,
+              0.01624806800618242
+            ]
+          },
+          "delta_ci95_over_target_day_blocks": {
+            "wape_p50": [
+              -0.0026808101210659546,
+              0.0024483582742788057
+            ],
+            "crps_scaled": [
+              -0.00232016577909723,
+              0.0016168565057344542
+            ],
+            "coverage_80": [
+              0.007764775152719561,
+              0.03409141090748506
+            ],
+            "coverage_90": [
+              0.007118017222344869,
+              0.021380731581658874
+            ]
+          }
+        },
+        "lgbm_conf": {
+          "base": {
+            "wape_p50": 0.318168476374423,
+            "crps_scaled": 0.24360696825962622,
+            "coverage_80": 0.7977110473246486,
+            "coverage_90": 0.8968499300802237
+          },
+          "variant": {
+            "wape_p50": 0.31804274373696323,
+            "crps_scaled": 0.2434371040522701,
+            "coverage_80": 0.8118790019871936,
+            "coverage_90": 0.9056451019356738
+          },
+          "delta": {
+            "wape_p50": -0.00012573263745979668,
+            "crps_scaled": -0.00016986420735612406,
+            "coverage_80": 0.014167954662545057,
+            "coverage_90": 0.00879517185545009
+          },
+          "delta_ci95_over_series": {
+            "wape_p50": [
+              -0.0012142933712228354,
+              0.0010343580664540775
+            ],
+            "crps_scaled": [
+              -0.0008161021476666613,
+              0.0004082168674162304
+            ],
+            "coverage_80": [
+              0.011535843085302172,
+              0.016327187752999205
+            ],
+            "coverage_90": [
+              0.0071198572164569455,
+              0.010524766320747725
+            ]
+          },
+          "delta_ci95_over_target_day_blocks": {
+            "wape_p50": [
+              -0.0017548719888356712,
+              0.0019809617312607775
+            ],
+            "crps_scaled": [
+              -0.001645710711217565,
+              0.0012685067073914813
+            ],
+            "coverage_80": [
+              0.006299219842496509,
+              0.023291565466990537
+            ],
+            "coverage_90": [
+              0.005225583278133494,
+              0.011961801722234483
+            ]
+          }
+        }
+      }
+    },
+    "h3": {
+      "weather_lag": {
+        "lgbm_sorted": {
+          "base": {
+            "wape_p50": 0.2379940519304761,
+            "crps_scaled": 0.18090255652778114,
+            "coverage_80": 0.7768933539412674,
+            "coverage_90": 0.8770092735703245
+          },
+          "variant": {
+            "wape_p50": 0.23928581604056864,
+            "crps_scaled": 0.18134778115200592,
+            "coverage_80": 0.7830370942812983,
+            "coverage_90": 0.8856646058732612
+          },
+          "delta": {
+            "wape_p50": 0.001291764110092547,
+            "crps_scaled": 0.00044522462422477704,
+            "coverage_80": 0.0061437403400309565,
+            "coverage_90": 0.008655332302936691
+          },
+          "delta_ci95_over_series": {
+            "wape_p50": [
+              0.00040886151847534317,
+              0.002235762406292459
+            ],
+            "crps_scaled": [
+              -7.731981513388956e-05,
+              0.0010383444568620173
+            ],
+            "coverage_80": [
+              0.0035548686244203905,
+              0.00865533230293664
+            ],
+            "coverage_90": [
+              0.00654849304482229,
+              0.011089644513137542
+            ]
+          },
+          "delta_ci95_over_target_day_blocks": {
+            "wape_p50": [
+              -0.0012364253982571904,
+              0.0048184375879949115
+            ],
+            "crps_scaled": [
+              -0.0010688856239290702,
+              0.003027734684290685
+            ],
+            "coverage_80": [
+              -0.0016808346213291467,
+              0.01867272024729518
+            ],
+            "coverage_90": [
+              0.0035502686391403445,
+              0.015327150953116986
+            ]
+          }
+        },
+        "lgbm_conf": {
+          "base": {
+            "wape_p50": 0.23721899635480204,
+            "crps_scaled": 0.18021923039972956,
+            "coverage_80": 0.7969860896445131,
+            "coverage_90": 0.8954791344667697
+          },
+          "variant": {
+            "wape_p50": 0.23872754359986798,
+            "crps_scaled": 0.18082751489540838,
+            "coverage_80": 0.8030139103554869,
+            "coverage_90": 0.9025502318392581
+          },
+          "delta": {
+            "wape_p50": 0.0015085472450659387,
+            "crps_scaled": 0.000608284495678818,
+            "coverage_80": 0.006027820710973741,
+            "coverage_90": 0.007071097372488344
+          },
+          "delta_ci95_over_series": {
+            "wape_p50": [
+              0.0003700944554542535,
+              0.0025138221516092917
+            ],
+            "crps_scaled": [
+              -0.0001351053816284954,
+              0.001212113583899018
+            ],
+            "coverage_80": [
+              0.0030303323029366616,
+              0.009139296754250414
+            ],
+            "coverage_90": [
+              0.005078245749613536,
+              0.008984737248840757
+            ]
+          },
+          "delta_ci95_over_target_day_blocks": {
+            "wape_p50": [
+              -0.00028352000961613384,
+              0.004105073616656019
+            ],
+            "crps_scaled": [
+              -0.0009268106648107142,
+              0.0026008314583509107
+            ],
+            "coverage_80": [
+              -0.0005795981452859644,
+              0.013287033270967226
+            ],
+            "coverage_90": [
+              0.004931184220210491,
+              0.009511815667452994
+            ]
+          }
+        }
+      },
+      "weather_actual": {
+        "lgbm_sorted": {
+          "base": {
+            "wape_p50": 0.2379940519304761,
+            "crps_scaled": 0.18090255652778114,
+            "coverage_80": 0.7768933539412674,
+            "coverage_90": 0.8770092735703245
+          },
+          "variant": {
+            "wape_p50": 0.23919314092376298,
+            "crps_scaled": 0.18183560458352402,
+            "coverage_80": 0.7826893353941268,
+            "coverage_90": 0.88612828438949
+          },
+          "delta": {
+            "wape_p50": 0.0011990889932868842,
+            "crps_scaled": 0.0009330480557428744,
+            "coverage_80": 0.005795981452859422,
+            "coverage_90": 0.00911901081916544
+          },
+          "delta_ci95_over_series": {
+            "wape_p50": [
+              -0.0005557037022355139,
+              0.002648410446111314
+            ],
+            "crps_scaled": [
+              -7.387609173884893e-05,
+              0.0019082496608961385
+            ],
+            "coverage_80": [
+              0.00293469860896442,
+              0.008752897990726384
+            ],
+            "coverage_90": [
+              0.00693102782071097,
+              0.011439335394126749
+            ]
+          },
+          "delta_ci95_over_target_day_blocks": {
+            "wape_p50": [
+              -0.001648803131979963,
+              0.004881293939853619
+            ],
+            "crps_scaled": [
+              -0.000566378562262701,
+              0.0029085227416251348
+            ],
+            "coverage_80": [
+              -0.00525410318686978,
+              0.021929203159883223
+            ],
+            "coverage_90": [
+              0.0003679988224037922,
+              0.019261978361669256
+            ]
+          }
+        },
+        "lgbm_conf": {
+          "base": {
+            "wape_p50": 0.23721899635480204,
+            "crps_scaled": 0.18021923039972956,
+            "coverage_80": 0.7969860896445131,
+            "coverage_90": 0.8954791344667697
+          },
+          "variant": {
+            "wape_p50": 0.23945229917789979,
+            "crps_scaled": 0.1820456890548456,
+            "coverage_80": 0.8046754250386399,
+            "coverage_90": 0.9038253477588871
+          },
+          "delta": {
+            "wape_p50": 0.002233302823097749,
+            "crps_scaled": 0.0018264586551160478,
+            "coverage_80": 0.007689335394126751,
+            "coverage_90": 0.008346213292117377
+          },
+          "delta_ci95_over_series": {
+            "wape_p50": [
+              0.00045272417123865265,
+              0.003910517350513948
+            ],
+            "crps_scaled": [
+              0.0008366576050436725,
+              0.0027101479472854675
+            ],
+            "coverage_80": [
+              0.004612635239567223,
+              0.010668469860896417
+            ],
+            "coverage_90": [
+              0.0063166537867079126,
+              0.010684891808346208
+            ]
+          },
+          "delta_ci95_over_target_day_blocks": {
+            "wape_p50": [
+              -3.315494087895507e-05,
+              0.004483577806772412
+            ],
+            "crps_scaled": [
+              0.0010917096801213277,
+              0.0024709396267308947
+            ],
+            "coverage_80": [
+              0.0030450062559799263,
+              0.013492514471012497
+            ],
+            "coverage_90": [
+              0.002820710973724827,
+              0.016367851622874793
+            ]
+          }
+        }
+      }
+    },
+    "base_reproduces_results_forecast": {
+      "wape_p50": {
+        "here": 0.318168476374423,
+        "results_forecast": 0.318168476374423
+      },
+      "crps_scaled": {
+        "here": 0.24360696825962622,
+        "results_forecast": 0.24360696825962622
+      },
+      "coverage_80": {
+        "here": 0.7977110473246486,
+        "results_forecast": 0.7977110473246486
+      },
+      "coverage_90": {
+        "here": 0.8968499300802237,
+        "results_forecast": 0.8968499300802237
+      }
+    },
+    "seed_noise_floor_h1": {
+      "what": "no-weather model refit with LightGBM random_state 1..n vs the default seed",
+      "deltas": [
+        {
+          "wape_p50": 0.00015797837771874823,
+          "crps_scaled": -7.61300315543223e-05,
+          "coverage_80": -0.0001471995289615835,
+          "coverage_90": -0.00040479870464416035
+        },
+        {
+          "wape_p50": 0.0008293860226644134,
+          "crps_scaled": -9.341296572634716e-05,
+          "coverage_80": -0.0007727975270479526,
+          "coverage_90": -0.00040479870464416035
+        }
+      ],
+      "max_abs_delta": {
+        "wape_p50": 0.0008293860226644134,
+        "crps_scaled": 9.341296572634716e-05,
+        "coverage_80": 0.0007727975270479526,
+        "coverage_90": 0.00040479870464416035
+      }
+    },
+    "weather_columns": [
+      "precpt",
+      "avg_temperature",
+      "avg_humidity",
+      "avg_wind_level",
+      "temp_minus_trailing14",
+      "precpt_minus_trailing14"
+    ],
+    "note": "weather_actual uses the observed weather of the target day: what a perfect weather forecast would add. weather_lag uses only weather known on the order day."
+  },
+  "replay": {
+    "config": {
+      "shelf_life": 3,
+      "margin": 0.3,
+      "lead": 1,
+      "review": 1,
+      "pack": 6.0,
+      "cap_mult": 2.0,
+      "switch": 0.6,
+      "salvage": 0.0,
+      "policy": "d (shelf-aware newsvendor on conformal LightGBM quantiles)",
+      "matched": "order-up-to the conformal quantile level that gives base d's fill rate",
+      "target_fill_rate_pct": 94.30275138632562
+    },
+    "policies": {
+      "base": {
+        "d": {
+          "waste_pct": 0.9859521433204647,
+          "fill_rate_pct": 94.30275138632562,
+          "lost_sales_pct": 5.697248613674387,
+          "gross_margin": 103949.0857889643,
+          "profit_after_switch_penalty": 100091.43883452778
+        },
+        "d_matched": {
+          "waste_pct": 1.4413148211722693,
+          "fill_rate_pct": 94.30186231794451,
+          "lost_sales_pct": 5.698137682055511,
+          "gross_margin": 102789.41159062882,
+          "profit_after_switch_penalty": 98931.16264176214
+        }
+      },
+      "weather_lag": {
+        "d": {
+          "waste_pct": 1.0116994809875726,
+          "fill_rate_pct": 94.31296086508124,
+          "lost_sales_pct": 5.687039134918789,
+          "gross_margin": 103895.10082134584,
+          "profit_after_switch_penalty": 100044.36677650809
+        },
+        "d_matched": {
+          "waste_pct": 1.512874911538971,
+          "fill_rate_pct": 94.30410664235052,
+          "lost_sales_pct": 5.695893357649498,
+          "gross_margin": 102608.79095450067,
+          "profit_after_switch_penalty": 98752.0616534143
+        }
+      },
+      "weather_actual": {
+        "d": {
+          "waste_pct": 1.0464433078341406,
+          "fill_rate_pct": 94.42723110581338,
+          "lost_sales_pct": 5.5727688941866536,
+          "gross_margin": 103932.78615255808,
+          "profit_after_switch_penalty": 100159.42528836142
+        },
+        "d_matched": {
+          "waste_pct": 1.4868447177846047,
+          "fill_rate_pct": 94.30175549490268,
+          "lost_sales_pct": 5.698244505097339,
+          "gross_margin": 102672.85301965664,
+          "profit_after_switch_penalty": 98814.53174015989
+        }
+      }
+    },
+    "matched_quantile_level": {
+      "base": 0.9290424041748048,
+      "weather_lag": 0.9247547149658202,
+      "weather_actual": 0.9219602508544921
+    },
+    "paired_vs_base": {
+      "weather_lag": {
+        "d": {
+          "waste_pp": 0.025747337667107906,
+          "fill_rate_pp": 0.010209478755612622,
+          "profit_after_penalty_pct": -0.04702905519972944,
+          "ci95_over_series": {
+            "waste_pp": [
+              -0.0017991997427343996,
+              0.05161390451364752
+            ],
+            "fill_rate_pp": [
+              -0.022158807769413612,
+              0.04575243171791426
+            ],
+            "profit_after_penalty_pct": [
+              -0.14890731782055583,
+              0.05161842652183811
+            ]
+          }
+        },
+        "d_matched": {
+          "waste_pp": 0.07156009036670175,
+          "fill_rate_pp": 0.002244324406007081,
+          "profit_after_penalty_pct": -0.18103596841005754,
+          "ci95_over_series": {
+            "waste_pp": [
+              0.036582934510497045,
+              0.1035172251594311
+            ],
+            "fill_rate_pp": [
+              -0.039363829806467264,
+              0.03769155960665811
+            ],
+            "profit_after_penalty_pct": [
+              -0.3079110946896776,
+              -0.05627089646208959
+            ]
+          }
+        }
+      },
+      "weather_actual": {
+        "d": {
+          "waste_pp": 0.06049116451367598,
+          "fill_rate_pp": 0.12447971948775205,
+          "profit_after_penalty_pct": 0.0679243446045632,
+          "ci95_over_series": {
+            "waste_pp": [
+              0.03334952133910845,
+              0.09332964862503138
+            ],
+            "fill_rate_pp": [
+              0.09116870074863996,
+              0.1652932048777888
+            ],
+            "profit_after_penalty_pct": [
+              -0.01611063418246985,
+              0.1612109691961631
+            ]
+          }
+        },
+        "d_matched": {
+          "waste_pp": 0.04552989661233542,
+          "fill_rate_pp": -0.00010682304183262659,
+          "profit_after_penalty_pct": -0.11789096427035872,
+          "ci95_over_series": {
+            "waste_pp": [
+              0.012642991343623849,
+              0.07772389996644163
+            ],
+            "fill_rate_pp": [
+              -0.04256709338823334,
+              0.03957028238020079
+            ],
+            "profit_after_penalty_pct": [
+              -0.22891155778401426,
+              -0.0007938280075742198
+            ]
+          }
+        }
+      }
+    }
+  },
+  "takeaways": [
+    "All 647 series: Saturdays vs Mondays: demand +22.3% (95% CI +14.5% to +29.9%; CI excludes 0) of the series' own baseline.",
+    "All 647 series: Sundays vs Mondays: demand +29.2% (95% CI +19.2% to +38.1%; CI excludes 0) of the series' own baseline.",
+    "All 647 series: weekday public holidays (6 days) vs normal weekdays: demand +13.9% (95% CI +1.5% to +33.3%; CI excludes 0) of the series' own baseline.",
+    "All 647 series: heavy-rain days (top 10% of store-days) vs below-median rain: demand -3.2% (95% CI -8.1% to +7.3%; CI includes 0) of the series' own baseline.",
+    "All 647 series: moderate-rain days vs below-median rain: demand -2.7% (95% CI -8.2% to +1.0%; CI includes 0) of the series' own baseline.",
+    "All 647 series: days >1 C warmer than their fortnight: demand -13.6% (95% CI -23.0% to -5.2%; CI excludes 0) of the series' own baseline.",
+    "All 647 series: days >1 C colder than their fortnight: demand -4.3% (95% CI -10.2% to +0.7%; CI includes 0) of the series' own baseline.",
+    "All 647 series: promotion days (activity_flag) vs the same item's non-promotion baseline, same day: demand +18.7% (95% CI +13.9% to +23.6%; CI excludes 0) of the series' own baseline.",
+    "All 647 series: price cut >20% vs full price, same day, promotion held fixed: demand +69.9% (95% CI +56.4% to +85.0%; CI excludes 0) of the series' own baseline.",
+    "Robustness, in-stock days only (no recovered demand): weekday public holiday +1.2% (95% CI -5.8% to +18.1%; CI includes 0), vs +13.9% on all days; in-stock days under-sample high-demand days, so both are shown.",
+    "Robustness, in-stock days only (no recovered demand): temp warmer -3.3% (95% CI -11.8% to +2.4%; CI includes 0), vs -13.6% on all days; in-stock days under-sample high-demand days, so both are shown.",
+    "Robustness, in-stock days only (no recovered demand): rain heavy -2.4% (95% CI -5.6% to +5.9%; CI includes 0), vs -3.2% on all days; in-stock days under-sample high-demand days, so both are shown.",
+    "Robustness, in-stock days only (no recovered demand): promotion +13.1% (95% CI +8.0% to +19.4%; CI excludes 0), vs +18.7% on all days; in-stock days under-sample high-demand days, so both are shown.",
+    "Across the 7 category groups with >= 30 series, the promotion shift ranges from +1.4% (cat_20) to +34.9% (cat_31).",
+    "Across the 7 category groups with >= 30 series, the rain heavy shift ranges from -5.1% (cat_21) to +6.9% (cat_31).",
+    "Confounders: temperature tracks the calendar (corr with day index 0.99), rain is persistent (lag-1 autocorrelation 0.89) and its heavy days cluster in 2024-06-15..2024-07-02; only 6 holidays fall on weekdays; the city is anonymised, so none of this transfers to another climate without new data.",
+    "Forecast with weather lag (h=1, conformal): WAPE +0.53 pp (CI over days +0.21 to +0.98), CRPS +0.30 pp (CI over days +0.08 to +0.62; over series +0.21 to +0.39), 80% coverage +0.91 pp.",
+    "Forecast with weather actual (h=1, conformal): WAPE -0.01 pp (CI over days -0.18 to +0.20), CRPS -0.02 pp (CI over days -0.16 to +0.13; over series -0.08 to +0.04), 80% coverage +1.42 pp.",
+    "For scale: refitting the no-weather model with other random seeds moves CRPS by up to 0.01 pp and WAPE by up to 0.08 pp.",
+    "Replay at matched fill rate (94.30%), weather lag vs no weather: waste +0.072 pp (CI +0.037 to +0.104), profit after penalty -0.18% (CI -0.31 to -0.06).",
+    "Replay at matched fill rate (94.30%), weather actual vs no weather: waste +0.046 pp (CI +0.013 to +0.078), profit after penalty -0.12% (CI -0.23 to -0.00)."
+  ],
+  "runtime_seconds": 77
+}

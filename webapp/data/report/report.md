@@ -27,6 +27,7 @@ The client sent one extract: hourly sales per item per store, with an hourly out
 | | What we got |
 |---|---|
 | 🗂️ Source | FreshRetailNet-50K, Hugging Face revision `c374e85`, licence **CC BY 4.0** ([Wang et al.](https://arxiv.org/abs/2505.16319), arXiv 2505.16319). Public data, used as the client's extract |
+| 🌏 Origin | Dingdong Maicai, an online grocer headquartered in Shanghai, China. The 18 cities are anonymised; city 0 has 290 of the 898 stores. Its weather points to the Shanghai/Jiangsu/Zhejiang region, not to one city ([below](#-calendar-weather-and-promotions)) |
 | 🏬 Stores | City 0, stores **18, 182, 235 and 263**, with 164, 160, 162 and 161 SKUs: every SKU kept |
 | 📈 Series | **647** store-SKU series, **62,759** series-days |
 | 📅 Days | 97 days, 2024-03-28 to 2024-07-02 (90 training days plus 7 evaluation days in the source) |
@@ -69,13 +70,14 @@ The client sent one extract: hourly sales per item per store, with an hourly out
 
 ![Audit: stockout hours per day, stockout share by hour, ADI against CV², and the daily total with the stockout share](figures/audit.png)
 
-🪤 **Five more traps, each found in the results:**
+🪤 **Six more traps, each found in the results:**
 
 - **(a) The scoring trap.** Scored only on stockout-free days, the model trained on raw sales looks best: WAPE 27.5% against 30.2% for the same model on recovered demand. Stockout-free days are quiet days, and quiet days reward a model that under-forecasts. That score is not used for any decision.
 - **(b) The waste-looks-good trap.** The naive rule (7-day mean of sales) has only 0.15% waste, at a 72.4% fill rate. It wastes little because it runs out. Waste is only comparable at equal availability (section 5).
 - **(c) The feedback loop.** Ordering what you sold last week (policy a2, the naive rule fed by its own sales) collapses to a 55.9% fill rate: each stockout lowers the next order.
 - **(d) Night flags.** Flags outside 06:00 to 22:00 are frequent and are not used; only the 16 store hours count as censored.
 - **(e) Units.** `sale_amount` is normalised, so every money figure is a formula, not an amount (section 6).
+- **(f) The holiday flag.** China moves working days around public holidays (make-up working days, 调休). `holiday_flag` matches the official 2024 calendar on 95 of 97 days but marks two make-up working days as days off: **2024-04-28** (Sun) and **2024-05-11** (Sat). The third, 2024-04-07, is correctly a working day, so the flag is inconsistent, and all 18 cities share it. Demand on make-up days is +14.2% against normal weekdays (95% CI +10.4% to +18.4%), inside the normal-weekday range and below every normal Sunday: a model reading the flag treats working days as days off.
 
 ## ⚙️ 3. Method: built around the trap
 
@@ -205,6 +207,27 @@ These are the orders in the console's [Orders tab](https://freshorder.dzaky.ai.i
 Currency at price 1.00 per unit, summed over 647 series and 38 days. The textbook newsvendor (c1) reaches only 75.9% fill rate: charging a leftover unit the full overage cost under-orders when the unit can still sell tomorrow.
 
 ![Replay: waste, fill rate and profit by policy, and the waste against fill-rate frontier](figures/policies.png)
+
+### 🗓️ Calendar, weather and promotions
+
+Each item's recovered demand against its own normal days (`scripts/context_effects.py`, `scripts/local_context.py`); descriptive, not causal.
+
+| What moves demand | Change | 95% CI |
+|---|---:|---:|
+| Saturday vs Monday | +22.3% | +14.5% to +29.9% |
+| Sunday vs Monday | +29.2% | +19.2% to +38.1% |
+| Item on promotion | +18.7% | +13.9% to +23.6% |
+| Price cut over 20% | +69.9% | +56.4% to +85.0% |
+| Public holiday on a weekday | +13.9% | +1.5% to +33.3% |
+| Heavy rain | −3.2% | −8.1% to +7.3% |
+| Day over 1 °C warmer than its fortnight | −13.6% | −23.0% to −5.2% |
+
+- **Weekends, promotions and price cuts move demand most.** The holiday and the warm-day effects are the least reliable: on in-stock days only they shrink to +1.2% and −3.3%, with intervals that include zero.
+- **Weather does not help the order.** With the weather known on the order day as extra inputs, the replay at the same fill rate (94.30%) wastes 0.072 points more and makes 0.18% less profit (95% CI −0.31% to −0.06%).
+- **Holidays lift demand less than weekends:** +19.2% on public-holiday days against +28.1% on ordinary weekend days. The 618 shopping-festival run-up shows no effect (−0.1%).
+- **City 0 is not identified.** Its daily weather was matched against the Open-Meteo archive for 19 candidate cities (cited Dingdong cities, plus cities it left as controls). Shanghai scores best (0.276) but Nantong is at 0.275, and Shanghai stays first in only 26% of bootstrap runs; a Shanghai/Jiangsu/Zhejiang city is first in 99% (daily) and 94% (weekly). The dataset's weather looks smoothed: day-to-day temperature anomalies have a lag-1 autocorrelation of 0.00, against 0.39 to 0.71 in the real weather of the candidates.
+
+![The official 2024 calendar against the dataset's holiday flag, and demand by day](figures/calendar_vs_flag.png)
 
 ## 🎯 5. How accurate is it?
 
@@ -473,6 +496,7 @@ erDiagram
 - **Public data, not the client's market.** Chinese online-grocery data from one retailer in 2024. Assortment, shelf life, delivery rhythm and customer behaviour differ elsewhere; the method transfers, the numbers do not.
 - **Costs, packs, shelf life and lead time are assumed.** They are swept, not measured.
 - **Recovered demand is a model.** Its test blanks hours at random; the error on real stockouts, which happen on busy days, is unknown and could go either way.
+- **The city is anonymised.** City 0 is likely in the Shanghai/Jiangsu/Zhejiang region, but no single city is confirmed, so local weather cannot be joined to it with confidence.
 - **Short window, few stores.** 97 days, 4 stores in one city, 38 counted days in the replay; the bootstrap resamples series, so it ignores the uncertainty of the days.
 - **The replay does not close the loop.** Forecasts feed on recovered demand from the extract, not on the replay's own stockouts. In production the uncensoring step has to run continuously.
 - **Single-SKU decisions.** No shared shelf, truck or supplier constraints, no substitution between SKUs, no markdowns; customers take the oldest unit (FIFO is optimistic).

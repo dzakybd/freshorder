@@ -43,7 +43,7 @@ This is an experiment with reproducible scripts, not an installable tool: it mea
 >
 > - **Data:** [FreshRetailNet-50K](https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-50K) (CC BY 4.0): hourly sales of perishable SKUs in Chinese online-grocery stores, with an hourly stockout flag. I use all 161 SKUs of each of 4 stores in one city: 647 series, 97 days.
 > - **What it shows:** 44.7% of series-days had at least one stockout hour. Recovering the hidden demand moves the daily error of a stockout day from 34.2% to 19.0% on a test with known answers. LightGBM quantile models cross on 37.7% of forecasts, sorting fixes that, and conformal recalibration moves 80% interval coverage from 78.3% to 79.8%. A newsvendor that knows a unit has several days of shelf life earns 1.3 to 1.9% more profit than a naive or safety-stock rule at the same fill rate, and cuts waste by 34 to 43%. When shelf life is one or two days, or lead time is two days, the gap is far larger.
-> - **Honest framing:** the data is public Chinese e-grocery data, not an Indonesian supermarket. It has no costs, no pack sizes and no shelf lives, so all of those are assumptions, stated and swept. "True demand" in the replay is itself an estimate.
+> - **Honest framing:** the data is public Chinese online-grocery data from one retailer (Dingdong Maicai), not a store-based supermarket. It has no costs, no pack sizes and no shelf lives, so all of those are assumptions, stated and swept. "True demand" in the replay is itself an estimate.
 > - **What it is not:** a forecast of what a retailer would save. Gains are measured against policies I wrote.
 
 ## What each script answers
@@ -55,6 +55,8 @@ This is an experiment with reproducible scripts, not an installable tool: it mea
 | Do sales understate demand because items run out? By how much? | `audit.py`, `uncensor.py` |
 | Are the quantile forecasts consistent and calibrated, or do they cross and under-cover? | `forecast.py` |
 | Does a wrong book stock cost money, and does a filter on counts fix it? | `stock_hmm.py` (synthetic) |
+| What moves demand (weekday, holiday, rain, heat, promotion, discount), and does weather help the forecast and the order? | `context_effects.py` |
+| Does the holiday flag match the official 2024 China calendar, and which city is city 0? | `local_context.py` |
 
 ## How it works, step by step
 
@@ -86,6 +88,8 @@ The forecast files for horizons 2 to 5 exist because the ordering rule needs the
 ## Data used
 
 - **FreshRetailNet-50K**, Dingdong-Inc, Hugging Face revision `c374e85975c82816c495acfa904cc55ab14a47d3`. 50,000 store-SKU series, 898 stores in 18 cities, 865 perishable SKUs, 90 training days plus 7 evaluation days (2024-03-28 to 2024-07-02), hourly sales and hourly out-of-stock flags, plus discount, holiday and activity flags and weather. Released 5 August 2025. **Licence: CC BY 4.0** (read from the dataset card by `fetch.py`, also recorded in `results/fetch/metrics.json`). Paper: Wang et al., [arXiv:2505.16319](https://arxiv.org/abs/2505.16319). Downloaded only with `huggingface_hub`.
+- **Where it comes from.** Dingdong Maicai (叮咚买菜), an online grocer headquartered in Shanghai, China. The 18 cities are anonymised (`city_id` 0-17, no coordinates). City 0 has 290 of the 898 stores. Matching its daily weather against the Open-Meteo archive for 19 candidate cities narrows it to the Shanghai/Jiangsu/Zhejiang region (first in 99% of daily bootstrap runs, 94% of weekly ones), not to one city: Shanghai scores best day by day (0.276) but Nantong is at 0.275. The dataset's weather looks smoothed, which caps the match (`local_context.py`, `results/local/metrics.json`).
+- **Calendar trap.** `holiday_flag` matches the official 2024 calendar (State Council notice) on 95 of 97 days, but marks the make-up working days 2024-04-28 and 2024-05-11 as days off.
 - **My subset:** city 0, the 4 stores with the most SKUs (store ids 18, 182, 235, 263; 164, 160, 162 and 161 SKUs), every SKU kept. 647 series, 62,759 series-days, none missing.
 - **Units.** `sale_amount` is "after global normalization (multiplied by a specific coefficient)", so the real unit is unknown. The scripts multiply by 10 and call that "units"; a typical series sells 7.7 units a day (p10 4.4, p90 23.9). Every cost, price and pack size below is stated in those units.
 
@@ -297,7 +301,7 @@ A drifting book stock costs 14.5 points of fill rate and 24.6% of profit (75,769
 
 ## Limits, in one place
 
-- **Not Indonesia.** This is Chinese online-grocery data from one retailer in 2024. Assortment, shelf life, delivery rhythm and customer behaviour differ from an Indonesian supermarket. The scripts run on any data with the same columns, but no number here transfers.
+- **One Chinese online grocer.** This is online-grocery data from one retailer (Dingdong Maicai) in 2024, in one anonymised city. Assortment, shelf life, delivery rhythm and customer behaviour differ in other markets and in store-based supermarkets. The scripts run on any data with the same columns, but no number here transfers.
 - **Costs, packs, shelf life and lead time are assumed.** They are swept, not measured.
 - **Recovered demand is a model.** Its test uses random masks; its real-stockout error is unknown.
 - **Short window, few stores.** 97 days, 4 stores in one city, 38 counted days in the replay.
@@ -308,9 +312,10 @@ A drifting book stock costs 14.5 points of fill rate and 24.6% of profit (75,769
 ## Layout
 
 ```
-scripts/                 fetch, audit, uncensor, forecast, order, simulate, stock_hmm, fresh_core
+scripts/                 fetch, audit, uncensor, forecast, order, simulate, stock_hmm, fresh_core, context_effects, local_context
 tests/                   test_core.py (17 tests: newsvendor math, pack rounding, FIFO ageing, conformal coverage, crossing), test_load.py, test_api.py
 results/                 metrics.json and figures from the runs described here
+context/local/           2024 China holiday calendar, its sources, and the Open-Meteo weather cache for the city match
 docs/                    write-up drafts, console spec and API contract
 report.md                client readout, rendered by the console's Report tab
 pipeline/                freshops loader (load, export, pilot, site), sql/schema.sql, report scripts

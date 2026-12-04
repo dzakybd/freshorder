@@ -382,6 +382,187 @@ def build_run_metrics(results: Path) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+# --------------------------------------------------------------------------------------------- what moves demand
+# scripts/context_effects.py factor keys -> (kind, plain label). Shifts are stored in % (100 x the metrics' fraction).
+CONTEXT_FACTORS = {
+    "dow_sat": ("calendar", "Saturday vs Monday"),
+    "dow_sun": ("calendar", "Sunday vs Monday"),
+    "weekday_public_holiday": ("calendar", "Public holiday on a weekday"),
+    "rain_moderate": ("weather", "Moderate rain"),
+    "rain_heavy": ("weather", "Heavy rain (top 10% of store-days)"),
+    "temp_colder": ("weather", "Day more than 1 °C colder than its fortnight"),
+    "temp_warmer": ("weather", "Day more than 1 °C warmer than its fortnight"),
+    "promotion": ("promotion", "Promotion on the item"),
+    "discount 0-10%": ("promotion", "Price cut up to 10%"),
+    "discount 10-20%": ("promotion", "Price cut 10-20%"),
+    "discount >20%": ("promotion", "Price cut over 20%"),
+}
+CONTEXT_COLS = [
+    "grp", "factor", "kind", "label", "n_series", "shift_pct", "ci_lo_pct", "ci_hi_pct", "model", "ci_over",
+    "in_stock_shift_pct", "in_stock_ci_lo_pct", "in_stock_ci_hi_pct",
+]  # fmt: skip
+
+
+def build_context_effects(path: Path) -> pd.DataFrame:
+    """results/context/metrics.json by_group effects, one row per (group, factor); empty when the file is missing."""
+    if not path.exists():
+        return pd.DataFrame(columns=CONTEXT_COLS)
+    ce = read_json(path)["context_effects"]
+    robust = ce.get("robustness_in_stock_days_only_all", {})
+    rows = []
+    for grp, g in ce["by_group"].items():
+        for factor, e in g["effects"].items():
+            kind, label = CONTEXT_FACTORS[factor]
+            r = robust.get(factor) if grp == "all" else None
+            rows.append(
+                {
+                    "grp": grp,
+                    "factor": factor,
+                    "kind": kind,
+                    "label": label,
+                    "n_series": g["n_series"],
+                    "shift_pct": 100 * e["shift"],
+                    "ci_lo_pct": 100 * e["ci95"][0],
+                    "ci_hi_pct": 100 * e["ci95"][1],
+                    "model": e["model"],
+                    "ci_over": e["ci_over"],
+                    "in_stock_shift_pct": 100 * r["shift"] if r else None,
+                    "in_stock_ci_lo_pct": 100 * r["ci95"][0] if r else None,
+                    "in_stock_ci_hi_pct": 100 * r["ci95"][1] if r else None,
+                }
+            )
+    return pd.DataFrame(rows)[CONTEXT_COLS]
+
+
+# ----------------------------------------------------------------------------- local calendar and city 0 (China, 2024)
+# scripts/local_context.py -> results/local/metrics.json; Open-Meteo archive weather cached in context/local/weather/.
+LOCAL_WEATHER = Path("context/local/weather")
+DS_WEATHER = {"avg_temperature": "temperature", "precpt": "precipitation", "avg_humidity": "humidity"}
+OM_WEATHER = {"temperature_2m_mean": "temperature", "precipitation_sum": "precipitation", "relative_humidity_2m_mean": "humidity"}
+LOCAL_DAY_COLS = [
+    "dt",
+    "day",
+    "weekday",
+    "official",
+    "events",
+    "holiday_flag",
+    "flag_agrees",
+    "demand_index",
+    "demand_index_in_stock",
+]
+CITY_WEATHER_COLS = ["city", "dt", "source", "temperature", "precipitation", "humidity"]
+CITY_MATCH_COLS = [
+    "city", "region", "role", "latitude", "longitude", "daily_rank", "daily_score", "daily_temp_r", "daily_precip_spearman",
+    "daily_humidity_r", "daily_first_share", "weekly_rank", "weekly_score", "weekly_first_share", "sources",
+]  # fmt: skip
+WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+
+
+def official_day_type(day: pd.Timestamp, calendar: list[dict]) -> str:
+    """workday / weekend / public_holiday / makeup_workday, as scripts/local_context.py (a make-up day beats a weekend)."""
+    covers = lambda kind: any(c["kind"] == kind and c["start"] <= day.date().isoformat() <= c["end"] for c in calendar)  # noqa: E731
+    if covers("makeup_workday"):
+        return "makeup_workday"
+    if covers("public_holiday"):
+        return "public_holiday"
+    return "weekend" if day.weekday() >= 5 else "workday"
+
+
+def build_local_days(m: dict | None, sub: pd.DataFrame) -> pd.DataFrame:
+    """One row per day: the official 2024 day type and dated events, the dataset's holiday_flag and the day's demand index."""
+    if not m:
+        return pd.DataFrame(columns=LOCAL_DAY_COLS)
+    cal = m["calendar"]
+    flag = sub.groupby("day").agg(dt=("dt", "first"), holiday_flag=("holiday_flag", "max")).sort_index()
+    if (sub.groupby("day").holiday_flag.nunique() > 1).any():
+        raise ValueError("holiday_flag differs between stores on the same day")
+    idx = m["demand"]["recovered_demand"]["daily_index"]
+    ins = m["demand"]["robustness_observed_sales_in_stock_only"]["daily_index"]
+    if not len(idx) == len(ins) == len(flag):
+        raise ValueError(f"results/local daily_index has {len(idx)} days, the subset {len(flag)}")
+    rows = []
+    for (day, r), di, dii in zip(flag.iterrows(), idx, ins, strict=True):
+        d = pd.Timestamp(r["dt"])
+        off_type = official_day_type(d, cal)
+        iso = d.date().isoformat()
+        events = [c["name"] for c in cal if c["start"] <= iso <= c["end"]]
+        rows.append(
+            {
+                "dt": d.date(),
+                "day": int(day),
+                "weekday": WEEKDAYS[d.weekday()],
+                "official": off_type,
+                "events": "; ".join(events) or None,
+                "holiday_flag": bool(r["holiday_flag"]),
+                "flag_agrees": bool(r["holiday_flag"]) == (off_type in ("weekend", "public_holiday")),
+                "demand_index": di,
+                "demand_index_in_stock": dii,
+            }
+        )
+    return pd.DataFrame(rows)[LOCAL_DAY_COLS]
+
+
+def build_city_weather(root: Path, m: dict | None) -> pd.DataFrame:
+    """Daily weather of dataset city 0 (mean over all its stores in the raw extract) and of each candidate city (Open-Meteo)."""
+    if not m:
+        return pd.DataFrame(columns=CITY_WEATHER_COLS)
+    frames = []
+    hf = root / "data" / "hf" / "data"
+    if (hf / "train.parquet").exists():
+        cols = ["city_id", "store_id", "dt", *DS_WEATHER]
+        t = pd.concat(
+            [pd.read_parquet(hf / f, columns=cols, filters=[("city_id", "==", 0)]) for f in ("train.parquet", "eval.parquet")]
+        )
+        w = t.drop_duplicates(["store_id", "dt"]).groupby("dt")[list(DS_WEATHER)].mean().rename(columns=DS_WEATHER).reset_index()
+        frames.append(w.assign(city="city 0", source="dataset"))
+    for c in m["city0_inference"]["candidates"]:
+        f = root / LOCAL_WEATHER / (c["label"].lower().replace(" ", "_").replace("(", "").replace(")", "") + ".json")
+        if not f.exists():
+            continue
+        daily = read_json(f)["daily"]
+        w = pd.DataFrame({"dt": daily["time"], **{v: daily[k] for k, v in OM_WEATHER.items()}})
+        frames.append(w.assign(city=c["label"], source="open_meteo"))
+    if not frames:
+        return pd.DataFrame(columns=CITY_WEATHER_COLS)
+    out = pd.concat(frames, ignore_index=True)
+    out["dt"] = pd.to_datetime(out.dt).dt.date
+    return out[CITY_WEATHER_COLS]
+
+
+def build_city_match(m: dict | None) -> pd.DataFrame:
+    """How well each candidate city's weather matches dataset city 0, at the daily and the weekly scale."""
+    if not m:
+        return pd.DataFrame(columns=CITY_MATCH_COLS)
+    ci = m["city0_inference"]
+    n_boot = m["method"]["n_boot"]
+    rank = {s: {r["city"]: (i + 1, r) for i, r in enumerate(ci[s]["ranking"])} for s in ("daily", "weekly")}
+    first = {s: ci[s]["bootstrap_first_place_counts"] for s in ("daily", "weekly")}
+    rows = []
+    for c in ci["candidates"]:
+        city = c["label"]
+        (dr, d), (wr, w) = rank["daily"][city], rank["weekly"][city]
+        rows.append(
+            {
+                "city": city,
+                "region": d["region"],
+                "role": c["role"],
+                "latitude": c["geocode"]["latitude"],
+                "longitude": c["geocode"]["longitude"],
+                "daily_rank": dr,
+                "daily_score": d["score"],
+                "daily_temp_r": d["temp_r"],
+                "daily_precip_spearman": d["precip_spearman"],
+                "daily_humidity_r": d["humidity_r"],
+                "daily_first_share": first["daily"].get(city, 0) / n_boot,
+                "weekly_rank": wr,
+                "weekly_score": w["score"],
+                "weekly_first_share": first["weekly"].get(city, 0) / n_boot,
+                "sources": ", ".join(c["sources"]),
+            }
+        )
+    return pd.DataFrame(rows)[CITY_MATCH_COLS]
+
+
 # ------------------------------------------------------------------------------------------------------------ all
 def build_all(root: Path = ROOT) -> dict[str, pd.DataFrame]:
     """Every table of schema.sql, in foreign-key order."""
@@ -396,6 +577,7 @@ def build_all(root: Path = ROOT) -> dict[str, pd.DataFrame]:
     replay_days, replay_summary = build_replay(ledger, series, sim)
     write_store_metrics(replay_summary, sim, results / "replay_by_store" / "metrics.json")
     pilot_path = results / "pilot" / "metrics.json"
+    local = read_json(results / "local" / "metrics.json") if (results / "local" / "metrics.json").exists() else None
     if not pilot_path.exists():
         pilot_mod.write(pilot_mod.compute(ledger, series, sim), pilot_path)
     return {
@@ -412,5 +594,9 @@ def build_all(root: Path = ROOT) -> dict[str, pd.DataFrame]:
         "stock_modes": build_stock_modes(read_json(results / "stock_hmm" / "metrics.json")),
         "stock_trace": build_stock_trace(data / "stock_trace.parquet"),
         "pilot_readout": build_pilot_readout(read_json(pilot_path)),
+        "context_effects": build_context_effects(results / "context" / "metrics.json"),
+        "local_days": build_local_days(local, sub),
+        "city_weather": build_city_weather(root, local),
+        "city_match": build_city_match(local),
         "run_metrics": build_run_metrics(results),
     }

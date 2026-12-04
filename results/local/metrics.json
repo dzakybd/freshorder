@@ -1,0 +1,2253 @@
+{
+  "method": {
+    "scope": "city 0, stores 18/182/235/263, 647 series, 2024-03-28..2024-07-02 (demand); all 18 cities (flag check, weather match)",
+    "calendar": "context/local/calendar_cn_2024.csv; sources in context/local/sources.json",
+    "day_off_rule": "off = weekend or public holiday, unless it is a make-up working day",
+    "demand_baseline": "per series: mean recovered demand on promotion-free normal weekdays within 7 days either side, day excluded, >= 4 such days; day index = sum(demand)/sum(baseline) over promotion-free series-days",
+    "demand_ci": "bootstrap over series; and over 7-day blocks of days for classes with >= 6 days",
+    "city_match": "per dataset city: mean over its stores of daily weather; vs Open-Meteo archive daily weather at each candidate's geocoded coordinates. score = mean(Pearson r of temperature, Spearman of rain, Pearson r of humidity). daily scale: temperature/humidity anomalies vs the centred 15-day mean, raw daily rain. weekly scale: anomalies vs the centred 31-day mean, then centred 7-day means (rain: 7-day mean). Separation: share of 7-day block bootstraps of days keeping the top candidate (or its region) first. A city is named only if it is first at both scales in >= 95% of bootstraps.",
+    "separation_threshold": 0.95,
+    "n_boot": 300,
+    "weather_attribution": "Weather data by Open-Meteo.com (https://open-meteo.com/), CC BY 4.0"
+  },
+  "calendar": [
+    {
+      "kind": "public_holiday",
+      "name": "Qingming Festival",
+      "start": "2024-04-04",
+      "end": "2024-04-06",
+      "source": "gov_2024_holidays",
+      "verified": "yes",
+      "note": "清明节：4月4日至6日放假调休，共3天",
+      "source_url": "https://www.gov.cn/zhengce/content/202310/content_6911527.htm"
+    },
+    {
+      "kind": "makeup_workday",
+      "name": "Qingming make-up working day (Sun)",
+      "start": "2024-04-07",
+      "end": "2024-04-07",
+      "source": "gov_2024_holidays",
+      "verified": "yes",
+      "note": "4月7日（星期日）上班",
+      "source_url": "https://www.gov.cn/zhengce/content/202310/content_6911527.htm"
+    },
+    {
+      "kind": "makeup_workday",
+      "name": "Labour Day make-up working day (Sun)",
+      "start": "2024-04-28",
+      "end": "2024-04-28",
+      "source": "gov_2024_holidays",
+      "verified": "yes",
+      "note": "4月28日（星期日）上班",
+      "source_url": "https://www.gov.cn/zhengce/content/202310/content_6911527.htm"
+    },
+    {
+      "kind": "public_holiday",
+      "name": "Labour Day",
+      "start": "2024-05-01",
+      "end": "2024-05-05",
+      "source": "gov_2024_holidays",
+      "verified": "yes",
+      "note": "劳动节：5月1日至5日放假调休，共5天",
+      "source_url": "https://www.gov.cn/zhengce/content/202310/content_6911527.htm"
+    },
+    {
+      "kind": "makeup_workday",
+      "name": "Labour Day make-up working day (Sat)",
+      "start": "2024-05-11",
+      "end": "2024-05-11",
+      "source": "gov_2024_holidays",
+      "verified": "yes",
+      "note": "5月11日（星期六）上班",
+      "source_url": "https://www.gov.cn/zhengce/content/202310/content_6911527.htm"
+    },
+    {
+      "kind": "public_holiday",
+      "name": "Dragon Boat Festival",
+      "start": "2024-06-08",
+      "end": "2024-06-10",
+      "source": "gov_2024_holidays",
+      "verified": "yes",
+      "note": "端午节：6月10日放假，与周末连休 (Jun 10 Mon off, joined to the Sat-Sun weekend; no make-up day)",
+      "source_url": "https://www.gov.cn/zhengce/content/202310/content_6911527.htm"
+    },
+    {
+      "kind": "commerce",
+      "name": "618 festival: Tmall sales open (20:00)",
+      "start": "2024-05-20",
+      "end": "2024-05-20",
+      "source": "cnbc_618_2024",
+      "verified": "yes",
+      "note": "Tmall started its 618 deals as early as May 20",
+      "source_url": "https://www.cnbc.com/2024/06/20/chinas-618-e-commerce-festival-sees-a-decline-in-sales-for-the-first-time-in-8-years.html"
+    },
+    {
+      "kind": "commerce",
+      "name": "618 festival: JD sales open (20:00)",
+      "start": "2024-05-31",
+      "end": "2024-05-31",
+      "source": "technode_jd_618_2024",
+      "verified": "yes",
+      "note": "JD kicks off at 8 p.m. on May 31; lasts more than two weeks",
+      "source_url": "https://technode.com/2024/05/09/jd-to-start-618-shopping-event-on-may-31-with-streamlined-processes/"
+    },
+    {
+      "kind": "commerce",
+      "name": "618 day (JD founding date)",
+      "start": "2024-06-18",
+      "end": "2024-06-18",
+      "source": "cnbc_618_2024",
+      "verified": "yes",
+      "note": "named after the June 18 founding date of JD.com",
+      "source_url": "https://www.cnbc.com/2024/06/20/chinas-618-e-commerce-festival-sees-a-decline-in-sales-for-the-first-time-in-8-years.html"
+    },
+    {
+      "kind": "commerce",
+      "name": "Mother's Day (second Sunday of May)",
+      "start": "2024-05-12",
+      "end": "2024-05-12",
+      "source": "calendar_rule",
+      "verified": "computed",
+      "note": "date by rule; observed informally in China; relevance to grocery demand [verify]",
+      "source_url": null
+    },
+    {
+      "kind": "commerce",
+      "name": "Father's Day (third Sunday of June)",
+      "start": "2024-06-16",
+      "end": "2024-06-16",
+      "source": "calendar_rule",
+      "verified": "computed",
+      "note": "date by rule; observed informally in China; relevance to grocery demand [verify]",
+      "source_url": null
+    },
+    {
+      "kind": "school",
+      "name": "National college entrance exam (gaokao) starts",
+      "start": "2024-06-07",
+      "end": "2024-06-08",
+      "source": "cctv_gaokao_2024",
+      "verified": "partial",
+      "note": "start 6月7日 verified (13.42 million examinees); the national papers end Jun 8, some provinces run 3-4 days [verify]",
+      "source_url": "https://edu.cctv.com/2024/06/07/ARTIg9YL1ca41WaRkJxy2oeD240607.shtml"
+    },
+    {
+      "kind": "weather_season",
+      "name": "Shanghai enters plum-rain season (入梅)",
+      "start": "2024-06-19",
+      "end": "2024-06-19",
+      "source": "cma_shanghai_meiyu_2024",
+      "verified": "yes",
+      "note": "上海于6月19日正式入梅 (Shanghai Meteorological Bureau via CMA); applies to Shanghai only",
+      "source_url": "https://www.cma.gov.cn/ztbd/2024zt/20240613/2014072109/202406/t20240619_6361379.html"
+    }
+  ],
+  "flag_vs_official": {
+    "n_days": 97,
+    "n_agree": 95,
+    "by_official_type": {
+      "workday": {
+        "n_days": 63,
+        "n_flagged": 0
+      },
+      "weekend": {
+        "n_days": 20,
+        "n_flagged": 20
+      },
+      "public_holiday": {
+        "n_days": 11,
+        "n_flagged": 11
+      },
+      "makeup_workday": {
+        "n_days": 3,
+        "n_flagged": 2
+      }
+    },
+    "disagreements": [
+      {
+        "date": "2024-04-28",
+        "weekday": "Sun",
+        "official": "makeup_workday",
+        "holiday_flag": 1,
+        "error": "flags a working day as off"
+      },
+      {
+        "date": "2024-05-11",
+        "weekday": "Sat",
+        "official": "makeup_workday",
+        "holiday_flag": 1,
+        "error": "flags a working day as off"
+      }
+    ],
+    "flag_equals_weekend_or_public_holiday_ignoring_makeup_days": false,
+    "all_18_cities_share_one_flag_per_day": true
+  },
+  "demand": {
+    "recovered_demand": {
+      "classes": {
+        "normal_weekday": {
+          "n_days": 63,
+          "index": 0.9989815200686137,
+          "shift_vs_normal_weekday": 0.0,
+          "ci95_over_series": [
+            0.0,
+            0.0
+          ],
+          "ci95_over_7day_blocks": [
+            0.0,
+            0.0
+          ]
+        },
+        "normal_saturday": {
+          "n_days": 10,
+          "index": 1.2368759444642174,
+          "shift_vs_normal_weekday": 0.2381369621124365,
+          "ci95_over_series": [
+            0.1965549345792943,
+            0.2775900136936862
+          ],
+          "ci95_over_7day_blocks": [
+            0.18597761305886618,
+            0.294664878440414
+          ]
+        },
+        "normal_sunday": {
+          "n_days": 10,
+          "index": 1.3209867646278897,
+          "shift_vs_normal_weekday": 0.32233353479567817,
+          "ci95_over_series": [
+            0.2707106881726806,
+            0.37804769100708246
+          ],
+          "ci95_over_7day_blocks": [
+            0.262551081002365,
+            0.3929564156463108
+          ]
+        },
+        "normal_weekend": {
+          "n_days": 20,
+          "index": 1.2795138833012187,
+          "shift_vs_normal_weekday": 0.28081837110794305,
+          "ci95_over_series": [
+            0.23659302761656864,
+            0.33039698102578496
+          ],
+          "ci95_over_7day_blocks": [
+            0.24079036087808148,
+            0.3270944293681062
+          ]
+        },
+        "public_holiday_all": {
+          "n_days": 11,
+          "index": 1.1911907488937807,
+          "shift_vs_normal_weekday": 0.19240518964951958,
+          "ci95_over_series": [
+            0.1310846715298517,
+            0.27085916511264374
+          ],
+          "ci95_over_7day_blocks": [
+            0.14269177542475675,
+            0.26880036342828273
+          ]
+        },
+        "makeup_workday_all": {
+          "n_days": 3,
+          "index": 1.1405576478118562,
+          "shift_vs_normal_weekday": 0.14172046719494724,
+          "ci95_over_series": [
+            0.10361340249781326,
+            0.1844145660714096
+          ],
+          "ci95_over_7day_blocks": "not computed (fewer than 6 days)"
+        },
+        "Qingming Festival": {
+          "n_days": 3,
+          "index": 1.1405412739522645,
+          "shift_vs_normal_weekday": 0.1417040766419062,
+          "ci95_over_series": [
+            0.09668671178417965,
+            0.18509798467879057
+          ],
+          "ci95_over_7day_blocks": "not computed (fewer than 6 days)"
+        },
+        "Qingming make-up working day (Sun)": {
+          "n_days": 1,
+          "index": 1.1380500920070573,
+          "shift_vs_normal_weekday": 0.13921035489114142,
+          "ci95_over_series": [
+            0.0935630189485197,
+            0.19644403962055002
+          ],
+          "ci95_over_7day_blocks": "not computed (fewer than 6 days)"
+        },
+        "Labour Day make-up working day (Sun)": {
+          "n_days": 1,
+          "index": 1.1047333711516145,
+          "shift_vs_normal_weekday": 0.1058596670294134,
+          "ci95_over_series": [
+            0.0584549278521076,
+            0.1481134049282029
+          ],
+          "ci95_over_7day_blocks": "not computed (fewer than 6 days)"
+        },
+        "Labour Day": {
+          "n_days": 5,
+          "index": 1.2186086379211125,
+          "shift_vs_normal_weekday": 0.21985103171619635,
+          "ci95_over_series": [
+            0.10557005744228087,
+            0.36504330339814084
+          ],
+          "ci95_over_7day_blocks": "not computed (fewer than 6 days)"
+        },
+        "Labour Day make-up working day (Sat)": {
+          "n_days": 1,
+          "index": 1.1789241785463243,
+          "shift_vs_normal_weekday": 0.18012611330923467,
+          "ci95_over_series": [
+            0.10375917284161917,
+            0.2721078457986834
+          ],
+          "ci95_over_7day_blocks": "not computed (fewer than 6 days)"
+        },
+        "Dragon Boat Festival": {
+          "n_days": 3,
+          "index": 1.1986354270058845,
+          "shift_vs_normal_weekday": 0.19985745774712416,
+          "ci95_over_series": [
+            0.1524829464667885,
+            0.2426597551279026
+          ],
+          "ci95_over_7day_blocks": "not computed (fewer than 6 days)"
+        },
+        "618 festival: Tmall sales open (20:00)": {
+          "n_days": 1,
+          "index": 1.0094203018254668,
+          "shift_vs_normal_weekday": 0.01044942428578266,
+          "ci95_over_series": [
+            -0.03483585512772669,
+            0.05787078222257325
+          ],
+          "ci95_over_7day_blocks": "not computed (fewer than 6 days)"
+        },
+        "618 festival: JD sales open (20:00)": {
+          "n_days": 1,
+          "index": 0.9876124748400306,
+          "shift_vs_normal_weekday": -0.011380636178137005,
+          "ci95_over_series": [
+            -0.048393445563625015,
+            0.02875390297849556
+          ],
+          "ci95_over_7day_blocks": "not computed (fewer than 6 days)"
+        },
+        "618 day (JD founding date)": {
+          "n_days": 1,
+          "index": 1.0326296366176446,
+          "shift_vs_normal_weekday": 0.03368242141928701,
+          "ci95_over_series": [
+            -0.01854475651327403,
+            0.0874038218129749
+          ],
+          "ci95_over_7day_blocks": "not computed (fewer than 6 days)"
+        },
+        "Mother's Day (second Sunday of May)": {
+          "n_days": 1,
+          "index": 1.5495178073316014,
+          "shift_vs_normal_weekday": 0.5510975690773288,
+          "ci95_over_series": [
+            0.3288654794829229,
+            0.8602019889397137
+          ],
+          "ci95_over_7day_blocks": "not computed (fewer than 6 days)"
+        },
+        "Father's Day (third Sunday of June)": {
+          "n_days": 1,
+          "index": 1.2983468661752935,
+          "shift_vs_normal_weekday": 0.2996705545525189,
+          "ci95_over_series": [
+            0.22785336964746494,
+            0.37273318890106033
+          ],
+          "ci95_over_7day_blocks": "not computed (fewer than 6 days)"
+        },
+        "National college entrance exam (gaokao) starts": {
+          "n_days": 2,
+          "index": 1.0954775492545248,
+          "shift_vs_normal_weekday": 0.09659440865260782,
+          "ci95_over_series": [
+            0.05587208525568266,
+            0.15091071674388834
+          ],
+          "ci95_over_7day_blocks": "not computed (fewer than 6 days)"
+        },
+        "618 run-up, normal weekdays 2024-05-20..06-18": {
+          "n_days": 21,
+          "index": 0.9977416565126838,
+          "shift_vs_normal_weekday": -0.00124112761950268,
+          "ci95_over_series": [
+            -0.005809609383339631,
+            0.0033314168455316207
+          ],
+          "ci95_over_7day_blocks": [
+            -0.019608185676610157,
+            0.02071725130797808
+          ]
+        }
+      },
+      "per_day": [
+        {
+          "date": "2024-04-04",
+          "weekday": "Thu",
+          "official": "public_holiday",
+          "holiday_flag": 1,
+          "index": 1.1312742090609655,
+          "shift_vs_normal_weekday": 0.1324275638084531,
+          "normal_same_weekday_type": "workday",
+          "normal_same_weekday_index_range": [
+            0.8566984198486466,
+            1.0495191816508542
+          ],
+          "normal_weekday_index_range": [
+            0.8501743610210266,
+            1.2694476695619705
+          ]
+        },
+        {
+          "date": "2024-04-05",
+          "weekday": "Fri",
+          "official": "public_holiday",
+          "holiday_flag": 1,
+          "index": 1.0878688791590887,
+          "shift_vs_normal_weekday": 0.0889779813788445,
+          "normal_same_weekday_type": "workday",
+          "normal_same_weekday_index_range": [
+            0.9042132469857235,
+            1.0770605458386715
+          ],
+          "normal_weekday_index_range": [
+            0.8501743610210266,
+            1.2694476695619705
+          ]
+        },
+        {
+          "date": "2024-04-06",
+          "weekday": "Sat",
+          "official": "public_holiday",
+          "holiday_flag": 1,
+          "index": 1.2042839528281633,
+          "shift_vs_normal_weekday": 0.20551174234479186,
+          "normal_same_weekday_type": "weekend",
+          "normal_same_weekday_index_range": [
+            1.115680740268651,
+            1.3904823382923925
+          ],
+          "normal_weekday_index_range": [
+            0.8501743610210266,
+            1.2694476695619705
+          ]
+        },
+        {
+          "date": "2024-04-07",
+          "weekday": "Sun",
+          "official": "makeup_workday",
+          "holiday_flag": 0,
+          "index": 1.1380500920070575,
+          "shift_vs_normal_weekday": 0.13921035489114164,
+          "normal_same_weekday_type": "weekend",
+          "normal_same_weekday_index_range": [
+            1.1864186283587062,
+            1.5495178073316023
+          ],
+          "normal_weekday_index_range": [
+            0.8501743610210266,
+            1.2694476695619705
+          ]
+        },
+        {
+          "date": "2024-04-28",
+          "weekday": "Sun",
+          "official": "makeup_workday",
+          "holiday_flag": 1,
+          "index": 1.1047333711516145,
+          "shift_vs_normal_weekday": 0.1058596670294134,
+          "normal_same_weekday_type": "weekend",
+          "normal_same_weekday_index_range": [
+            1.1864186283587062,
+            1.5495178073316023
+          ],
+          "normal_weekday_index_range": [
+            0.8501743610210266,
+            1.2694476695619705
+          ]
+        },
+        {
+          "date": "2024-05-01",
+          "weekday": "Wed",
+          "official": "public_holiday",
+          "holiday_flag": 1,
+          "index": 1.2634675772238952,
+          "shift_vs_normal_weekday": 0.2647557055280818,
+          "normal_same_weekday_type": "workday",
+          "normal_same_weekday_index_range": [
+            0.8501743610210266,
+            1.1695375591938195
+          ],
+          "normal_weekday_index_range": [
+            0.8501743610210266,
+            1.2694476695619705
+          ]
+        },
+        {
+          "date": "2024-05-02",
+          "weekday": "Thu",
+          "official": "public_holiday",
+          "holiday_flag": 1,
+          "index": 0.9761541986072444,
+          "shift_vs_normal_weekday": -0.02285059433311787,
+          "normal_same_weekday_type": "workday",
+          "normal_same_weekday_index_range": [
+            0.8566984198486466,
+            1.0495191816508542
+          ],
+          "normal_weekday_index_range": [
+            0.8501743610210266,
+            1.2694476695619705
+          ]
+        },
+        {
+          "date": "2024-05-03",
+          "weekday": "Fri",
+          "official": "public_holiday",
+          "holiday_flag": 1,
+          "index": 1.037161897177268,
+          "shift_vs_normal_weekday": 0.038219302701447244,
+          "normal_same_weekday_type": "workday",
+          "normal_same_weekday_index_range": [
+            0.9042132469857235,
+            1.0770605458386715
+          ],
+          "normal_weekday_index_range": [
+            0.8501743610210266,
+            1.2694476695619705
+          ]
+        },
+        {
+          "date": "2024-05-04",
+          "weekday": "Sat",
+          "official": "public_holiday",
+          "holiday_flag": 1,
+          "index": 1.2444499654332748,
+          "shift_vs_normal_weekday": 0.24571870493440295,
+          "normal_same_weekday_type": "weekend",
+          "normal_same_weekday_index_range": [
+            1.115680740268651,
+            1.3904823382923925
+          ],
+          "normal_weekday_index_range": [
+            0.8501743610210266,
+            1.2694476695619705
+          ]
+        },
+        {
+          "date": "2024-05-05",
+          "weekday": "Sun",
+          "official": "public_holiday",
+          "holiday_flag": 1,
+          "index": 1.5928394816141578,
+          "shift_vs_normal_weekday": 0.5944634105991828,
+          "normal_same_weekday_type": "weekend",
+          "normal_same_weekday_index_range": [
+            1.1864186283587062,
+            1.5495178073316023
+          ],
+          "normal_weekday_index_range": [
+            0.8501743610210266,
+            1.2694476695619705
+          ]
+        },
+        {
+          "date": "2024-05-11",
+          "weekday": "Sat",
+          "official": "makeup_workday",
+          "holiday_flag": 1,
+          "index": 1.1789241785463254,
+          "shift_vs_normal_weekday": 0.18012611330923578,
+          "normal_same_weekday_type": "weekend",
+          "normal_same_weekday_index_range": [
+            1.115680740268651,
+            1.3904823382923925
+          ],
+          "normal_weekday_index_range": [
+            0.8501743610210266,
+            1.2694476695619705
+          ]
+        },
+        {
+          "date": "2024-06-08",
+          "weekday": "Sat",
+          "official": "public_holiday",
+          "holiday_flag": 1,
+          "index": 1.2218791137660034,
+          "shift_vs_normal_weekday": 0.223124841871029,
+          "normal_same_weekday_type": "weekend",
+          "normal_same_weekday_index_range": [
+            1.115680740268651,
+            1.3904823382923925
+          ],
+          "normal_weekday_index_range": [
+            0.8501743610210266,
+            1.2694476695619705
+          ]
+        },
+        {
+          "date": "2024-06-09",
+          "weekday": "Sun",
+          "official": "public_holiday",
+          "holiday_flag": 1,
+          "index": 1.1465379615611033,
+          "shift_vs_normal_weekday": 0.1477068779834434,
+          "normal_same_weekday_type": "weekend",
+          "normal_same_weekday_index_range": [
+            1.1864186283587062,
+            1.5495178073316023
+          ],
+          "normal_weekday_index_range": [
+            0.8501743610210266,
+            1.2694476695619705
+          ]
+        },
+        {
+          "date": "2024-06-10",
+          "weekday": "Mon",
+          "official": "public_holiday",
+          "holiday_flag": 1,
+          "index": 1.2280113798239818,
+          "shift_vs_normal_weekday": 0.22926335988641444,
+          "normal_same_weekday_type": "workday",
+          "normal_same_weekday_index_range": [
+            0.8749046865232827,
+            1.2694476695619705
+          ],
+          "normal_weekday_index_range": [
+            0.8501743610210266,
+            1.2694476695619705
+          ]
+        }
+      ],
+      "daily_index": [
+        1.0495191816508542,
+        0.9364823011688043,
+        1.2124313341618385,
+        1.2865007025755395,
+        0.8749046865232827,
+        1.039901521798941,
+        0.8501743610210266,
+        1.1312742090609655,
+        1.0878688791590887,
+        1.2042839528281633,
+        1.1380500920070575,
+        1.2694476695619705,
+        1.1033894144211334,
+        0.89274519635334,
+        0.8566984198486466,
+        1.0770605458386715,
+        1.243589549514027,
+        1.3053922127336894,
+        0.9736326494227032,
+        0.9652569273578071,
+        1.1695375591938195,
+        0.9039777340339691,
+        1.039836316461795,
+        1.224948628419923,
+        1.2550424945816832,
+        0.9882126510555357,
+        1.1305176664275118,
+        0.8986482099429265,
+        0.9854574089301859,
+        0.989086053704708,
+        1.27225427319812,
+        1.1047333711516145,
+        0.8831391103207619,
+        0.9982145199936091,
+        1.2634675772238952,
+        0.9761541986072444,
+        1.037161897177268,
+        1.2444499654332748,
+        1.5928394816141578,
+        1.1250032148167597,
+        1.082068159371388,
+        0.9520748462547606,
+        0.957313433676523,
+        0.9902808824054524,
+        1.1789241785463254,
+        1.5495178073316023,
+        0.9893234692508546,
+        1.040194608707297,
+        0.9720974308917731,
+        0.9030813265931413,
+        1.0027961865175907,
+        1.3904823382923925,
+        1.3049496985210043,
+        1.009420301825467,
+        1.0978705258792945,
+        1.0021083519197107,
+        0.9386076160163993,
+        0.9563136625992867,
+        1.322563608699724,
+        1.3165620966687086,
+        1.1256421009760056,
+        1.0707845634164619,
+        0.9258023253248249,
+        0.8849668232740072,
+        0.98761247484003,
+        1.139361557865843,
+        1.1864186283587062,
+        0.982532431811666,
+        1.1087348559849888,
+        1.0271492159039353,
+        0.9901503408273662,
+        0.9789436825671608,
+        1.2218791137660034,
+        1.1465379615611033,
+        1.2280113798239818,
+        1.0238067496193535,
+        0.9123140241498818,
+        0.9075456484562381,
+        0.9042132469857235,
+        1.3060176658474527,
+        1.298346866175293,
+        1.0571306187977123,
+        1.0326296366176453,
+        1.0483985006839949,
+        1.0268581776254233,
+        1.0555073501441539,
+        1.161265999581249,
+        1.2387597434388748,
+        0.8980915784225,
+        1.1237425180326288,
+        0.9434024526484807,
+        0.9975228217165764,
+        0.9843226970620759,
+        1.115680740268651,
+        1.4654189539865652,
+        1.0098955838782144,
+        1.0488435293179266
+      ],
+      "share_series_days_used": 0.590178301120158
+    },
+    "robustness_observed_sales_in_stock_only": {
+      "classes": {
+        "normal_weekday": {
+          "n_days": 63,
+          "index": 0.9993907223853459,
+          "shift_vs_normal_weekday": 0.0,
+          "ci95_over_series": [
+            0.0,
+            0.0
+          ],
+          "ci95_over_7day_blocks": [
+            0.0,
+            0.0
+          ]
+        },
+        "normal_saturday": {
+          "n_days": 10,
+          "index": 1.1902182817335396,
+          "shift_vs_normal_weekday": 0.19094389719040672,
+          "ci95_over_series": [
+            0.1572773696029588,
+            0.22852447939830633
+          ],
+          "ci95_over_7day_blocks": [
+            0.1284048386472687,
+            0.24806626301487444
+          ]
+        },
+        "normal_sunday": {
+          "n_days": 10,
+          "index": 1.2706266571809892,
+          "shift_vs_normal_weekday": 0.2714012935283783,
+          "ci95_over_series": [
+            0.23761596567336452,
+            0.3086029906141765
+          ],
+          "ci95_over_7day_blocks": [
+            0.2162447012757931,
+            0.3204883793024438
+          ]
+        },
+        "normal_weekend": {
+          "n_days": 20,
+          "index": 1.2316044974386673,
+          "shift_vs_normal_weekday": 0.23235534396304325,
+          "ci95_over_series": [
+            0.20245911968994146,
+            0.26605965881854576
+          ],
+          "ci95_over_7day_blocks": [
+            0.17826881803720562,
+            0.28103477780606023
+          ]
+        },
+        "public_holiday_all": {
+          "n_days": 11,
+          "index": 1.0549189313435055,
+          "shift_vs_normal_weekday": 0.05556206167856437,
+          "ci95_over_series": [
+            0.025784148010191688,
+            0.08600717150312476
+          ],
+          "ci95_over_7day_blocks": [
+            -0.06163415314375176,
+            0.12310108009859766
+          ]
+        },
+        "makeup_workday_all": {
+          "n_days": 3,
+          "index": 1.1681921944160158,
+          "shift_vs_normal_weekday": 0.16890438168945043,
+          "ci95_over_series": [
+            0.11884609088950038,
+            0.2192681108940746
+          ],
+          "ci95_over_7day_blocks": "not computed (fewer than 6 days)"
+        },
+        "Qingming Festival": {
+          "n_days": 3,
+          "index": 1.041309813777877,
+          "shift_vs_normal_weekday": 0.041944647327202045,
+          "ci95_over_series": [
+            -0.01042289046528,
+            0.10758980950668562
+          ],
+          "ci95_over_7day_blocks": "not computed (fewer than 6 days)"
+        },
+        "Qingming make-up working day (Sun)": {
+          "n_days": 1,
+          "index": 1.1936952376396086,
+          "shift_vs_normal_weekday": 0.19442297281937604,
+          "ci95_over_series": [
+            0.11236995640006908,
+            0.2734634752479932
+          ],
+          "ci95_over_7day_blocks": "not computed (fewer than 6 days)"
+        },
+        "Labour Day make-up working day (Sun)": {
+          "n_days": 1,
+          "index": 1.0880036231239543,
+          "shift_vs_normal_weekday": 0.0886669235102635,
+          "ci95_over_series": [
+            0.00865594042957829,
+            0.17268481220630516
+          ],
+          "ci95_over_7day_blocks": "not computed (fewer than 6 days)"
+        },
+        "Labour Day": {
+          "n_days": 5,
+          "index": 1.0004340648613654,
+          "shift_vs_normal_weekday": 0.0010439785487794673,
+          "ci95_over_series": [
+            -0.0365886663866668,
+            0.03933151389602818
+          ],
+          "ci95_over_7day_blocks": "not computed (fewer than 6 days)"
+        },
+        "Labour Day make-up working day (Sat)": {
+          "n_days": 1,
+          "index": 1.1961175535134145,
+          "shift_vs_normal_weekday": 0.19684676545577795,
+          "ci95_over_series": [
+            0.12444022447030512,
+            0.26998334980439775
+          ],
+          "ci95_over_7day_blocks": "not computed (fewer than 6 days)"
+        },
+        "Dragon Boat Festival": {
+          "n_days": 3,
+          "index": 1.1415777469160153,
+          "shift_vs_normal_weekday": 0.1422737087165442,
+          "ci95_over_series": [
+            0.07500991663525358,
+            0.21345536070086246
+          ],
+          "ci95_over_7day_blocks": "not computed (fewer than 6 days)"
+        },
+        "618 festival: Tmall sales open (20:00)": {
+          "n_days": 1,
+          "index": 1.0288335607899848,
+          "shift_vs_normal_weekday": 0.029460788203401256,
+          "ci95_over_series": [
+            -0.019873213002187806,
+            0.07744103509398159
+          ],
+          "ci95_over_7day_blocks": "not computed (fewer than 6 days)"
+        },
+        "618 festival: JD sales open (20:00)": {
+          "n_days": 1,
+          "index": 1.03484890317723,
+          "shift_vs_normal_weekday": 0.035479797838479765,
+          "ci95_over_series": [
+            -0.011608383709134085,
+            0.08642937768167558
+          ],
+          "ci95_over_7day_blocks": "not computed (fewer than 6 days)"
+        },
+        "618 day (JD founding date)": {
+          "n_days": 1,
+          "index": 1.0415338509933108,
+          "shift_vs_normal_weekday": 0.04216882112671372,
+          "ci95_over_series": [
+            -0.010577831369071311,
+            0.11600782575865831
+          ],
+          "ci95_over_7day_blocks": "not computed (fewer than 6 days)"
+        },
+        "Mother's Day (second Sunday of May)": {
+          "n_days": 1,
+          "index": 1.3956182827520083,
+          "shift_vs_normal_weekday": 0.39646912012645696,
+          "ci95_over_series": [
+            0.29570379271018,
+            0.48642969303536376
+          ],
+          "ci95_over_7day_blocks": "not computed (fewer than 6 days)"
+        },
+        "Father's Day (third Sunday of June)": {
+          "n_days": 1,
+          "index": 1.210776272123339,
+          "shift_vs_normal_weekday": 0.21151442073972637,
+          "ci95_over_series": [
+            0.14308494190175636,
+            0.2926809034870739
+          ],
+          "ci95_over_7day_blocks": "not computed (fewer than 6 days)"
+        },
+        "National college entrance exam (gaokao) starts": {
+          "n_days": 2,
+          "index": 1.0500380923469175,
+          "shift_vs_normal_weekday": 0.05067824708306912,
+          "ci95_over_series": [
+            -0.007574459503564834,
+            0.11033296753670663
+          ],
+          "ci95_over_7day_blocks": "not computed (fewer than 6 days)"
+        },
+        "618 run-up, normal weekdays 2024-05-20..06-18": {
+          "n_days": 21,
+          "index": 0.9948980695922134,
+          "shift_vs_normal_weekday": -0.004495391734685494,
+          "ci95_over_series": [
+            -0.008649696112288274,
+            0.0005957701082950351
+          ],
+          "ci95_over_7day_blocks": [
+            -0.026241847175879962,
+            0.009780174402760577
+          ]
+        }
+      },
+      "per_day": [
+        {
+          "date": "2024-04-04",
+          "weekday": "Thu",
+          "official": "public_holiday",
+          "holiday_flag": 1,
+          "index": 1.053913665542396,
+          "shift_vs_normal_weekday": 0.054556183018104054,
+          "normal_same_weekday_type": "workday",
+          "normal_same_weekday_index_range": [
+            0.8675121173886866,
+            1.1196800910664297
+          ],
+          "normal_weekday_index_range": [
+            0.7872301428115409,
+            1.2158376612973845
+          ]
+        },
+        {
+          "date": "2024-04-05",
+          "weekday": "Fri",
+          "official": "public_holiday",
+          "holiday_flag": 1,
+          "index": 0.9686886255572547,
+          "shift_vs_normal_weekday": -0.030720814332568014,
+          "normal_same_weekday_type": "workday",
+          "normal_same_weekday_index_range": [
+            0.9408605734685553,
+            1.1521059927840795
+          ],
+          "normal_weekday_index_range": [
+            0.7872301428115409,
+            1.2158376612973845
+          ]
+        },
+        {
+          "date": "2024-04-06",
+          "weekday": "Sat",
+          "official": "public_holiday",
+          "holiday_flag": 1,
+          "index": 1.1148596916361293,
+          "shift_vs_normal_weekday": 0.115539364799367,
+          "normal_same_weekday_type": "weekend",
+          "normal_same_weekday_index_range": [
+            1.0559433319357312,
+            1.3181222784790327
+          ],
+          "normal_weekday_index_range": [
+            0.7872301428115409,
+            1.2158376612973845
+          ]
+        },
+        {
+          "date": "2024-04-07",
+          "weekday": "Sun",
+          "official": "makeup_workday",
+          "holiday_flag": 0,
+          "index": 1.1936952376396086,
+          "shift_vs_normal_weekday": 0.19442297281937604,
+          "normal_same_weekday_type": "weekend",
+          "normal_same_weekday_index_range": [
+            1.1521314261964337,
+            1.3956182827520087
+          ],
+          "normal_weekday_index_range": [
+            0.7872301428115409,
+            1.2158376612973845
+          ]
+        },
+        {
+          "date": "2024-04-28",
+          "weekday": "Sun",
+          "official": "makeup_workday",
+          "holiday_flag": 1,
+          "index": 1.0880036231239547,
+          "shift_vs_normal_weekday": 0.08866692351026395,
+          "normal_same_weekday_type": "weekend",
+          "normal_same_weekday_index_range": [
+            1.1521314261964337,
+            1.3956182827520087
+          ],
+          "normal_weekday_index_range": [
+            0.7872301428115409,
+            1.2158376612973845
+          ]
+        },
+        {
+          "date": "2024-05-01",
+          "weekday": "Wed",
+          "official": "public_holiday",
+          "holiday_flag": 1,
+          "index": 0.9111208478494135,
+          "shift_vs_normal_weekday": -0.08832368818198533,
+          "normal_same_weekday_type": "workday",
+          "normal_same_weekday_index_range": [
+            0.9111345269187372,
+            1.1621096658026508
+          ],
+          "normal_weekday_index_range": [
+            0.7872301428115409,
+            1.2158376612973845
+          ]
+        },
+        {
+          "date": "2024-05-02",
+          "weekday": "Thu",
+          "official": "public_holiday",
+          "holiday_flag": 1,
+          "index": 0.8544309913181467,
+          "shift_vs_normal_weekday": -0.14504810563100812,
+          "normal_same_weekday_type": "workday",
+          "normal_same_weekday_index_range": [
+            0.8675121173886866,
+            1.1196800910664297
+          ],
+          "normal_weekday_index_range": [
+            0.7872301428115409,
+            1.2158376612973845
+          ]
+        },
+        {
+          "date": "2024-05-03",
+          "weekday": "Fri",
+          "official": "public_holiday",
+          "holiday_flag": 1,
+          "index": 0.9128778925341385,
+          "shift_vs_normal_weekday": -0.08656557231661954,
+          "normal_same_weekday_type": "workday",
+          "normal_same_weekday_index_range": [
+            0.9408605734685553,
+            1.1521059927840795
+          ],
+          "normal_weekday_index_range": [
+            0.7872301428115409,
+            1.2158376612973845
+          ]
+        },
+        {
+          "date": "2024-05-04",
+          "weekday": "Sat",
+          "official": "public_holiday",
+          "holiday_flag": 1,
+          "index": 1.137286786190126,
+          "shift_vs_normal_weekday": 0.13798013201048098,
+          "normal_same_weekday_type": "weekend",
+          "normal_same_weekday_index_range": [
+            1.0559433319357312,
+            1.3181222784790327
+          ],
+          "normal_weekday_index_range": [
+            0.7872301428115409,
+            1.2158376612973845
+          ]
+        },
+        {
+          "date": "2024-05-05",
+          "weekday": "Sun",
+          "official": "public_holiday",
+          "holiday_flag": 1,
+          "index": 1.392682222837403,
+          "shift_vs_normal_weekday": 0.39353127024568413,
+          "normal_same_weekday_type": "weekend",
+          "normal_same_weekday_index_range": [
+            1.1521314261964337,
+            1.3956182827520087
+          ],
+          "normal_weekday_index_range": [
+            0.7872301428115409,
+            1.2158376612973845
+          ]
+        },
+        {
+          "date": "2024-05-11",
+          "weekday": "Sat",
+          "official": "makeup_workday",
+          "holiday_flag": 1,
+          "index": 1.1961175535134145,
+          "shift_vs_normal_weekday": 0.19684676545577795,
+          "normal_same_weekday_type": "weekend",
+          "normal_same_weekday_index_range": [
+            1.0559433319357312,
+            1.3181222784790327
+          ],
+          "normal_weekday_index_range": [
+            0.7872301428115409,
+            1.2158376612973845
+          ]
+        },
+        {
+          "date": "2024-06-08",
+          "weekday": "Sat",
+          "official": "public_holiday",
+          "holiday_flag": 1,
+          "index": 1.184072215881888,
+          "shift_vs_normal_weekday": 0.18479408439548473,
+          "normal_same_weekday_type": "weekend",
+          "normal_same_weekday_index_range": [
+            1.0559433319357312,
+            1.3181222784790327
+          ],
+          "normal_weekday_index_range": [
+            0.7872301428115409,
+            1.2158376612973845
+          ]
+        },
+        {
+          "date": "2024-06-09",
+          "weekday": "Sun",
+          "official": "public_holiday",
+          "holiday_flag": 1,
+          "index": 1.081591851735514,
+          "shift_vs_normal_weekday": 0.08225124319142219,
+          "normal_same_weekday_type": "weekend",
+          "normal_same_weekday_index_range": [
+            1.1521314261964337,
+            1.3956182827520087
+          ],
+          "normal_weekday_index_range": [
+            0.7872301428115409,
+            1.2158376612973845
+          ]
+        },
+        {
+          "date": "2024-06-10",
+          "weekday": "Mon",
+          "official": "public_holiday",
+          "holiday_flag": 1,
+          "index": 1.1614267119956165,
+          "shift_vs_normal_weekday": 0.1621347746990518,
+          "normal_same_weekday_type": "workday",
+          "normal_same_weekday_index_range": [
+            0.7872301428115409,
+            1.2158376612973845
+          ],
+          "normal_weekday_index_range": [
+            0.7872301428115409,
+            1.2158376612973845
+          ]
+        }
+      ],
+      "daily_index": [
+        1.1196800910664297,
+        1.0761823838689764,
+        1.1493139400994534,
+        1.25424940341467,
+        0.9201244258529726,
+        1.0184971310296054,
+        0.9291531934767133,
+        1.053913665542396,
+        0.9686886255572547,
+        1.1148596916361293,
+        1.1936952376396086,
+        1.2014210427729533,
+        0.9721516184075251,
+        0.9370272377064541,
+        0.911749659662338,
+        1.1521059927840795,
+        1.2437837607742355,
+        1.2127226158307642,
+        0.9502507951651321,
+        1.0142545105737908,
+        1.1621096658026508,
+        0.8675121173886866,
+        1.077015241073171,
+        1.158361411909146,
+        1.2715552179324747,
+        1.0110213428554258,
+        1.1194013110873247,
+        0.923149860576458,
+        0.9688169549804798,
+        1.028533026478892,
+        1.2582351547171193,
+        1.0880036231239547,
+        0.7872301428115409,
+        0.9958816137545188,
+        0.9111208478494135,
+        0.8544309913181467,
+        0.9128778925341385,
+        1.137286786190126,
+        1.392682222837403,
+        1.2158376612973845,
+        1.1261965394664368,
+        0.9834239088204215,
+        0.9308231501614198,
+        0.9924827105423636,
+        1.1961175535134145,
+        1.3956182827520087,
+        1.0343792204029316,
+        1.0578170289008593,
+        0.9499346869746301,
+        0.8711369042366351,
+        1.0300416407141428,
+        1.3181222784790327,
+        1.2950077932650415,
+        1.0288335607899852,
+        1.056011342941243,
+        0.9370781179294388,
+        0.9527575738171103,
+        0.9496575698115484,
+        1.2973701041040004,
+        1.2924009930679914,
+        1.2151992388795838,
+        1.0423960665333774,
+        0.9111345269187372,
+        0.8924538268304061,
+        1.03484890317723,
+        1.0559433319357312,
+        1.1521314261964337,
+        1.0082787918451313,
+        1.13693279303222,
+        0.9963540204525979,
+        0.947756991469746,
+        0.9408605734685553,
+        1.184072215881888,
+        1.081591851735514,
+        1.1614267119956165,
+        1.0943500854100128,
+        0.9146877421338538,
+        0.8964254277801709,
+        0.9409554680819352,
+        1.194902382437349,
+        1.2107762721233386,
+        1.024607577253822,
+        1.0415338509933103,
+        1.0591884461556418,
+        0.9803000670741541,
+        1.0361007394152346,
+        1.19730126835325,
+        1.2554330614550948,
+        0.911239496355099,
+        1.0789591736268793,
+        0.9683043900092061,
+        0.9820241451505047,
+        1.0246486055028339,
+        1.0883376956922797,
+        1.3646195137306918,
+        0.9178615199586218,
+        1.05700677361001
+      ],
+      "share_series_days_used": 0.24396500900269283
+    }
+  },
+  "city0_inference": {
+    "candidates": [
+      {
+        "label": "Shanghai",
+        "role": "operating",
+        "sources": [
+          "dingdong_campus_2025",
+          "dingdong_20f_fy2023"
+        ],
+        "geocode": {
+          "name": "Shanghai",
+          "admin1": "Shanghai Municipality",
+          "latitude": 31.22222,
+          "longitude": 121.45806,
+          "population": 24874500,
+          "id": 1796236
+        }
+      },
+      {
+        "label": "Beijing",
+        "role": "operating",
+        "sources": [
+          "dingdong_campus_2025"
+        ],
+        "geocode": {
+          "name": "Beijing",
+          "admin1": "Beijing Municipality",
+          "latitude": 39.9075,
+          "longitude": 116.39723,
+          "population": 18960744,
+          "id": 1816670
+        }
+      },
+      {
+        "label": "Shenzhen",
+        "role": "operating",
+        "sources": [
+          "dingdong_campus_2025"
+        ],
+        "geocode": {
+          "name": "Shenzhen",
+          "admin1": "Guangdong",
+          "latitude": 22.54554,
+          "longitude": 114.0683,
+          "population": 17494398,
+          "id": 1795565
+        }
+      },
+      {
+        "label": "Guangzhou",
+        "role": "operating",
+        "sources": [
+          "dingdong_campus_2025"
+        ],
+        "geocode": {
+          "name": "Guangzhou",
+          "admin1": "Guangdong",
+          "latitude": 23.11667,
+          "longitude": 113.25,
+          "population": 18676605,
+          "id": 1809858
+        }
+      },
+      {
+        "label": "Hangzhou",
+        "role": "operating",
+        "sources": [
+          "kr_asia_dingdong"
+        ],
+        "geocode": {
+          "name": "Hangzhou",
+          "admin1": "Zhejiang",
+          "latitude": 30.29365,
+          "longitude": 120.16142,
+          "population": 11936010,
+          "id": 1808926
+        }
+      },
+      {
+        "label": "Nanjing",
+        "role": "operating",
+        "sources": [
+          "kr_asia_dingdong"
+        ],
+        "geocode": {
+          "name": "Nanjing",
+          "admin1": "Jiangsu",
+          "latitude": 32.06167,
+          "longitude": 118.77778,
+          "population": 9314685,
+          "id": 1799962
+        }
+      },
+      {
+        "label": "Suzhou",
+        "role": "operating",
+        "sources": [
+          "kr_asia_dingdong",
+          "canyin88_dingdong_wuxi"
+        ],
+        "geocode": {
+          "name": "Suzhou",
+          "admin1": "Jiangsu",
+          "latitude": 31.30408,
+          "longitude": 120.59538,
+          "population": 6715559,
+          "id": 1886760
+        }
+      },
+      {
+        "label": "Shaoxing",
+        "role": "operating",
+        "sources": [
+          "kr_asia_dingdong"
+        ],
+        "geocode": {
+          "name": "Shaoxing",
+          "admin1": "Zhejiang",
+          "latitude": 30.00237,
+          "longitude": 120.57864,
+          "population": 2300000,
+          "id": 1795855
+        }
+      },
+      {
+        "label": "Wenzhou",
+        "role": "operating",
+        "sources": [
+          "kr_asia_dingdong"
+        ],
+        "geocode": {
+          "name": "Wenzhou",
+          "admin1": "Zhejiang",
+          "latitude": 27.99942,
+          "longitude": 120.66682,
+          "population": 2650000,
+          "id": 1791388
+        }
+      },
+      {
+        "label": "Huzhou",
+        "role": "operating",
+        "sources": [
+          "kr_asia_dingdong"
+        ],
+        "geocode": {
+          "name": "Huzhou",
+          "admin1": "Zhejiang",
+          "latitude": 30.8703,
+          "longitude": 120.0933,
+          "population": 1015937,
+          "id": 1806535
+        }
+      },
+      {
+        "label": "Taizhou (Zhejiang)",
+        "role": "operating",
+        "sources": [
+          "kr_asia_dingdong"
+        ],
+        "geocode": {
+          "name": "Taizhou",
+          "admin1": "Zhejiang",
+          "latitude": 28.66266,
+          "longitude": 121.43312,
+          "population": 1485502,
+          "id": 8400694
+        }
+      },
+      {
+        "label": "Taizhou (Jiangsu)",
+        "role": "operating",
+        "sources": [
+          "kr_asia_dingdong"
+        ],
+        "geocode": {
+          "name": "Taizhou",
+          "admin1": "Jiangsu",
+          "latitude": 32.49069,
+          "longitude": 119.90812,
+          "population": 1607108,
+          "id": 1793505
+        }
+      },
+      {
+        "label": "Wuxi",
+        "role": "operating",
+        "sources": [
+          "canyin88_dingdong_wuxi"
+        ],
+        "geocode": {
+          "name": "Wuxi",
+          "admin1": "Jiangsu",
+          "latitude": 31.56887,
+          "longitude": 120.28857,
+          "population": 4396835,
+          "id": 1790923
+        }
+      },
+      {
+        "label": "Changzhou",
+        "role": "operating",
+        "sources": [
+          "canyin88_dingdong_wuxi"
+        ],
+        "geocode": {
+          "name": "Changzhou",
+          "admin1": "Jiangsu",
+          "latitude": 31.77359,
+          "longitude": 119.95401,
+          "population": 3290918,
+          "id": 1815456
+        }
+      },
+      {
+        "label": "Nantong",
+        "role": "operating",
+        "sources": [
+          "canyin88_dingdong_wuxi"
+        ],
+        "geocode": {
+          "name": "Nantong",
+          "admin1": "Jiangsu",
+          "latitude": 32.03028,
+          "longitude": 120.87472,
+          "population": 2273326,
+          "id": 1799722
+        }
+      },
+      {
+        "label": "Tianjin",
+        "role": "exited",
+        "sources": [
+          "kr_asia_dingdong"
+        ],
+        "geocode": {
+          "name": "Tianjin",
+          "admin1": "Tianjin Municipality",
+          "latitude": 39.14222,
+          "longitude": 117.17667,
+          "population": 13866009,
+          "id": 1792947
+        }
+      },
+      {
+        "label": "Xiamen",
+        "role": "exited",
+        "sources": [
+          "kr_asia_dingdong"
+        ],
+        "geocode": {
+          "name": "Xiamen",
+          "admin1": "Fujian",
+          "latitude": 24.47979,
+          "longitude": 118.08187,
+          "population": 4617251,
+          "id": 1790645
+        }
+      },
+      {
+        "label": "Chengdu",
+        "role": "exited",
+        "sources": [
+          "kr_asia_dingdong"
+        ],
+        "geocode": {
+          "name": "Chengdu",
+          "admin1": "Sichuan",
+          "latitude": 30.66667,
+          "longitude": 104.06667,
+          "population": 20937757,
+          "id": 1815286
+        }
+      },
+      {
+        "label": "Chongqing",
+        "role": "exited",
+        "sources": [
+          "kr_asia_dingdong"
+        ],
+        "geocode": {
+          "name": "Chongqing",
+          "admin1": "Chongqing Municipality",
+          "latitude": 29.56026,
+          "longitude": 106.55771,
+          "population": 22000000,
+          "id": 1814906
+        }
+      }
+    ],
+    "regions": {
+      "Shanghai": "Shanghai/Jiangsu/Zhejiang",
+      "Jiangsu": "Shanghai/Jiangsu/Zhejiang",
+      "Zhejiang": "Shanghai/Jiangsu/Zhejiang",
+      "Beijing": "North (Beijing/Tianjin)",
+      "Tianjin": "North (Beijing/Tianjin)",
+      "Guangdong": "South coast (Guangdong/Fujian)",
+      "Fujian": "South coast (Guangdong/Fujian)",
+      "Sichuan": "Southwest (Sichuan/Chongqing)",
+      "Chongqing": "Southwest (Sichuan/Chongqing)"
+    },
+    "daily": {
+      "ranking": [
+        {
+          "city": "Shanghai",
+          "region": "Shanghai/Jiangsu/Zhejiang",
+          "temp_r": 0.15973982250787497,
+          "precip_spearman": 0.37449691412122404,
+          "humidity_r": 0.2937649442524598,
+          "score": 0.27600056029385295
+        },
+        {
+          "city": "Nantong",
+          "region": "Shanghai/Jiangsu/Zhejiang",
+          "temp_r": 0.1326909898017087,
+          "precip_spearman": 0.34502124241652143,
+          "humidity_r": 0.3475450417929373,
+          "score": 0.2750857580037225
+        },
+        {
+          "city": "Wuxi",
+          "region": "Shanghai/Jiangsu/Zhejiang",
+          "temp_r": 0.1471452839672481,
+          "precip_spearman": 0.34196734058431166,
+          "humidity_r": 0.33274398351648404,
+          "score": 0.27395220268934795
+        },
+        {
+          "city": "Suzhou",
+          "region": "Shanghai/Jiangsu/Zhejiang",
+          "temp_r": 0.1508864705963678,
+          "precip_spearman": 0.3455225655100485,
+          "humidity_r": 0.30027805551192605,
+          "score": 0.2655623638727808
+        },
+        {
+          "city": "Huzhou",
+          "region": "Shanghai/Jiangsu/Zhejiang",
+          "temp_r": 0.16942310928134444,
+          "precip_spearman": 0.3557724785029778,
+          "humidity_r": 0.2620260979129999,
+          "score": 0.26240722856577403
+        },
+        {
+          "city": "Changzhou",
+          "region": "Shanghai/Jiangsu/Zhejiang",
+          "temp_r": 0.15170823357514426,
+          "precip_spearman": 0.34658802680973316,
+          "humidity_r": 0.28869095168842734,
+          "score": 0.2623290706911016
+        },
+        {
+          "city": "Hangzhou",
+          "region": "Shanghai/Jiangsu/Zhejiang",
+          "temp_r": 0.17607410335277043,
+          "precip_spearman": 0.39994827964619956,
+          "humidity_r": 0.1575727157285567,
+          "score": 0.24453169957584223
+        },
+        {
+          "city": "Shaoxing",
+          "region": "Shanghai/Jiangsu/Zhejiang",
+          "temp_r": 0.1935272486580787,
+          "precip_spearman": 0.3774383897449647,
+          "humidity_r": 0.14507560749150344,
+          "score": 0.2386804152981823
+        },
+        {
+          "city": "Taizhou (Jiangsu)",
+          "region": "Shanghai/Jiangsu/Zhejiang",
+          "temp_r": 0.11955611297989265,
+          "precip_spearman": 0.3152236302423256,
+          "humidity_r": 0.2749237300159823,
+          "score": 0.23656782441273352
+        },
+        {
+          "city": "Nanjing",
+          "region": "Shanghai/Jiangsu/Zhejiang",
+          "temp_r": 0.10044048022819264,
+          "precip_spearman": 0.3392033295807547,
+          "humidity_r": 0.2608796664007616,
+          "score": 0.23350782540323634
+        },
+        {
+          "city": "Taizhou (Zhejiang)",
+          "region": "Shanghai/Jiangsu/Zhejiang",
+          "temp_r": 0.11795877823617365,
+          "precip_spearman": 0.24757378987223494,
+          "humidity_r": 0.19855185787619942,
+          "score": 0.18802814199486936
+        },
+        {
+          "city": "Wenzhou",
+          "region": "Shanghai/Jiangsu/Zhejiang",
+          "temp_r": 0.12214595272952798,
+          "precip_spearman": 0.2503394002959104,
+          "humidity_r": 0.15716334542328717,
+          "score": 0.17654956614957518
+        },
+        {
+          "city": "Xiamen",
+          "region": "South coast (Guangdong/Fujian)",
+          "temp_r": 0.06470225262778047,
+          "precip_spearman": 0.019340443725885892,
+          "humidity_r": 0.13114720765318158,
+          "score": 0.07172996800228265
+        },
+        {
+          "city": "Chongqing",
+          "region": "Southwest (Sichuan/Chongqing)",
+          "temp_r": 0.14843452757479716,
+          "precip_spearman": -0.05890537457152898,
+          "humidity_r": 0.1210066732968589,
+          "score": 0.07017860876670902
+        },
+        {
+          "city": "Guangzhou",
+          "region": "South coast (Guangdong/Fujian)",
+          "temp_r": 0.00042220693916295937,
+          "precip_spearman": 0.0024264742435736865,
+          "humidity_r": 0.17663725713460185,
+          "score": 0.0598286461057795
+        },
+        {
+          "city": "Beijing",
+          "region": "North (Beijing/Tianjin)",
+          "temp_r": -0.07543734054174404,
+          "precip_spearman": 0.08382575172256694,
+          "humidity_r": 0.0734561238060858,
+          "score": 0.027281511662302898
+        },
+        {
+          "city": "Tianjin",
+          "region": "North (Beijing/Tianjin)",
+          "temp_r": -0.07594620171940605,
+          "precip_spearman": 0.03329438990729096,
+          "humidity_r": 0.12193006723079304,
+          "score": 0.026426085139559314
+        },
+        {
+          "city": "Chengdu",
+          "region": "Southwest (Sichuan/Chongqing)",
+          "temp_r": 0.13802724260699561,
+          "precip_spearman": -0.06146252564392613,
+          "humidity_r": -0.026547834049026414,
+          "score": 0.016672294304681024
+        },
+        {
+          "city": "Shenzhen",
+          "region": "South coast (Guangdong/Fujian)",
+          "temp_r": -0.048580874816633875,
+          "precip_spearman": -0.13790450648280614,
+          "humidity_r": 0.1309615221438209,
+          "score": -0.018507953051873038
+        }
+      ],
+      "best": "Shanghai",
+      "region_of_best": "Shanghai/Jiangsu/Zhejiang",
+      "bootstrap_share_top_first": 0.2633333333333333,
+      "bootstrap_share_region_first": 0.99,
+      "bootstrap_first_place_counts": {
+        "Shanghai": 79,
+        "Nantong": 52,
+        "Wuxi": 35,
+        "Wenzhou": 21,
+        "Shaoxing": 21,
+        "Suzhou": 18,
+        "Taizhou (Jiangsu)": 18,
+        "Changzhou": 16,
+        "Taizhou (Zhejiang)": 14,
+        "Nanjing": 13,
+        "Huzhou": 7,
+        "Hangzhou": 3,
+        "Tianjin": 2,
+        "Beijing": 1
+      }
+    },
+    "weekly": {
+      "ranking": [
+        {
+          "city": "Taizhou (Zhejiang)",
+          "region": "Shanghai/Jiangsu/Zhejiang",
+          "temp_r": 0.30018802104906034,
+          "precip_spearman": 0.3948912669323134,
+          "humidity_r": 0.41010386387565356,
+          "score": 0.3683943839523424
+        },
+        {
+          "city": "Shaoxing",
+          "region": "Shanghai/Jiangsu/Zhejiang",
+          "temp_r": 0.30154158726621705,
+          "precip_spearman": 0.6047907754025513,
+          "humidity_r": 0.17222735884531495,
+          "score": 0.3595199071713611
+        },
+        {
+          "city": "Wenzhou",
+          "region": "Shanghai/Jiangsu/Zhejiang",
+          "temp_r": 0.3868894105334748,
+          "precip_spearman": 0.3078738786881299,
+          "humidity_r": 0.3426984256116496,
+          "score": 0.34582057161108476
+        },
+        {
+          "city": "Huzhou",
+          "region": "Shanghai/Jiangsu/Zhejiang",
+          "temp_r": 0.2622294764679999,
+          "precip_spearman": 0.5728309841724981,
+          "humidity_r": 0.1771775624541678,
+          "score": 0.3374126743648886
+        },
+        {
+          "city": "Hangzhou",
+          "region": "Shanghai/Jiangsu/Zhejiang",
+          "temp_r": 0.28193677976642073,
+          "precip_spearman": 0.5272075748727434,
+          "humidity_r": 0.13086672947069464,
+          "score": 0.3133370280366196
+        },
+        {
+          "city": "Nantong",
+          "region": "Shanghai/Jiangsu/Zhejiang",
+          "temp_r": 0.32058194614999763,
+          "precip_spearman": 0.5121910473166138,
+          "humidity_r": 0.07420101277048613,
+          "score": 0.30232466874569924
+        },
+        {
+          "city": "Suzhou",
+          "region": "Shanghai/Jiangsu/Zhejiang",
+          "temp_r": 0.2540321619675405,
+          "precip_spearman": 0.4530775872906819,
+          "humidity_r": 0.17055625867335095,
+          "score": 0.29255533597719113
+        },
+        {
+          "city": "Wuxi",
+          "region": "Shanghai/Jiangsu/Zhejiang",
+          "temp_r": 0.239174594776986,
+          "precip_spearman": 0.5109454070655898,
+          "humidity_r": 0.1196495210908923,
+          "score": 0.28992317431115605
+        },
+        {
+          "city": "Shanghai",
+          "region": "Shanghai/Jiangsu/Zhejiang",
+          "temp_r": 0.2790380670849546,
+          "precip_spearman": 0.3336237493095115,
+          "humidity_r": 0.2050942012822751,
+          "score": 0.2725853392255804
+        },
+        {
+          "city": "Changzhou",
+          "region": "Shanghai/Jiangsu/Zhejiang",
+          "temp_r": 0.2657770779547227,
+          "precip_spearman": 0.3834242702559077,
+          "humidity_r": -0.013008910335943659,
+          "score": 0.21206414595822895
+        },
+        {
+          "city": "Nanjing",
+          "region": "Shanghai/Jiangsu/Zhejiang",
+          "temp_r": 0.22728982717998714,
+          "precip_spearman": 0.26004209593688743,
+          "humidity_r": -0.0973039288601932,
+          "score": 0.1300093314188938
+        },
+        {
+          "city": "Tianjin",
+          "region": "North (Beijing/Tianjin)",
+          "temp_r": 0.19291824771678753,
+          "precip_spearman": -0.08783869086548819,
+          "humidity_r": 0.2604486020042413,
+          "score": 0.12184271961851355
+        },
+        {
+          "city": "Taizhou (Jiangsu)",
+          "region": "Shanghai/Jiangsu/Zhejiang",
+          "temp_r": 0.2694512481336226,
+          "precip_spearman": 0.17162079054822743,
+          "humidity_r": -0.1817806503498826,
+          "score": 0.08643046277732247
+        },
+        {
+          "city": "Beijing",
+          "region": "North (Beijing/Tianjin)",
+          "temp_r": 0.16308492148882436,
+          "precip_spearman": -0.055540945099562936,
+          "humidity_r": 0.12504563593831972,
+          "score": 0.07752987077586038
+        },
+        {
+          "city": "Chongqing",
+          "region": "Southwest (Sichuan/Chongqing)",
+          "temp_r": 0.13851584405590942,
+          "precip_spearman": 0.016687542547762176,
+          "humidity_r": -0.025266288780759923,
+          "score": 0.04331236594097055
+        },
+        {
+          "city": "Xiamen",
+          "region": "South coast (Guangdong/Fujian)",
+          "temp_r": 0.17925348954390502,
+          "precip_spearman": -0.29352357179787497,
+          "humidity_r": 0.1781881914951594,
+          "score": 0.021306036413729818
+        },
+        {
+          "city": "Guangzhou",
+          "region": "South coast (Guangdong/Fujian)",
+          "temp_r": -0.04304263175379174,
+          "precip_spearman": -0.08481513259806966,
+          "humidity_r": 0.1139190018303751,
+          "score": -0.004646254173828773
+        },
+        {
+          "city": "Chengdu",
+          "region": "Southwest (Sichuan/Chongqing)",
+          "temp_r": 0.14108441800820928,
+          "precip_spearman": -0.06583225684454856,
+          "humidity_r": -0.2740633559504247,
+          "score": -0.06627039826225466
+        },
+        {
+          "city": "Shenzhen",
+          "region": "South coast (Guangdong/Fujian)",
+          "temp_r": -0.16337799037806036,
+          "precip_spearman": -0.4985929938985903,
+          "humidity_r": 0.018646694140438406,
+          "score": -0.21444143004540409
+        }
+      ],
+      "best": "Taizhou (Zhejiang)",
+      "region_of_best": "Shanghai/Jiangsu/Zhejiang",
+      "bootstrap_share_top_first": 0.25333333333333335,
+      "bootstrap_share_region_first": 0.9433333333333334,
+      "bootstrap_first_place_counts": {
+        "Taizhou (Zhejiang)": 76,
+        "Shaoxing": 74,
+        "Wenzhou": 58,
+        "Nantong": 53,
+        "Huzhou": 16,
+        "Tianjin": 12,
+        "Beijing": 5,
+        "Wuxi": 4,
+        "Shanghai": 2
+      }
+    },
+    "best_score_by_region": {
+      "daily": {
+        "Shanghai/Jiangsu/Zhejiang": 0.27600056029385295,
+        "South coast (Guangdong/Fujian)": 0.07172996800228265,
+        "Southwest (Sichuan/Chongqing)": 0.07017860876670902,
+        "North (Beijing/Tianjin)": 0.027281511662302898
+      },
+      "weekly": {
+        "Shanghai/Jiangsu/Zhejiang": 0.3683943839523424,
+        "North (Beijing/Tianjin)": 0.12184271961851355,
+        "Southwest (Sichuan/Chongqing)": 0.04331236594097055,
+        "South coast (Guangdong/Fujian)": 0.021306036413729818
+      }
+    },
+    "verdict": "undetermined",
+    "store_share": {
+      "city0_stores": 290,
+      "all_stores": 898
+    },
+    "units_and_lag_check_vs_best": {
+      "dataset_mean_temperature": 22.149865623889088,
+      "open_meteo_mean_temperature": 19.75773195876289,
+      "raw_temperature_r": 0.8730153816780191,
+      "dataset_mean_precip": 3.399092584429435,
+      "open_meteo_mean_precip_mm": 6.757731958762887,
+      "precip_pearson_r": 0.48255183372969224,
+      "dataset_share_days_precip_zero": 0.0,
+      "open_meteo_share_days_precip_below_0_1mm": 0.35051546391752575,
+      "dataset_mean_humidity": 75.49839033060789,
+      "open_meteo_mean_humidity": 80.64948453608247,
+      "temp_anomaly_r_dataset_t_vs_open_meteo_t_minus_lag": {
+        "-1": 0.033213115332866985,
+        "0": 0.15973982250787488,
+        "1": 0.1755799193248066
+      },
+      "lag1_autocorr_temp_anomaly_dataset": 0.004788541662494016,
+      "lag1_autocorr_temp_anomaly_open_meteo": 0.38837927530953587,
+      "compared_with": "Shanghai",
+      "lag1_autocorr_temp_anomaly_open_meteo_all_candidates": {
+        "Shanghai": 0.38837927530953587,
+        "Beijing": 0.4749980371015028,
+        "Shenzhen": 0.4706197057764838,
+        "Guangzhou": 0.6181851826805924,
+        "Hangzhou": 0.5419335636228393,
+        "Nanjing": 0.48374571900142627,
+        "Suzhou": 0.4626313820086929,
+        "Shaoxing": 0.5508242584775501,
+        "Wenzhou": 0.44164407186586796,
+        "Huzhou": 0.5333934697311816,
+        "Taizhou (Zhejiang)": 0.42135463602389017,
+        "Taizhou (Jiangsu)": 0.44592833763138745,
+        "Wuxi": 0.48512861592929146,
+        "Changzhou": 0.4582175163790608,
+        "Nantong": 0.4333468299069621,
+        "Tianjin": 0.4576212042169226,
+        "Xiamen": 0.5362512906683965,
+        "Chengdu": 0.7127827143018864,
+        "Chongqing": 0.6516370904803742
+      }
+    },
+    "plum_rain": {
+      "official_onset_shanghai": "2024-06-19 (source cma_shanghai_meiyu_2024)",
+      "city0_dataset": {
+        "share_of_period_precip_from_onset": 0.35428063430040035,
+        "share_of_days_from_onset": 0.14432989690721648
+      },
+      "Shanghai": {
+        "share_of_period_precip_from_onset": 0.5719298245614036,
+        "share_of_days_from_onset": 0.14432989690721648
+      },
+      "Nantong": {
+        "share_of_period_precip_from_onset": 0.559208693229312,
+        "share_of_days_from_onset": 0.14432989690721648
+      },
+      "Wuxi": {
+        "share_of_period_precip_from_onset": 0.5507605235231694,
+        "share_of_days_from_onset": 0.14432989690721648
+      },
+      "Suzhou": {
+        "share_of_period_precip_from_onset": 0.5639097744360902,
+        "share_of_days_from_onset": 0.14432989690721648
+      },
+      "Huzhou": {
+        "share_of_period_precip_from_onset": 0.5096011816838996,
+        "share_of_days_from_onset": 0.14432989690721648
+      }
+    }
+  },
+  "other_cities_best_match": {
+    "0": {
+      "n_stores": 290,
+      "daily_best": "Shanghai",
+      "daily_region_of_best": "Shanghai/Jiangsu/Zhejiang",
+      "daily_bootstrap_share_top_first": 0.2633333333333333,
+      "daily_bootstrap_share_region_first": 0.99,
+      "weekly_best": "Taizhou (Zhejiang)",
+      "weekly_region_of_best": "Shanghai/Jiangsu/Zhejiang",
+      "weekly_bootstrap_share_top_first": 0.25333333333333335,
+      "weekly_bootstrap_share_region_first": 0.9433333333333334
+    },
+    "1": {
+      "n_stores": 14,
+      "daily_best": "Shenzhen",
+      "daily_region_of_best": "South coast (Guangdong/Fujian)",
+      "daily_bootstrap_share_top_first": 0.6366666666666667,
+      "daily_bootstrap_share_region_first": 0.96,
+      "weekly_best": "Shenzhen",
+      "weekly_region_of_best": "South coast (Guangdong/Fujian)",
+      "weekly_bootstrap_share_top_first": 0.73,
+      "weekly_bootstrap_share_region_first": 0.7533333333333333
+    },
+    "2": {
+      "n_stores": 11,
+      "daily_best": "Guangzhou",
+      "daily_region_of_best": "South coast (Guangdong/Fujian)",
+      "daily_bootstrap_share_top_first": 0.49333333333333335,
+      "daily_bootstrap_share_region_first": 0.88,
+      "weekly_best": "Shenzhen",
+      "weekly_region_of_best": "South coast (Guangdong/Fujian)",
+      "weekly_bootstrap_share_top_first": 0.77,
+      "weekly_bootstrap_share_region_first": 0.8166666666666667
+    },
+    "3": {
+      "n_stores": 101,
+      "daily_best": "Beijing",
+      "daily_region_of_best": "North (Beijing/Tianjin)",
+      "daily_bootstrap_share_top_first": 0.94,
+      "daily_bootstrap_share_region_first": 0.95,
+      "weekly_best": "Beijing",
+      "weekly_region_of_best": "North (Beijing/Tianjin)",
+      "weekly_bootstrap_share_top_first": 0.9966666666666667,
+      "weekly_bootstrap_share_region_first": 1.0
+    },
+    "4": {
+      "n_stores": 34,
+      "daily_best": "Nanjing",
+      "daily_region_of_best": "Shanghai/Jiangsu/Zhejiang",
+      "daily_bootstrap_share_top_first": 0.3933333333333333,
+      "daily_bootstrap_share_region_first": 0.8966666666666666,
+      "weekly_best": "Nantong",
+      "weekly_region_of_best": "Shanghai/Jiangsu/Zhejiang",
+      "weekly_bootstrap_share_top_first": 0.64,
+      "weekly_bootstrap_share_region_first": 0.9766666666666667
+    },
+    "5": {
+      "n_stores": 15,
+      "daily_best": "Wuxi",
+      "daily_region_of_best": "Shanghai/Jiangsu/Zhejiang",
+      "daily_bootstrap_share_top_first": 0.19,
+      "daily_bootstrap_share_region_first": 0.98,
+      "weekly_best": "Taizhou (Zhejiang)",
+      "weekly_region_of_best": "Shanghai/Jiangsu/Zhejiang",
+      "weekly_bootstrap_share_top_first": 0.37333333333333335,
+      "weekly_bootstrap_share_region_first": 0.9333333333333333
+    },
+    "6": {
+      "n_stores": 43,
+      "daily_best": "Shaoxing",
+      "daily_region_of_best": "Shanghai/Jiangsu/Zhejiang",
+      "daily_bootstrap_share_top_first": 0.37666666666666665,
+      "daily_bootstrap_share_region_first": 0.99,
+      "weekly_best": "Taizhou (Zhejiang)",
+      "weekly_region_of_best": "Shanghai/Jiangsu/Zhejiang",
+      "weekly_bootstrap_share_top_first": 0.7966666666666666,
+      "weekly_bootstrap_share_region_first": 0.9633333333333334
+    },
+    "7": {
+      "n_stores": 20,
+      "daily_best": "Guangzhou",
+      "daily_region_of_best": "South coast (Guangdong/Fujian)",
+      "daily_bootstrap_share_top_first": 0.46,
+      "daily_bootstrap_share_region_first": 0.8466666666666667,
+      "weekly_best": "Shenzhen",
+      "weekly_region_of_best": "South coast (Guangdong/Fujian)",
+      "weekly_bootstrap_share_top_first": 0.72,
+      "weekly_bootstrap_share_region_first": 0.7733333333333333
+    },
+    "8": {
+      "n_stores": 3,
+      "daily_best": "Beijing",
+      "daily_region_of_best": "North (Beijing/Tianjin)",
+      "daily_bootstrap_share_top_first": 0.83,
+      "daily_bootstrap_share_region_first": 0.8566666666666667,
+      "weekly_best": "Beijing",
+      "weekly_region_of_best": "North (Beijing/Tianjin)",
+      "weekly_bootstrap_share_top_first": 1.0,
+      "weekly_bootstrap_share_region_first": 1.0
+    },
+    "9": {
+      "n_stores": 6,
+      "daily_best": "Shenzhen",
+      "daily_region_of_best": "South coast (Guangdong/Fujian)",
+      "daily_bootstrap_share_top_first": 0.7133333333333334,
+      "daily_bootstrap_share_region_first": 0.95,
+      "weekly_best": "Shenzhen",
+      "weekly_region_of_best": "South coast (Guangdong/Fujian)",
+      "weekly_bootstrap_share_top_first": 0.74,
+      "weekly_bootstrap_share_region_first": 0.7733333333333333
+    },
+    "10": {
+      "n_stores": 6,
+      "daily_best": "Nanjing",
+      "daily_region_of_best": "Shanghai/Jiangsu/Zhejiang",
+      "daily_bootstrap_share_top_first": 0.36666666666666664,
+      "daily_bootstrap_share_region_first": 0.9233333333333333,
+      "weekly_best": "Nantong",
+      "weekly_region_of_best": "Shanghai/Jiangsu/Zhejiang",
+      "weekly_bootstrap_share_top_first": 0.8,
+      "weekly_bootstrap_share_region_first": 1.0
+    },
+    "11": {
+      "n_stores": 38,
+      "daily_best": "Huzhou",
+      "daily_region_of_best": "Shanghai/Jiangsu/Zhejiang",
+      "daily_bootstrap_share_top_first": 0.17666666666666667,
+      "daily_bootstrap_share_region_first": 0.9766666666666667,
+      "weekly_best": "Nantong",
+      "weekly_region_of_best": "Shanghai/Jiangsu/Zhejiang",
+      "weekly_bootstrap_share_top_first": 0.42,
+      "weekly_bootstrap_share_region_first": 0.9566666666666667
+    },
+    "12": {
+      "n_stores": 107,
+      "daily_best": "Shaoxing",
+      "daily_region_of_best": "Shanghai/Jiangsu/Zhejiang",
+      "daily_bootstrap_share_top_first": 0.3933333333333333,
+      "daily_bootstrap_share_region_first": 0.99,
+      "weekly_best": "Taizhou (Zhejiang)",
+      "weekly_region_of_best": "Shanghai/Jiangsu/Zhejiang",
+      "weekly_bootstrap_share_top_first": 0.37,
+      "weekly_bootstrap_share_region_first": 0.9466666666666667
+    },
+    "13": {
+      "n_stores": 90,
+      "daily_best": "Shenzhen",
+      "daily_region_of_best": "South coast (Guangdong/Fujian)",
+      "daily_bootstrap_share_top_first": 0.6933333333333334,
+      "daily_bootstrap_share_region_first": 0.91,
+      "weekly_best": "Shenzhen",
+      "weekly_region_of_best": "South coast (Guangdong/Fujian)",
+      "weekly_bootstrap_share_top_first": 0.65,
+      "weekly_bootstrap_share_region_first": 0.6766666666666666
+    },
+    "14": {
+      "n_stores": 9,
+      "daily_best": "Taizhou (Zhejiang)",
+      "daily_region_of_best": "Shanghai/Jiangsu/Zhejiang",
+      "daily_bootstrap_share_top_first": 0.6533333333333333,
+      "daily_bootstrap_share_region_first": 1.0,
+      "weekly_best": "Taizhou (Zhejiang)",
+      "weekly_region_of_best": "Shanghai/Jiangsu/Zhejiang",
+      "weekly_bootstrap_share_top_first": 0.7,
+      "weekly_bootstrap_share_region_first": 0.9866666666666667
+    },
+    "15": {
+      "n_stores": 17,
+      "daily_best": "Shaoxing",
+      "daily_region_of_best": "Shanghai/Jiangsu/Zhejiang",
+      "daily_bootstrap_share_top_first": 0.56,
+      "daily_bootstrap_share_region_first": 0.9966666666666667,
+      "weekly_best": "Taizhou (Zhejiang)",
+      "weekly_region_of_best": "Shanghai/Jiangsu/Zhejiang",
+      "weekly_bootstrap_share_top_first": 0.5766666666666667,
+      "weekly_bootstrap_share_region_first": 0.9433333333333334
+    },
+    "16": {
+      "n_stores": 89,
+      "daily_best": "Huzhou",
+      "daily_region_of_best": "Shanghai/Jiangsu/Zhejiang",
+      "daily_bootstrap_share_top_first": 0.2,
+      "daily_bootstrap_share_region_first": 0.9833333333333333,
+      "weekly_best": "Shaoxing",
+      "weekly_region_of_best": "Shanghai/Jiangsu/Zhejiang",
+      "weekly_bootstrap_share_top_first": 0.29333333333333333,
+      "weekly_bootstrap_share_region_first": 0.9466666666666667
+    },
+    "17": {
+      "n_stores": 5,
+      "daily_best": "Nanjing",
+      "daily_region_of_best": "Shanghai/Jiangsu/Zhejiang",
+      "daily_bootstrap_share_top_first": 0.29333333333333333,
+      "daily_bootstrap_share_region_first": 0.91,
+      "weekly_best": "Nantong",
+      "weekly_region_of_best": "Shanghai/Jiangsu/Zhejiang",
+      "weekly_bootstrap_share_top_first": 0.68,
+      "weekly_bootstrap_share_region_first": 0.97
+    }
+  },
+  "takeaways": [
+    "holiday_flag matches the official 2024 calendar on 95 of 97 days. It is 1 on every weekend and every public holiday (Qingming Apr 4-6, Labour Day May 1-5, Dragon Boat Jun 8-10).",
+    "Data trap: of the 3 make-up working days (调休) in the period, 2 are flagged as holidays: 2024-04-28 (Sun, official makeup workday) flag 1; 2024-05-11 (Sat, official makeup workday) flag 1. Correctly 0: 2024-04-07. So the dataset treats make-up days inconsistently; a model reading holiday_flag sees those Saturdays/Sundays as days off.",
+    "Normal Saturdays (10 days): demand +23.8% vs normal weekdays (95% CI over series +19.7% to +27.8%; over 7-day blocks +18.6% to +29.5%).",
+    "Normal Sundays (10 days): demand +32.2% vs normal weekdays (95% CI over series +27.1% to +37.8%; over 7-day blocks +26.3% to +39.3%).",
+    "Make-up working days (3 days): demand +14.2% vs normal weekdays (95% CI over series +10.4% to +18.4%).",
+    "All public-holiday days (11 days): demand +19.2% vs normal weekdays (95% CI over series +13.1% to +27.1%; over 7-day blocks +14.3% to +26.9%). Ordinary weekends: +28.1%, so a holiday day lifts demand less than an ordinary weekend day.",
+    "2024-04-07 (Sun, make-up working day, flag 0): index 1.14; normal Suns range 1.19-1.55, normal weekdays 0.85-1.27.",
+    "2024-04-28 (Sun, make-up working day, flag 1): index 1.10; normal Suns range 1.19-1.55, normal weekdays 0.85-1.27.",
+    "2024-05-11 (Sat, make-up working day, flag 1): index 1.18; normal Sats range 1.12-1.39, normal weekdays 0.85-1.27.",
+    "Qingming Festival (3 days): demand +14.2% vs normal weekdays (95% CI over series +9.7% to +18.5%).",
+    "Labour Day (5 days): demand +22.0% vs normal weekdays (95% CI over series +10.6% to +36.5%).",
+    "Dragon Boat Festival (3 days): demand +20.0% vs normal weekdays (95% CI over series +15.2% to +24.3%).",
+    "618 run-up weekdays (21 days): demand -0.1% vs normal weekdays (95% CI over series -0.6% to +0.3%; over 7-day blocks -2.0% to +2.1%).",
+    "Robustness (observed sales, in-stock series-days only): make-up working days +16.9% vs normal weekdays (CI over series +11.9% to +21.9%).",
+    "City 0 weather vs 19 candidate cities, daily scale: best Shanghai (score 0.276: temperature r 0.16, rain Spearman 0.37, humidity r 0.29), second Nantong (0.275); Shanghai stays first in 26% of 7-day block bootstraps, a Shanghai/Jiangsu/Zhejiang city in 99%.",
+    "City 0 weather vs 19 candidate cities, weekly scale: best Taizhou (Zhejiang) (score 0.368: temperature r 0.30, rain Spearman 0.39, humidity r 0.41), second Shaoxing (0.360); Taizhou (Zhejiang) stays first in 25% of 7-day block bootstraps, a Shanghai/Jiangsu/Zhejiang city in 94%.",
+    "Best daily-scale score by region: Shanghai/Jiangsu/Zhejiang 0.276, South coast (Guangdong/Fujian) 0.072, Southwest (Sichuan/Chongqing) 0.070, North (Beijing/Tianjin) 0.027.",
+    "City 0 is undetermined at city level: the top candidate changes with the scale (Shanghai daily, Taizhou (Zhejiang) weekly) and keeps first place in only 26% / 25% of bootstraps. Region: Shanghai/Jiangsu/Zhejiang at the daily scale (99% of bootstraps) and Shanghai/Jiangsu/Zhejiang at the weekly scale (94%); not both at or above the 95% bar, so the region is likely but not settled.",
+    "(inferred) City 0 holds 290 of 898 stores, the most of any city, and Dingdong is headquartered in Shanghai and says a significant portion of its revenue and GMV comes from the Yangtze River Delta (FY2023 20-F). That makes Shanghai a plausible guess, but the weather does not single it out.",
+    "The dataset's weather is not raw daily weather: day-to-day temperature anomalies have lag-1 autocorrelation 0.00 in city 0 vs 0.39 to 0.71 in the candidates' reanalysis weather, and precpt is never zero (Open-Meteo Shanghai: 35% of days below 0.1 mm). It looks smoothed with independent day-level noise, which caps any day-level match.",
+    "Units: city 0 mean avg_temperature 22.1 vs Shanghai daily mean 19.8 C (raw r 0.87), consistent with degrees C; avg_humidity 75.5 vs 80.6%; precpt mean 3.40 vs 6.76 mm/day, unit unknown.",
+    "Plum rain: Shanghai's official 2024 onset was Jun 19 (CMA). 35% of city 0's period rain falls on Jun 19-Jul 2 (14% of days) vs 57% for Shanghai in Open-Meteo: the late-June wet spell is present but muted, consistent with smoothing.",
+    "Region of the best daily-scale match for the other dataset cities (share of bootstraps keeping that region first): city 1 (14 stores): South coast (Guangdong/Fujian) (96%); city 2 (11 stores): South coast (Guangdong/Fujian) (88%); city 3 (101 stores): North (Beijing/Tianjin) (95%); city 4 (34 stores): Shanghai/Jiangsu/Zhejiang (90%); city 5 (15 stores): Shanghai/Jiangsu/Zhejiang (98%); city 6 (43 stores): Shanghai/Jiangsu/Zhejiang (99%); city 7 (20 stores): South coast (Guangdong/Fujian) (85%); city 8 (3 stores): North (Beijing/Tianjin) (86%); city 9 (6 stores): South coast (Guangdong/Fujian) (95%); city 10 (6 stores): Shanghai/Jiangsu/Zhejiang (92%); city 11 (38 stores): Shanghai/Jiangsu/Zhejiang (98%); city 12 (107 stores): Shanghai/Jiangsu/Zhejiang (99%); city 13 (90 stores): South coast (Guangdong/Fujian) (91%); city 14 (9 stores): Shanghai/Jiangsu/Zhejiang (100%); city 15 (17 stores): Shanghai/Jiangsu/Zhejiang (100%); city 16 (89 stores): Shanghai/Jiangsu/Zhejiang (98%); city 17 (5 stores): Shanghai/Jiangsu/Zhejiang (91%). Region labels are inferences from weather."
+  ],
+  "runtime_seconds": 34.3
+}
