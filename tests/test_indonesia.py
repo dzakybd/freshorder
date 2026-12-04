@@ -163,7 +163,7 @@ def test_main_writes_the_json_and_marks_a_fixture(tmp_path, capsys):
     ind.main(["--facts", str(FIXTURE), "--sim", str(SIM), "--out", str(out), "--today", "2026-12-04", "--fixture"])
     data = json.loads(out.read_text())
     assert "_fixture" in data and data["sections"]["market"] == "ok"
-    ind.main(["--facts", str(tmp_path / "none"), "--sim", str(SIM), "--out", str(out)])
+    ind.main(["--facts", str(tmp_path / "none"), "--sim", str(SIM), "--out", str(out), "--knowledge", str(tmp_path / "note.md")])
     assert "_fixture" not in json.loads(out.read_text())
     assert "missing input" in capsys.readouterr().err
 
