@@ -265,7 +265,15 @@ s2change's `postgis`, `postgis_full`, `geometry` and `geojson` fields are droppe
               "series_id": 123 | null, "policy": "d" | null, "store_id": 18 | null}],
  "charts": [{"type": "bar" | "line", "title": "…", "x": ["…"], "series": [{"name": "…", "y": [1.0, null]}]}],
  "tables": [{"title": "…", "columns": ["…"], "rows": [["…", 1.0, true, null]]}],
- "tool_calls": [{"name": "top_orders", "args": {"store_id": 18, "by": "order_units"}}]}
+ "tool_calls": [{"name": "top_orders", "args": {"store_id": 18, "by": "order_units"}}],
+ "cached": true}   // optional: only present, as true, when the answer came from the answer cache
 ```
+`cached` marks an answer served from the server's cache instead of a live model call; apart from that field it is identical in
+shape to a live one. A single-turn question is cached after normalisation (lower case, whitespace collapsed, punctuation at both
+ends stripped): the template questions the UI sends without typing (`webapp/viewer/src/questions.ts` = `STARTERS` in
+`webapp/api/analyst.py`) are kept until the model, the agent code, the knowledge or the loaded results change, free-typed ones
+too, up to 500 with the least recently used dropped. Conversations (more than one message) are never cached. Cache hits do not
+use `AGENT_DAILY_CAP`; the per-IP `AGENT_RATE` still applies.
+
 `actions` come only from the `ui_action` tool, in call order. The viewer drops actions it cannot perform and
 maps `navigate` to the hash route `#/<tab>?series=<id>&policy=<p>&store=<id>`.

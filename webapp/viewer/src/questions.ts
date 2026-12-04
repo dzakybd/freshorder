@@ -1,0 +1,25 @@
+/**
+ * Every question the UI can send to the agent without typing. The server answers each of them once and keeps the answer
+ * (webapp/api/analyst.py STARTERS), so a click costs no LLM call. Keep these lists equal to analyst.py: tests/test_api.py
+ * reads this file and fails when they differ.
+ */
+
+/** The welcome chips in the agent panel. */
+export const SUGGESTIONS = [
+  "Which items are we losing sales on?",
+  "Why do we order 22 packs of S18 · SKU 300 · cat 20/50?",
+  "How much waste would we save across 4 stores?",
+  "What should store S18 order tomorrow?",
+  "Is the new ordering rule really better than what stores do today?",
+] as const;
+
+/** The store view's "Ask the assistant" prefill, one per store label. */
+export const STORE_LABELS = ["S18", "S182", "S235", "S263"] as const;
+export const STORE_QUESTION = "What should store {store} order tomorrow, and why?";
+export const storeQuestion = (label: string): string => STORE_QUESTION.replace("{store}", label);
+
+/** Chips on the "What moves demand" page. */
+export const CONTEXT_QUESTIONS = ["Do weekends or promotions move demand more?", "Does weather help the order?"] as const;
+
+/** Chips on the "Calendar & city" page. */
+export const LOCAL_QUESTIONS = ["Which dates does the holiday flag get wrong?", "Which city is this data from?"] as const;

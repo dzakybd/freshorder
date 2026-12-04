@@ -13,9 +13,11 @@ import getpass
 import hashlib
 import json
 import os
+import re
 import sys
 import threading
 import time
+from collections import OrderedDict
 from pathlib import Path
 
 import pytest
@@ -590,15 +592,257 @@ def test_cors_allows_viewer_origins(client):
     assert "access-control-allow-origin" not in client.get("/api/auth/status", headers={"Origin": "https://evil.example"}).headers
 
 
-def test_starters_are_cached(client, monkeypatch, tmp_path):
-    monkeypatch.setenv("ANALYST_CACHE", str(tmp_path / "starters.json"))
-    monkeypatch.setattr(analyst, "_cache", {})
+REAL_FINGERPRINT = analyst.fingerprint
+
+
+@pytest.fixture(autouse=True)
+def _no_answer_cache(monkeypatch, tmp_path):
+    """Each test starts with an empty, disabled answer cache (no fingerprint) and its own cache file."""
+
+    def unreadable():
+        raise RuntimeError("the loaded results cannot be read in this test")
+
+    monkeypatch.setenv("ANALYST_CACHE", str(tmp_path / "answers.json"))
+    monkeypatch.setattr(analyst, "_cache", OrderedDict())
     monkeypatch.setattr(analyst, "_fingerprint", None)
-    monkeypatch.setattr(analyst, "fingerprint", lambda: "fp1")
-    q = analyst.STARTERS[0]
-    assert chat(client, q).status_code == 200 and chat(client, q).status_code == 200
+    monkeypatch.setattr(analyst, "_seen_mtime", None)
+    monkeypatch.setattr(analyst, "fingerprint", unreadable)
+
+
+class Cache:
+    """Turns the answer cache on with a fingerprint the test controls; restart() is a new server process."""
+
+    def __init__(self, monkeypatch, tmp_path):
+        self.path, self.fp = tmp_path / "answers.json", "fp1"
+        monkeypatch.setattr(analyst, "fingerprint", lambda: self.fp)
+        self.monkeypatch = monkeypatch
+
+    def restart(self):
+        self.monkeypatch.setattr(analyst, "_cache", OrderedDict())
+        self.monkeypatch.setattr(analyst, "_fingerprint", None)
+        self.monkeypatch.setattr(analyst, "_seen_mtime", None)
+
+    def saved(self) -> dict:
+        return json.loads(self.path.read_text())
+
+
+@pytest.fixture
+def cache(monkeypatch, tmp_path):
+    return Cache(monkeypatch, tmp_path)
+
+
+def test_normalise():
+    n = analyst.normalise
+    assert n("  Which ITEMS   are we\tlosing sales on?? ") == "which items are we losing sales on"
+    assert n("What should store S18 order tomorrow, and why?") == "what should store s18 order tomorrow, and why"
+    assert n("...Hello!") == "hello" and n("a  b") == "a b" and n("?!") == ""
+    assert n("Why do we order 22 packs of S18 \u00b7 SKU 300 \u00b7 cat 20/50?").endswith("cat 20/50")
+
+
+def test_cache_hit_and_miss(client, cache):
+    q = "How many stores are there?"
+    first, second = chat(client, q), chat(client, q)
+    assert first.status_code == second.status_code == 200
     assert len(client.fake.seen) == 1  # the second answer came from the cache
-    assert json.loads((tmp_path / "starters.json").read_text())["fingerprint"] == "fp1"
+    live, hit = first.json(), second.json()
+    assert "cached" not in live and hit.pop("cached") is True
+    assert hit == live  # same answer, actions, charts, tables and tool_calls
+    assert set(hit) == {"answer", "actions", "charts", "tables", "tool_calls"}
+    assert chat(client, "How many items are there?").status_code == 200
+    assert len(client.fake.seen) == 2  # a different question is a miss
+    assert cache.saved()["answers"].keys() == {"how many stores are there", "how many items are there"}
+
+
+def test_questions_match_after_normalising(client, cache):
+    chat(client, "Which items are we losing sales on?")
+    r = chat(client, "  which ITEMS are we   losing sales on?!  ")
+    assert r.json()["cached"] is True and len(client.fake.seen) == 1
+
+
+def test_cache_survives_a_restart_but_not_a_changed_key(client, cache):
+    q = "What is the shelf life?"
+    chat(client, q)
+    cache.restart()
+    assert chat(client, q).json()["cached"] is True  # read back from disk
+    assert len(client.fake.seen) == 1
+    cache.fp = "fp2"  # the model, the prompt, the knowledge or the loaded results changed
+    cache.restart()
+    assert "cached" not in chat(client, q).json()
+    assert len(client.fake.seen) == 2
+    assert cache.saved()["fingerprint"] == "fp2" and len(cache.saved()["answers"]) == 1
+
+
+def test_stale_or_foreign_cache_files_are_ignored(client, cache):
+    q = "What is the shelf life?"
+    answer = {"answer": "old", "actions": [], "charts": [], "tables": [], "tool_calls": []}
+    for saved in ({"fingerprint": "fp1", "answers": {"what is the shelf life": answer}}, "not json", [1]):  # no version
+        cache.path.write_text(saved if isinstance(saved, str) else json.dumps(saved))
+        cache.restart()
+        assert chat(client, q).json()["answer"] == "**Done**: 11,496 units"
+
+
+def test_cache_is_least_recently_used_and_capped(client, cache, monkeypatch):
+    monkeypatch.setattr(analyst, "CACHE_MAX", 3)
+    for i in range(3):
+        chat(client, f"question {i}")
+    chat(client, "question 0")  # a hit: question 1 is now the least recently used
+    chat(client, "question 3")  # over the cap: question 1 goes
+    assert len(client.fake.seen) == 4
+    assert list(analyst._cache) == ["question 2", "question 0", "question 3"]
+    assert list(cache.saved()["answers"]) == ["question 2", "question 0", "question 3"]
+    chat(client, "question 1")
+    assert len(client.fake.seen) == 5  # evicted, so it asks the model again
+
+
+def test_template_questions_are_never_evicted(client, cache, monkeypatch):
+    monkeypatch.setattr(analyst, "CACHE_MAX", 2)
+    template = analyst.STARTERS[0]
+    chat(client, template)
+    for i in range(5):
+        chat(client, f"free question {i}")
+    assert analyst.normalise(template) in analyst._cache and len(analyst._cache) == 3
+    assert analyst.cached_answer([{"role": "user", "content": template}])["cached"] is True
+
+
+def test_conversations_bypass_the_cache(client, cache):
+    q = "Which items are we losing sales on?"
+    chat(client, q)  # cached as a single-turn question
+    talk = {
+        "messages": [
+            {"role": "user", "content": q},
+            {"role": "assistant", "content": "A"},
+            {"role": "user", "content": "And S18?"},
+        ]
+    }
+    for _ in range(2):
+        r = client.post("/api/agent/chat", json=talk)
+        assert r.status_code == 200 and "cached" not in r.json()
+    follow_up = {"messages": [{"role": "assistant", "content": "A"}, {"role": "user", "content": q}]}
+    assert "cached" not in client.post("/api/agent/chat", json=follow_up).json()
+    assert len(client.fake.seen) == 4  # 1 single-turn + 3 conversation turns, all live
+    assert list(cache.saved()["answers"]) == ["which items are we losing sales on"]
+
+
+def test_failed_and_empty_answers_are_not_cached(client, cache, monkeypatch):
+    monkeypatch.setattr(
+        agent_mod,
+        "run",
+        lambda m: {"answer": "I could not produce an answer", "actions": [], "charts": [], "tables": [], "tool_calls": []},
+    )
+    chat(client, "Something odd")
+    chat(client, "?!")  # nothing left to key on
+    assert not cache.path.exists() and not analyst._cache
+
+
+def test_nothing_is_cached_while_the_results_are_unreadable(client):
+    q = "How many stores are there?"
+    assert chat(client, q).status_code == 200 and chat(client, q).status_code == 200
+    assert len(client.fake.seen) == 2 and not analyst._cache  # the autouse fixture makes the fingerprint unreadable
+
+
+def test_cache_hits_do_not_use_the_daily_cap(client, cache, monkeypatch):
+    monkeypatch.setattr(main, "daily", main.DailyCap(1))
+    q = "How many stores are there?"
+    assert chat(client, q).status_code == 200  # takes the one live call of the day
+    assert chat(client, "A new question").status_code == 429
+    assert chat(client, q).json()["cached"] is True
+
+
+def test_starters_are_the_template_questions():
+    assert len(analyst.STARTERS) == len(set(analyst.STARTERS)) == 5 + 4 + 2 + 2
+    assert "What should store S263 order tomorrow, and why?" in analyst.STARTERS
+    assert len({analyst.normalise(q) for q in analyst.STARTERS}) == len(analyst.STARTERS)
+    assert max(map(len, analyst.STARTERS)) < main.MAX_CHARS
+
+
+def _ts_list(src: str, name: str) -> list[str]:
+    m = re.search(rf"export const {name} = \[(.*?)\]", src, re.S)
+    assert m, f"{name} not found in questions.ts"
+    return [json.loads(x) for x in re.findall(r'"(?:[^"\\]|\\.)*"', m[1])]
+
+
+def test_viewer_question_lists_equal_the_servers():
+    src = (ROOT / "webapp/viewer/src/questions.ts").read_text()
+    assert _ts_list(src, "SUGGESTIONS") == list(analyst.SUGGESTIONS)
+    assert _ts_list(src, "STORE_LABELS") == list(analyst.STORE_LABELS)
+    assert _ts_list(src, "CONTEXT_QUESTIONS") == list(analyst.CONTEXT_QUESTIONS)
+    assert _ts_list(src, "LOCAL_QUESTIONS") == list(analyst.LOCAL_QUESTIONS)
+    assert (
+        re.search(r'export const STORE_QUESTION = ("[^"]*");', src)
+        and json.loads(re.search(r'export const STORE_QUESTION = ("[^"]*");', src)[1]) == analyst.STORE_QUESTION
+    )
+    viewer = [*_ts_list(src, "SUGGESTIONS")]
+    viewer += [analyst.STORE_QUESTION.format(store=s) for s in _ts_list(src, "STORE_LABELS")]
+    viewer += _ts_list(src, "CONTEXT_QUESTIONS") + _ts_list(src, "LOCAL_QUESTIONS")
+    assert viewer == list(analyst.STARTERS)
+
+
+def test_viewer_has_no_other_hard_coded_agent_questions():
+    for f in ("views/analyst.ts", "store-scene.ts", "views/context.ts", "views/local.ts"):
+        text = (ROOT / "webapp/viewer/src" / f).read_text()
+        assert "What should store" not in text and "Which items are we losing" not in text, f
+
+
+def test_warm_answers_the_missing_templates_once(client, cache):
+    assert analyst.warm(pause=0) == len(analyst.STARTERS)
+    assert len(client.fake.seen) == len(analyst.STARTERS) and analyst.missing() == []
+    assert len(cache.saved()["answers"]) == len(analyst.STARTERS)
+    cache.restart()
+    assert analyst.warm(pause=0) == 0 and len(client.fake.seen) == len(analyst.STARTERS)  # nothing left to answer
+    assert chat(client, analyst.STARTERS[-1]).json()["cached"] is True
+
+
+def test_warm_pauses_between_live_calls_and_skips_cached(client, cache, monkeypatch):
+    chat(client, analyst.STARTERS[0])
+    sleeps: list[float] = []
+    monkeypatch.setattr(analyst.time, "sleep", sleeps.append)
+    assert analyst.warm(pause=7) == len(analyst.STARTERS) - 1
+    assert sleeps == [7] * (len(analyst.STARTERS) - 1)
+
+
+def test_warm_stops_at_the_first_failure(client, cache, monkeypatch):
+    calls = []
+
+    def boom(messages):
+        calls.append(messages)
+        raise RuntimeError("quota")
+
+    monkeypatch.setattr(agent_mod, "run", boom)
+    assert analyst.warm(pause=0) == 0 and len(calls) == 1 and len(analyst.missing()) == len(analyst.STARTERS)
+
+
+def test_only_one_process_warms_at_a_time(client, cache):
+    with analyst._one_warmer() as first, analyst._one_warmer() as second:
+        assert first is True and second is False
+        assert analyst.warm(pause=0) == 0 and not client.fake.seen
+    assert analyst.warm(pause=0) == len(analyst.STARTERS)  # the lock is released
+
+
+def test_a_server_sees_answers_another_process_warmed(client, cache):
+    q = analyst.STARTERS[1]
+    assert chat(client, "Something else").status_code == 200  # the server is running and has loaded the (empty) cache
+    other = {"version": analyst.CACHE_VERSION, "fingerprint": "fp1", "answers": json.loads(cache.path.read_text())["answers"]}
+    other["answers"][analyst.normalise(q)] = {"answer": "warmed", "actions": [], "charts": [], "tables": [], "tool_calls": []}
+    cache.path.write_text(json.dumps(other))
+    r = chat(client, q).json()
+    assert r["answer"] == "warmed" and r["cached"] is True and len(client.fake.seen) == 1
+
+
+def test_warm_cli_without_a_key_does_nothing(monkeypatch, capsys):
+    for k in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "OPENROUTER_API_KEY"):
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setattr("dotenv.load_dotenv", lambda *a, **k: False)
+    assert analyst.cli(["warm"]) == 0 and "nothing to warm" in capsys.readouterr().out
+    assert analyst.cli(["nope"]) == 2
+
+
+def test_fingerprint_follows_the_model_and_the_results(api, monkeypatch):
+    monkeypatch.setattr(analyst, "fingerprint", REAL_FINGERPRINT)
+    monkeypatch.setenv("GEMINI_MODEL", "model-a")
+    a = analyst.fingerprint()
+    assert a == analyst.fingerprint() and len(a) == 64
+    monkeypatch.setenv("GEMINI_MODEL", "model-b")
+    assert analyst.fingerprint() != a
 
 
 # Access code

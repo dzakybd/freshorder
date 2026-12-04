@@ -7,6 +7,7 @@ import "./styles/scene.css";
 import type { ReadyApi } from "./api";
 import { getOrders, getReplaySummary, getSeries, getStores } from "./api";
 import { prefillAgent } from "./agent-bridge";
+import { storeQuestion } from "./questions";
 import { esc, fmtInt, fmtNum, prefersReducedMotion, q } from "./domain";
 import { heatColor, roomScene, streetScene } from "./iso";
 import { icon } from "./icons";
@@ -95,7 +96,6 @@ const binnedOutOfTen = (s: StoreData): number | null => binnedOfTen(s.vsA, s.vsB
 const kpi = (ico: string, label: string, value: string, sub: string, chips = ""): string =>
   `<div class="kpi"><span class="kpi-ico">${icon(ico, 20)}</span><div class="kpi-body"><span class="kpi-label">${esc(label)}</span><b class="kpi-value num">${value}</b><span class="kpi-sub">${sub}</span>${chips ? `<span class="kpi-chips">${chips}</span>` : ""}</div></div>`;
 
-const question = (s: StoreData): string => `What should store ${s.label} order tomorrow, and why?`;
 
 interface Group {
   key: string;
@@ -326,7 +326,7 @@ export function mountStoreScene(host: HTMLElement, data: StoreData[], opts: Scen
     if (act === "ask") {
       const s = sel === null ? null : byId.get(sel);
       if (s) {
-        prefillAgent(question(s));
+        prefillAgent(storeQuestion(s.label));
         go("overview", { store: String(s.id), view: inside ? "inside" : undefined, agent: "1" });
       }
       return;

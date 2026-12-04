@@ -27,7 +27,7 @@ make report-pdf    # site export (webapp/data) + the Report tab printed to PDF
 make check         # ruff, pytest, viewer type-check + build
 ```
 
-The agent panel needs `GEMINI_API_KEY` in the environment or in `.env` (copy `.env.example`; `.env` is git-ignored). Agent evals run against a live API with `cd webapp && EVAL_API_URL=http://127.0.0.1:8320 uv run --project .. --extra app python -m api.evals` (start the API with `AGENT_RATE=100/minute` for them). Stop the database with `make db-down`.
+The agent panel needs `GEMINI_API_KEY` in the environment or in `.env` (copy `.env.example`; `.env` is git-ignored). Agent evals run against a live API with `cd webapp && EVAL_API_URL=http://127.0.0.1:8320 uv run --project .. --extra app python -m api.evals` (start the API with `AGENT_RATE=100/minute` for them). The agent's answers to the questions the UI can send without typing are cached on disk (`.cache/agent_starters.json`); `uv run --extra app python -m api.analyst warm` (with `PYTHONPATH=webapp`, from the repo root) fills in the missing ones, paced by `AGENT_WARM_PAUSE` seconds (default 12), and `webapp/deploy/deploy.sh` runs it in the background after each deploy. Stop the database with `make db-down`.
 
 ---
 

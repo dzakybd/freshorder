@@ -166,6 +166,7 @@ function normalizeResponse(raw: unknown): AgentResponse {
     charts: arr<AgentChart>(r["charts"]).filter((c) => c && Array.isArray(c.x) && Array.isArray(c.series)),
     tables: arr<AgentTable>(r["tables"]).filter((t) => t && Array.isArray(t.columns) && Array.isArray(t.rows)),
     tool_calls: arr<AgentToolCall>(r["tool_calls"]).filter((t) => t && typeof t.name === "string"),
+    ...(r["cached"] === true ? { cached: true } : {}),
   };
 }
 

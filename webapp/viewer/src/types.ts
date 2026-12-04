@@ -635,6 +635,8 @@ export interface AgentResponse {
   charts: AgentChart[];
   tables: AgentTable[];
   tool_calls: AgentToolCall[];
+  /** Present and true when the answer came from the server's answer cache instead of a live model call. */
+  cached?: boolean;
 }
 
 /* Auth: GET /api/auth/status, POST /api/auth/login|logout */

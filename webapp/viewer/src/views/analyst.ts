@@ -4,19 +4,11 @@ import { chat, friendlyError } from "../api";
 import { chartElement } from "../charts";
 import { CHEVRON, LIVE_URL, esc, q } from "../domain";
 import { setPrefillSink } from "../agent-bridge";
+import { SUGGESTIONS } from "../questions";
 import { renderRich } from "../rich";
 import { isBiz } from "../mode";
 import { withUnlock } from "../unlock";
 import type { AgentAction, AgentResponse, AgentTable } from "../types";
-
-// Keep in step with webapp/api/analyst.py STARTERS, whose answers may be cached on the server.
-const SUGGESTIONS = [
-  "Which items are we losing sales on?",
-  "Why do we order 22 packs of S18 · SKU 300 · cat 20/50?",
-  "How much waste would we save across 4 stores?",
-  "What should store S18 order tomorrow?",
-  "Is the new ordering rule really better than what stores do today?",
-];
 
 /** What the chat can ask the viewer to do. Returns an error message, or null on success. */
 export interface AgentHost {
@@ -186,6 +178,12 @@ export function mountAnalyst(root: HTMLElement, host: AgentHost, apiPromise: Pro
       if (lastAction) exec(lastAction[0], lastAction[1]);
     }
     if (res.tool_calls.length) el.append(traceElement(res.tool_calls));
+    if (res.cached) {
+      const note = document.createElement("div");
+      note.className = "cached-note";
+      note.textContent = "Instant answer, saved from an earlier question";
+      el.append(note);
+    }
     return el;
   };
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Server-side deploy for freshorder.dzaky.ai.id (run on the VPS from the repo root).
-# Pull, sync Python deps, build the viewer, (re)start the API under PM2. Idempotent: safe to run back to back.
+# Pull, sync Python deps, build the viewer, (re)start the API under PM2, then warm the agent's answer cache in the background.
+# Idempotent: safe to run back to back.
 # The database is Supabase Postgres; the loader writes the tables from a workstation with the owner
 # credentials (`make load`), so this server only holds the read-only fresh_reader URL.
 # Secrets live in ./.env (never committed).
@@ -41,4 +42,13 @@ else
   pm2 save
 fi
 for _ in $(seq 1 20); do curl -fsS -m 3 "http://127.0.0.1:$PORT/api/health" >/dev/null 2>&1 && break; sleep 3; done
-curl -fsS "http://127.0.0.1:$PORT/api/health" && echo && log "deploy OK"
+curl -fsS "http://127.0.0.1:$PORT/api/health" || { echo; log "health check failed"; exit 1; }
+echo
+log "deploy OK"
+
+# Refill the agent's answer cache (a deploy that changes the prompt, knowledge or results empties it). Paced, one warmer at
+# a time, in the background so the deploy returns now; it never fails the deploy. Progress: .cache/warm.log
+mkdir -p "$REPO/.cache"
+nohup env PYTHONPATH=webapp "$REPO/.venv/bin/python" -m api.analyst warm >> "$REPO/.cache/warm.log" 2>&1 < /dev/null &
+disown || true
+log "warming the agent cache in the background (log: .cache/warm.log)"

@@ -92,3 +92,5 @@ code.tool { color: var(--accent-ink); }
 .md .mermaid-diagram svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }
 .live-pill { display: inline-flex; align-items: center; gap: 5px; margin-left: 6px; padding: 2px 8px; border-radius: var(--r-pill); background: rgb(13 148 136 / 0.1); color: var(--teal); font-size: var(--fs-xs); font-weight: 650; letter-spacing: 0; vertical-align: middle; }
 .live-pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+.cached-note { margin-top: var(--s-2); font-size: var(--fs-xs); color: var(--text-3); }

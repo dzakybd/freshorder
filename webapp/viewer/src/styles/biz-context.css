@@ -123,3 +123,7 @@
 /* Weather strip */
 .lc-wx .plot { margin-top: var(--s-2); }
 .lc-attr { margin: var(--s-2) 0 0; font-size: var(--fs-xs); color: var(--text-3); }
+
+/* Question chips that open the agent panel with the question typed in */
+.ask-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin: 0 0 var(--s-4); }
+.ask-row span { font-size: var(--fs-xs); font-weight: 600; color: var(--text-3); }

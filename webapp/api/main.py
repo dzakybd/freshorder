@@ -301,7 +301,7 @@ class ChatRequest(BaseModel):
 
 @app.on_event("startup")
 def warm_analyst() -> None:
-    """Answer the starter questions in the background so their first click is instant (needs an LLM key)."""
+    """Answer the template questions in the background so their first click is instant (needs an LLM key)."""
     if analyst.llm_configured() and os.environ.get("AGENT_WARM", "1") != "0":
         threading.Thread(target=analyst.warm, name="analyst-warm", daemon=True).start()
 
@@ -312,6 +312,8 @@ def chat(request: Request, body: ChatRequest):
     messages = [m.model_dump() for m in body.messages[-KEEP_MESSAGES:]]
     if messages[-1]["role"] != "user":
         raise HTTPException(422, "The last message must be from the user.")
+    if (hit := analyst.cached_answer(messages)) is not None:
+        return hit  # no LLM call, so it does not use the daily cap (the per-IP rate limit above still applies)
     if not daily.take():
         raise HTTPException(429, "The agent has reached its daily question limit. Please come back tomorrow.")
     try:

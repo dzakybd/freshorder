@@ -5,11 +5,13 @@
  */
 import "../styles/biz-context.css";
 import type { AppContext, View } from "../app";
+import { bindAsk, showAsk } from "../agent-bridge";
 import type { ReadyApi } from "../api";
 import { getContext } from "../api";
 import { esc, fmtNum, fmtShare, fmtSigned } from "../domain";
 import { icon } from "../icons";
 import { isBiz } from "../mode";
+import { CONTEXT_QUESTIONS } from "../questions";
 import type { Route } from "../router";
 import type { Context, ContextEffect, WeatherForecastRow, WeatherReplayRow } from "../types";
 import { errorBox, onSegment, segmented, skeleton, withApi } from "../ui";
@@ -230,6 +232,7 @@ export async function createContext(ctx: AppContext): Promise<View> {
   el.innerHTML = `<div class="page cx">${skeleton(3)}</div>`;
   const page = el.querySelector<HTMLElement>(".page")!;
   let started = false;
+  bindAsk(page, "context");
 
   async function render(api: ReadyApi): Promise<void> {
     const cx = await getContext(api);
@@ -239,9 +242,11 @@ export async function createContext(ctx: AppContext): Promise<View> {
     }
     if (isBiz()) {
       page.innerHTML = bizHtml(cx);
+      showAsk(page, CONTEXT_QUESTIONS);
       return;
     }
     page.innerHTML = analystHtml(cx, "all");
+    showAsk(page, CONTEXT_QUESTIONS);
     onSegment(page, "cx-group", (g) => {
       try {
         page.querySelector<HTMLElement>("#cx-effects")!.innerHTML = effectsTable(cx, g);

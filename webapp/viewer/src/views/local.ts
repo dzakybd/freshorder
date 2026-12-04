@@ -6,6 +6,7 @@
  */
 import "../styles/biz-context.css";
 import type { AppContext, View } from "../app";
+import { bindAsk, showAsk } from "../agent-bridge";
 import type { ReadyApi } from "../api";
 import { getLocal } from "../api";
 import type { Layer } from "../charts";
@@ -13,6 +14,7 @@ import { legendHtml, mountPlot } from "../charts";
 import { dayToDate, esc, fmtNum, fmtSigned, q } from "../domain";
 import { icon } from "../icons";
 import { isBiz } from "../mode";
+import { LOCAL_QUESTIONS } from "../questions";
 import type { Route } from "../router";
 import type { Local, LocalClass, LocalDay, OfficialDay } from "../types";
 import { skeleton, withApi } from "../ui";
@@ -270,6 +272,7 @@ export async function createLocal(ctx: AppContext): Promise<View> {
   el.innerHTML = `<div class="page cx lc">${skeleton(3)}</div>`;
   const page = q(el, ".page");
   let started = false;
+  bindAsk(page, "local");
 
   async function render(api: ReadyApi): Promise<void> {
     const lc = await getLocal(api);
@@ -278,6 +281,7 @@ export async function createLocal(ctx: AppContext): Promise<View> {
       return;
     }
     page.innerHTML = isBiz() ? bizHtml(lc) : analystHtml(lc);
+    showAsk(page, LOCAL_QUESTIONS);
     weatherPlots(page, lc);
   }
 
