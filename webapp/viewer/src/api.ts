@@ -25,8 +25,9 @@ import type {
   Sensitivity,
   Stock,
   StoreRow,
-  Tab,
 } from "./types";
+import type { AppId } from "./router";
+import { DEMO_ROUTES, INDO_ROUTES } from "./router";
 
 export interface ChatMessage {
   role: "user" | "assistant";
@@ -154,15 +155,17 @@ export const getBrief = (s: ReadyApi, storeId?: number) => call<Brief>(s, "GET",
 
 const arr = <T>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
 
-const TABS = new Set<Tab>(["overview", "audit", "forecast", "orders", "replay", "stock", "context", "local", "indonesia", "database", "downloads", "report"]);
+const PAGES: Record<AppId, readonly string[]> = { demo: DEMO_ROUTES, indo: INDO_ROUTES };
 
 /** Defensive parse: unknown shapes degrade to an answer-only message instead of throwing in the UI. */
-function normalizeResponse(raw: unknown): AgentResponse {
+function normalizeResponse(raw: unknown, app: AppId): AgentResponse {
   const r = (raw ?? {}) as Record<string, unknown>;
   return {
     answer: typeof r["answer"] === "string" ? r["answer"] : "",
-    // Actions the viewer cannot perform are dropped here: only navigate to a known tab.
-    actions: arr<AgentAction>(r["actions"]).filter((a) => a && typeof a === "object" && a.type === "navigate" && TABS.has(a.tab)),
+    // Actions the viewer cannot perform are dropped here: only navigate to a known page of the app that asked.
+    actions: arr<AgentAction>(r["actions"]).filter(
+      (a) => a && typeof a === "object" && a.type === "navigate" && (a.app ?? "demo") === app && PAGES[app].includes(a.tab),
+    ),
     charts: arr<AgentChart>(r["charts"]).filter((c) => c && Array.isArray(c.x) && Array.isArray(c.series)),
     tables: arr<AgentTable>(r["tables"]).filter((t) => t && Array.isArray(t.columns) && Array.isArray(t.rows)),
     tool_calls: arr<AgentToolCall>(r["tool_calls"]).filter((t) => t && typeof t.name === "string"),
@@ -170,8 +173,9 @@ function normalizeResponse(raw: unknown): AgentResponse {
   };
 }
 
-export async function chat(state: ReadyApi, messages: ChatMessage[], signal: AbortSignal): Promise<AgentResponse> {
-  return normalizeResponse(await call<unknown>(state, "POST", "/api/agent/chat", { messages }, signal));
+/** Ask one app's assistant: the demo's knows the China data, the Indonesia app's only Indonesia. */
+export async function chat(state: ReadyApi, app: AppId, messages: ChatMessage[], signal: AbortSignal): Promise<AgentResponse> {
+  return normalizeResponse(await call<unknown>(state, "POST", "/api/agent/chat", { app, messages }, signal), app);
 }
 
 /* Database explorer */

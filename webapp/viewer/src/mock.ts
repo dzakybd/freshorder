@@ -24,7 +24,9 @@ async function agent(mode: string, body: unknown): Promise<unknown> {
   await delay(700);
   if (mode === "429") throw new ApiError("Too Many Requests", 429, 20);
   if (mode === "error") throw new ApiError("Internal Server Error", 500);
-  const messages = ((body as { messages?: { role: string; content: string }[] })?.messages ?? []).filter((m) => m.role === "user");
+  const b = body as { app?: string; messages?: { role: string; content: string }[] };
+  if (b?.app === "indo") return fixture("agent_chat_fallback"); // the canned order answer is about the China data
+  const messages = (b?.messages ?? []).filter((m) => m.role === "user");
   return fixture(agentKey(messages.at(-1)?.content ?? ""));
 }
 

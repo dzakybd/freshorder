@@ -199,14 +199,24 @@ def stock_reliability() -> str:
 
 @tool
 @safe
-def read_context(topic: Literal[*knowledge.TOPICS]) -> str:  # type: ignore[valid-type]
+def read_context(topic: Literal[*knowledge.DEMO_TOPICS]) -> str:  # type: ignore[valid-type]
     """Background notes (markdown) for questions about meaning rather than numbers. Topics: client_brief (the stores, the
     extract, what the console is for), data_and_traps (what is and is not in the data, the traps), uncensoring (recovering
     demand hidden by stockouts), forecast (quantiles, crossing, conformal), newsvendor (Cu, Co, shelf life, packs, caps),
-    replay_and_roi (FIFO replay, matched fill rate, ROI formula), poc_design (how a live pilot would prove it), indonesia
-    (sourced Indonesian market facts, the 2025-2027 calendar, prices and a simulation; no Indonesian sales data). Numbers
-    still come from the other tools."""
-    return {"topic": topic, "text": knowledge.read(topic)}
+    replay_and_roi (FIFO replay, matched fill rate, ROI formula), poc_design (how a live pilot would prove it), demand_drivers
+    (weekends, holidays, promotions, weather), local_context (the China 2024 calendar, which city). Numbers still come from
+    the other tools."""
+    return {"topic": topic, "text": knowledge.read(topic, "demo")}
+
+
+@tool("read_context")
+@safe
+def read_context_indo(topic: Literal[*knowledge.INDO_TOPICS]) -> str:  # type: ignore[valid-type]
+    """Background notes (markdown) for the Indonesia app. Topics: indonesia (sourced market facts with their sources, the
+    2025-2027 calendar, public prices, the simulation results and the first-pilot plan; no Indonesian sales data) and
+    ordering_method (the critical ratio and the four simulated ordering rules in plain terms). Every figure in an answer
+    must come from these notes."""
+    return {"topic": topic, "text": knowledge.read(topic, "indo")}
 
 
 def _cell(v):
@@ -257,7 +267,6 @@ def ui_action(
         "stock",
         "context",
         "local",
-        "indonesia",
         "database",
         "downloads",
         "report",
@@ -270,13 +279,22 @@ def ui_action(
     overview (ROI readout), audit (data trap, stockout heatmap), forecast (quantile fan of a series), orders (today's orders;
     with series_id opens "why this order"), replay (policy table, day-by-day replay of a series), stock (synthetic stock
     reliability), context (what moves demand: weekends, promotions, weather), local (the 2024 China calendar, the
-    holiday_flag trap, which city city 0 is), indonesia (market research and a simulation for Indonesia), database, downloads,
-    report. Only use ids returned by other tools."""
+    holiday_flag trap, which city city 0 is), database, downloads, report. Only use ids returned by other tools."""
     if series_id is not None:
         results.series_row(series_id)
     if store_id is not None and store_id not in results.store_ids():
         raise ValueError(f"Unknown store_id {store_id}. Stores: {results.store_ids()}.")
     return {"ok": True, "action": collector.current().add_action("navigate", tab, series_id, policy, store_id)}
+
+
+@tool("ui_action")
+@safe
+def ui_action_indo(tab: Literal[*collector.INDO_TABS]) -> str:  # type: ignore[valid-type]
+    """Open a page of the Indonesia app the user is looking at. Pages: overview (what the app is, the evidence status),
+    market (market size, channels, store formats), calendar (Ramadan, Lebaran and other demand dates), prices (food prices
+    and regional spread), simulation (ordering rules compared on Indonesian dates and prices), pilot (a first pilot and how
+    its ROI is measured), sources (sources, licences, what was dropped)."""
+    return {"ok": True, "action": collector.current().add_action("navigate", tab)}
 
 
 class Series(BaseModel):
@@ -299,7 +317,7 @@ def make_table(title: str, columns: list[str], rows: list[list[str | float | boo
     return {"ok": True, "table": collector.current().add_table(title, columns, rows)["title"]}
 
 
-ALL_TOOLS = [
+DEMO_TOOLS = [
     list_stores,
     store_kpis,
     find_series,
@@ -316,3 +334,6 @@ ALL_TOOLS = [
     make_chart,
     make_table,
 ]
+# The Indonesia assistant has no database tool: there is no Indonesian sales data, and the China tables are out of its scope.
+INDO_TOOLS = [read_context_indo, ui_action_indo, make_chart, make_table]
+TOOLS = {"demo": DEMO_TOOLS, "indo": INDO_TOOLS}

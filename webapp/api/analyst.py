@@ -1,10 +1,11 @@
 """The agent chat's entry point, kept light: the LLM stack (api.agent, ~70 MB) is imported only on a cache miss.
 
-Two kinds of answer are kept on disk, in one file keyed by the model, the agent's code, the knowledge base and the loaded
-results (any change drops the lot):
+The site has two apps with one assistant each ("demo": the ordering console on the China data, "indo": the Indonesia
+market analysis). Their answers never mix: every cache key starts with the app. Two kinds of answer are kept on disk, in one
+file keyed by the model, the agent's code, the knowledge base and the loaded results (any change drops the lot):
 
-- STARTERS, every question the viewer can send without typing (webapp/viewer/src/questions.ts must list the same ones;
-  tests/test_api.py checks it). They are never evicted, and ``python -m api.analyst warm`` answers the missing ones.
+- STARTERS, every question an app's viewer can send without typing (webapp/viewer/src/questions.ts must list the same
+  ones; tests/test_api.py checks it). They are never evicted, and ``python -m api.analyst warm`` answers the missing ones.
 - Free-typed single-turn questions, matched after normalise(), at most CACHE_MAX of them, least recently used out first.
 
 Multi-turn conversations always go to the model: their answer depends on the earlier turns.
@@ -39,24 +40,33 @@ STORE_LABELS = ("S18", "S182", "S235", "S263")
 STORE_QUESTION = "What should store {store} order tomorrow, and why?"  # the store view's "Ask the assistant" prefill
 CONTEXT_QUESTIONS = ("Do weekends or promotions move demand more?", "Does weather help the order?")  # "What moves demand" chips
 LOCAL_QUESTIONS = ("Which dates does the holiday flag get wrong?", "Which city is this data from?")  # "Calendar & city" chips
-INDONESIA_QUESTIONS = (  # "Indonesia" page chips
+INDONESIA_QUESTIONS = (  # the Indonesia app's welcome chips; every page offers some of them
     "What would fresh ordering look like in Indonesia?",
     "How would Ramadan and Lebaran change the orders?",
     "How should orders react when chili prices jump before Lebaran?",
     "What would a first pilot in Indonesia look like?",
 )
-STARTERS = (
-    *SUGGESTIONS,
-    *(STORE_QUESTION.format(store=s) for s in STORE_LABELS),
-    *CONTEXT_QUESTIONS,
-    *LOCAL_QUESTIONS,
-    *INDONESIA_QUESTIONS,
+INDONESIA_PAGE_QUESTIONS = (  # chips of single Indonesia pages (prices, pilot, simulation)
+    "Why do chili prices jump before Lebaran?",
+    "How big is the first pilot and how is it measured?",
+    "Which ordering rule does best for chicken in the simulation?",
 )
+APPS = ("demo", "indo")
+STARTERS: dict[str, tuple[str, ...]] = {
+    "demo": (
+        *SUGGESTIONS,
+        *(STORE_QUESTION.format(store=s) for s in STORE_LABELS),
+        *CONTEXT_QUESTIONS,
+        *LOCAL_QUESTIONS,
+    ),
+    "indo": (*INDONESIA_QUESTIONS, *INDONESIA_PAGE_QUESTIONS),
+}
+ALL_STARTERS = tuple((app, q) for app in APPS for q in STARTERS[app])
 CACHE_MAX = 500  # free-typed answers kept; the STARTERS are extra and never evicted
-CACHE_VERSION = 2
+CACHE_VERSION = 3  # 3: keys start with the app
 APP = Path(__file__).parent
 _lock = threading.Lock()
-_cache: OrderedDict[str, dict] = OrderedDict()  # normalised question -> response body, least recently used first
+_cache: OrderedDict[str, dict] = OrderedDict()  # "<app>:<normalised question>" -> response body, least recently used first
 _fingerprint: str | None = None
 _seen_mtime: int | None = None  # the cache file as last read or written by this process
 
@@ -82,7 +92,13 @@ def fingerprint() -> str:
     from api import db
 
     h = hashlib.sha256(model_name().encode())
-    for p in [APP / "agent.py", APP / "tools.py", APP / "results.py", *sorted((APP / "knowledge").glob("*.md"))]:
+    for p in [
+        APP / "agent.py",
+        APP / "tools.py",
+        APP / "collector.py",
+        APP / "results.py",
+        *sorted((APP / "knowledge").glob("*.md")),
+    ]:
         h.update(p.read_bytes())
     rows = db.query("SELECT step, sha256 FROM run_metrics ORDER BY step")
     rows += db.query("SELECT count(*)::int AS n, coalesce(sum(order_units::float8), 0) AS u FROM orders")
@@ -95,13 +111,17 @@ def normalise(question: str) -> str:
     return re.sub(r"^[\W_]+|[\W_]+$", "", re.sub(r"\s+", " ", question.lower()))
 
 
-PINNED = frozenset(normalise(q) for q in STARTERS)
+def cache_key(app: str, question: str) -> str:
+    return f"{app}:{normalise(question)}"
 
 
-def _single_key(messages: list[dict]) -> str | None:
+PINNED = frozenset(cache_key(app, q) for app, q in ALL_STARTERS)
+
+
+def _single_key(messages: list[dict], app: str) -> str | None:
     """The cache key of a single-turn user question; None for a conversation (its answer depends on earlier turns)."""
-    if len(messages) == 1 and messages[0].get("role") == "user":
-        return normalise(messages[0]["content"]) or None
+    if len(messages) == 1 and messages[0].get("role") == "user" and (q := normalise(messages[0]["content"])):
+        return f"{app}:{q}"
     return None
 
 
@@ -173,20 +193,20 @@ def _lookup(key: str) -> dict | None:
         return {**_cache[key], "cached": True}
 
 
-def cached_answer(messages: list[dict]) -> dict | None:
+def cached_answer(messages: list[dict], app: str = "demo") -> dict | None:
     """The cached response (marked ``cached: true``) for a single-turn question, else None. Never calls the model."""
-    key = _single_key(messages)
+    key = _single_key(messages, app)
     return _lookup(key) if key else None
 
 
-def run_chat(messages: list[dict]) -> dict:
-    """Run one chat turn and return the API response body. A cached single-turn question costs no LLM call."""
-    key = _single_key(messages)
+def run_chat(messages: list[dict], app: str = "demo") -> dict:
+    """Run one chat turn of one app's agent and return the API response body. A cached single-turn question costs no LLM call."""
+    key = _single_key(messages, app)
     if key and (hit := _lookup(key)) is not None:
         return hit
     from api import agent
 
-    out = agent.run(messages)
+    out = agent.run(messages, app)
     if key and not out["answer"].startswith("I could not"):
         with _lock:
             _load()
@@ -212,14 +232,14 @@ def _one_warmer() -> Iterator[bool]:
         yield True
 
 
-def missing() -> list[str]:
-    """The STARTERS with no cached answer yet."""
+def missing() -> list[tuple[str, str]]:
+    """The STARTERS, as (app, question), with no cached answer yet."""
     with _lock:
         _load()
         if _fingerprint is None:
-            return list(STARTERS)
+            return list(ALL_STARTERS)
         _sync()
-        return [q for q in STARTERS if normalise(q) not in _cache]
+        return [(app, q) for app, q in ALL_STARTERS if cache_key(app, q) not in _cache]
 
 
 def warm(pause: float | None = None) -> int:
@@ -235,13 +255,13 @@ def warm(pause: float | None = None) -> int:
         if not mine:
             log.info("another process is already warming the agent cache")
             return 0
-        for q in STARTERS:
-            if q not in missing():
+        for app, q in ALL_STARTERS:
+            if (app, q) not in missing():
                 continue
             try:
-                run_chat([{"role": "user", "content": q}])
+                run_chat([{"role": "user", "content": q}], app)
             except Exception:
-                log.exception("warming the agent cache failed for %r; not trying the rest", q)
+                log.exception("warming the agent cache failed for %s %r; not trying the rest", app, q)
                 break
             added += 1
             time.sleep(pause)
@@ -263,7 +283,8 @@ def cli(argv: list[str]) -> int:
     todo = missing()
     added = warm()
     left = missing()
-    print(f"agent cache: {len(STARTERS) - len(todo)} cached before, {added} added, {len(left)} still missing of {len(STARTERS)}")
+    total = len(ALL_STARTERS)
+    print(f"agent cache: {total - len(todo)} cached before, {added} added, {len(left)} still missing of {total}")
     return 1 if left else 0
 
 

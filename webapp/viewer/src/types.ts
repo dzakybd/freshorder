@@ -12,7 +12,7 @@
 /** [low, point, high] of a 95% paired bootstrap interval. */
 export type CI3 = [number, number, number];
 
-export type Tab = "overview" | "audit" | "forecast" | "orders" | "replay" | "stock" | "context" | "local" | "indonesia" | "database" | "downloads" | "report";
+export type Tab = "overview" | "audit" | "forecast" | "orders" | "replay" | "stock" | "context" | "local" | "database" | "downloads" | "report";
 
 export type PolicyId = "a" | "a2" | "b" | "c1" | "c0" | "c" | "d" | "o" | "a_matched" | "b_matched";
 export type PolicyKind = "baseline" | "model" | "oracle" | "matched";
@@ -605,7 +605,10 @@ export interface Brief {
 
 export type AgentAction = {
   type: "navigate";
-  tab: Tab;
+  /** The app the page belongs to; an action without it (an older server) is a demo page. */
+  app?: "demo" | "indo";
+  /** A demo tab (`Tab`) or, for `app: "indo"`, an Indonesia page (`IndoRouteName`). */
+  tab: string;
   series_id?: number | null;
   policy?: PolicyId | null;
   store_id?: number | null;

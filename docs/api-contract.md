@@ -53,7 +53,7 @@ Change any of the three only together, and tell the other packages.
 | `GET /api/db/export.sql` | `table?` | `application/sql` attachment `freshorder_<table or database>.sql` | | |
 | `GET /api/db/connection` | | `DbConnection` | `db_connection` | |
 | `GET /api/db/connection/uri` | | `{"uri": string}` (gated when `ACCESS_CODE_HASH` is set) | | |
-| `POST /api/agent/chat` | body `{"messages": [{"role": "user"\|"assistant", "content": string}]}` (1-100 messages, content max 2000 chars, last one from the user; gated) | `AgentResponse` | `agent_chat`, `agent_chat_fallback` | agent |
+| `POST /api/agent/chat` | body `{"app": "demo"\|"indo", "messages": [{"role": "user"\|"assistant", "content": string}]}` (`app` optional, default `"demo"`; 1-100 messages, content max 2000 chars, last one from the user; gated) | `AgentResponse` | `agent_chat`, `agent_chat_fallback` | agent |
 
 `/api/db/tables/{table}` and the agent's `readonly_sql` accept only the 18 tables in `schema.sql` (the guard's
 `ALLOWED_TABLES`), reject writes and `pg_*`, and run as `fresh_reader` (SELECT only, 5 s statement timeout).
@@ -259,21 +259,36 @@ Class shifts are in % against normal weekdays; shares (`*_first_share`, `bootstr
 s2change's `postgis`, `postgis_full`, `geometry` and `geojson` fields are dropped.
 
 ### `POST /api/agent/chat` → `AgentResponse`
+The site has two apps, each with its own assistant (`app` in the request; a missing `app` is `"demo"`, so older clients keep working;
+any other value is a 422). Each one is built and cached separately and declines what is outside its scope:
+
+| `app` | Scope | Tools | Knowledge topics (`read_context`) |
+|---|---|---|---|
+| `demo` | the ordering console on the public China data (FreshRetailNet-50K). Declines Indonesia questions and points to `/indo/overview` | the 15 tools of the console: SQL, KPIs, orders, forecast, replay, `ui_action` to the demo tabs, `make_chart`, `make_table` | `client_brief`, `data_and_traps`, `uncensoring`, `forecast`, `newsvendor`, `replay_and_roi`, `poc_design`, `demand_drivers`, `local_context` |
+| `indo` | Indonesia market research and simulation: sourced facts versus simulated results versus assumptions, with sources named. There is no Indonesian sales data; the ordering method itself is in the demo app. Declines China-data questions and points to `/demo/overview` | no SQL over the China database: `read_context`, `ui_action` to the pages of the Indonesia app, `make_chart`, `make_table` | `indonesia`, `ordering_method` |
+
+The per-IP rate limit (`AGENT_RATE`) and the daily cap (`AGENT_DAILY_CAP`) are shared by both apps.
+
 ```jsonc
 {"answer": "markdown text; every number from a tool result",
- "actions": [{"type": "navigate", "tab": "overview" | "audit" | "forecast" | "orders" | "replay" | "stock" | "context" | "local" | "indonesia" | "database" | "downloads" | "report",
-              "series_id": 123 | null, "policy": "d" | null, "store_id": 18 | null}],
+ "actions": [{"type": "navigate", "app": "demo", "tab": "overview" | "audit" | "forecast" | "orders" | "replay" | "stock" | "context" | "local" | "database" | "downloads" | "report",
+              "series_id": 123 | null, "policy": "d" | null, "store_id": 18 | null},
+             {"type": "navigate", "app": "indo", "tab": "overview" | "market" | "calendar" | "prices" | "simulation" | "pilot" | "sources",
+              "series_id": null, "policy": null, "store_id": null}],
  "charts": [{"type": "bar" | "line", "title": "…", "x": ["…"], "series": [{"name": "…", "y": [1.0, null]}]}],
  "tables": [{"title": "…", "columns": ["…"], "rows": [["…", 1.0, true, null]]}],
  "tool_calls": [{"name": "top_orders", "args": {"store_id": 18, "by": "order_units"}}],
  "cached": true}   // optional: only present, as true, when the answer came from the answer cache
 ```
 `cached` marks an answer served from the server's cache instead of a live model call; apart from that field it is identical in
-shape to a live one. A single-turn question is cached after normalisation (lower case, whitespace collapsed, punctuation at both
-ends stripped): the template questions the UI sends without typing (`webapp/viewer/src/questions.ts` = `STARTERS` in
-`webapp/api/analyst.py`) are kept until the model, the agent code, the knowledge or the loaded results change, free-typed ones
-too, up to 500 with the least recently used dropped. Conversations (more than one message) are never cached. Cache hits do not
+shape to a live one. A single-turn question is cached per app (the key is the app plus the normalised question: lower case,
+whitespace collapsed, punctuation at both ends stripped), so the same words asked in the two apps never share an answer. The
+template questions each app's UI sends without typing (`webapp/viewer/src/questions.ts` = `STARTERS` in
+`webapp/api/analyst.py`: 13 for `demo`, 7 for `indo`) are kept until the model, the agent code, the knowledge or the loaded
+results change, free-typed ones too, up to 500 with the least recently used dropped. `python -m api.analyst warm` fills in
+the missing templates of both apps. Conversations (more than one message) are never cached. Cache hits do not
 use `AGENT_DAILY_CAP`; the per-IP `AGENT_RATE` still applies.
 
-`actions` come only from the `ui_action` tool, in call order. The viewer drops actions it cannot perform and
-maps `navigate` to the path `/demo/<tab>?series=<id>&policy=<p>&store=<id>`; the tab `indonesia` opens the Indonesia app (`/indo/overview`).
+`actions` come only from the `ui_action` tool, in call order, and always belong to the app that was asked (`app` on the action;
+an action without it is a demo tab). The viewer drops actions it cannot perform or that belong to the other app, and maps
+`navigate` to `/<app>/<tab>`: `/demo/<tab>?series=<id>&policy=<p>&store=<id>`, or `/indo/<page>` for the Indonesia app.

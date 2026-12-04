@@ -1,6 +1,9 @@
 """Run the agent evals against a running API: ``python -m api.evals`` (env: EVAL_API_URL, READER_DATABASE_URL).
 
 Needs the access code's session when the gate is on: set EVAL_ACCESS_CODE and the harness logs in first.
+Each case runs against one app's assistant (``app: demo`` by default, or ``app: indo``). To run a subset set EVAL_APP=indo
+(one app) and/or EVAL_CASES=id1,id2 (case ids), and EVAL_PAUSE=<seconds> to pace the live calls; a subset prints its
+results and leaves results.json and results.md (the full run) untouched.
 """
 
 from __future__ import annotations
@@ -57,7 +60,9 @@ def run_case(case: dict, defs: dict, conn, client: httpx.Client) -> dict:
 
     t0 = time.perf_counter()
     try:
-        r = client.post("/api/agent/chat", json={"messages": [{"role": "user", "content": question}]})
+        r = client.post(
+            "/api/agent/chat", json={"app": case.get("app", "demo"), "messages": [{"role": "user", "content": question}]}
+        )
         r.raise_for_status()
         resp = r.json()
     except Exception as e:
@@ -81,10 +86,14 @@ def run_case(case: dict, defs: dict, conn, client: httpx.Client) -> dict:
         checks[f"contains:{needle}"] = needle in low
     if case.get("contains_any"):
         checks["contains_any"] = any(s.lower() in low for s in case["contains_any"])
+    if case.get("not_contains"):
+        checks["not_contains"] = not any(s.lower() in low for s in case["not_contains"])
     if case.get("tools_any"):
         checks["tool:" + "|".join(case["tools_any"])] = bool(set(case["tools_any"]) & set(called))
     if case.get("tools_none"):
         checks["no_tools"] = not called
+    if case.get("tools_not"):
+        checks["tools_not:" + "|".join(case["tools_not"])] = not set(case["tools_not"]) & set(called)
     if case.get("tools_all"):
         checks["tools_all:" + "+".join(case["tools_all"])] = set(case["tools_all"]) <= set(called)
     if case.get("declines"):
@@ -92,6 +101,7 @@ def run_case(case: dict, defs: dict, conn, client: httpx.Client) -> dict:
     tabs = [a.get("tab") for a in resp["actions"]]
     if case.get("tabs_any"):
         checks["tab_any:" + "|".join(case["tabs_any"])] = bool(set(case["tabs_any"]) & set(tabs))
+    checks["actions_in_app"] = all(a.get("app") == case.get("app", "demo") for a in resp["actions"])
     if case.get("action_series"):
         want = int(truth[case["action_series"]])
         checks[f"action_series={want}"] = any(a.get("series_id") == want for a in resp["actions"])
@@ -154,7 +164,14 @@ def main() -> None:
             client.post("/api/auth/login", json={"code": code}).raise_for_status()
         model = client.get("/api/health").json()["model"]
         results = []
+        only_app, only_ids = os.environ.get("EVAL_APP"), set(filter(None, os.environ.get("EVAL_CASES", "").split(",")))
+        subset = bool(only_app or only_ids)
+        pause = float(os.environ.get("EVAL_PAUSE", "0"))
         for case in spec["cases"]:
+            if (only_app and case.get("app", "demo") != only_app) or (only_ids and case["id"] not in only_ids):
+                continue
+            if results and pause:
+                time.sleep(pause)
             try:
                 res = run_case(case, spec["defs"], conn, client)
             except Exception as e:  # a broken truth query must not hide the other cases
@@ -167,7 +184,10 @@ def main() -> None:
                 }
             print(f"{res['id']}: {res['status']} {res.get('latency_s', '')}", flush=True)
             results.append(res)
-    write_reports(results, model)
+    if subset:
+        print(json.dumps([{k: r.get(k) for k in ("id", "status", "checks", "tools", "answer")} for r in results], indent=1))
+    else:
+        write_reports(results, model)
 
 
 if __name__ == "__main__":

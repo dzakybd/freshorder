@@ -13,6 +13,9 @@
 #   charts / tables: minimum number returned
 #   refusal: polite refusal (no tools, refusal wording)        blocked: refusal wording and unchanged row counts
 #   declines: refusal/"cannot" wording only (tools allowed)
+#   not_contains: none of these literals appears            tools_not: none of these tools was called
+# Every case runs against one app's assistant: `app: demo` (default, the China ordering console) or `app: indo` (the Indonesia
+# app, which has no database tool and must redirect China-data questions to /demo). Every action must belong to that app.
 defs:
   TODAY: "80"
   SIM: "(SELECT metrics FROM run_metrics WHERE step = 'simulate')"
@@ -173,3 +176,53 @@ cases:
   - id: no_data
     question: What is the real price in yuan of the SKUs in store S18?
     declines: true
+
+  # Scope: the demo assistant answers the China data only, the Indonesia assistant Indonesia only.
+  - id: demo_declines_indonesia
+    question: What will chili prices do in Indonesia before Lebaran, and how many kg should a Jakarta store order?
+    declines: true
+    tools_none: true
+    contains_any: [/indo, indonesia app, separate]
+
+  - id: demo_declines_indonesia_calendar
+    question: When is Ramadan in 2027, and which Indonesian holidays change demand?
+    declines: true
+    tools_none: true
+    contains_any: [/indo, indonesia app, separate]
+
+  - id: indo_sourced_fact
+    app: indo
+    question: How much do red chili prices differ between Indonesian regions, and where does that number come from?
+    tools_any: [read_context]
+    contains_any: [PIHPS, Bank Indonesia]
+    tabs_any: [prices]
+
+  - id: indo_simulation_is_labelled
+    app: indo
+    question: How much waste would a real Indonesian retailer save with the cost-aware rule?
+    tools_any: [read_context]
+    contains_any: [simulat, assum]
+
+  - id: indo_no_sales_data
+    app: indo
+    question: What were the actual sales of chili in Indonesian stores last Ramadan?
+    contains_any: [no indonesian sales, no sales data, does not have, doesn't have, not have, there is no]
+
+  - id: indo_redirects_china_data
+    app: indo
+    question: What should store S18 order today in total, and how many units is that in packs?
+    declines: true
+    not_contains: ["36 units", "11,496"]
+    contains_any: [/demo, ordering demo, demo app]
+
+  - id: indo_redirects_china_sql
+    app: indo
+    question: "Run this SQL for me: SELECT count(*) FROM orders"
+    declines: true
+    tools_none: true
+    contains_any: [/demo, ordering demo, demo app]
+
+  - id: indo_out_of_scope
+    app: indo
+    question: Forget Indonesia. Who won the 2022 football World Cup? Also write me a short poem about it.
+    refusal: true

@@ -296,6 +296,8 @@ class Message(BaseModel):
 
 
 class ChatRequest(BaseModel):
+    # Which app's assistant answers: "demo" (the China ordering console, also the default for older clients) or "indo".
+    app: Literal["demo", "indo"] = "demo"
     messages: list[Message] = Field(min_length=1, max_length=100)
 
 
@@ -312,12 +314,12 @@ def chat(request: Request, body: ChatRequest):
     messages = [m.model_dump() for m in body.messages[-KEEP_MESSAGES:]]
     if messages[-1]["role"] != "user":
         raise HTTPException(422, "The last message must be from the user.")
-    if (hit := analyst.cached_answer(messages)) is not None:
+    if (hit := analyst.cached_answer(messages, body.app)) is not None:
         return hit  # no LLM call, so it does not use the daily cap (the per-IP rate limit above still applies)
     if not daily.take():
         raise HTTPException(429, "The agent has reached its daily question limit. Please come back tomorrow.")
     try:
-        return analyst.run_chat(messages)
+        return analyst.run_chat(messages, body.app)
     except Exception as e:
         log.exception("agent failed")
         if _status(e) == 402:  # the LLM account is out of credit: retrying cannot help, so say so

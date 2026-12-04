@@ -114,15 +114,6 @@ export function open(href: string): void {
   } else location.hash = href.slice(1);
 }
 
-/** Leave this page for another app (a full page load) keeping the session keys. */
-export function visit(href: string): void {
-  if (PATH_ROUTING) location.assign(withKept(href));
-  else {
-    location.hash = href.slice(1);
-    location.reload();
-  }
-}
-
 /** Navigate (adds a history entry, runs the router). */
 export function go(name: string, params: Record<string, string | undefined> = {}, app: AppId = "demo"): void {
   open(appHref(app, name, keepAgent(params)));

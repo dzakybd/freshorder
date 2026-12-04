@@ -171,12 +171,25 @@ def test_readonly_sql_tool_reports_rejection_as_json():
 def test_collector_validates_actions():
     c = collector.Collector()
     a = c.add_action("navigate", "orders", series_id=3, store_id=18)
-    assert a == {"type": "navigate", "tab": "orders", "series_id": 3, "policy": None, "store_id": 18}
+    assert a == {"type": "navigate", "app": "demo", "tab": "orders", "series_id": 3, "policy": None, "store_id": 18}
     assert c.add_action("navigate", "replay", policy="b_matched")["policy"] == "b_matched"
-    for bad in ({"type": "fly_to", "tab": "orders"}, {"tab": "map"}, {"tab": "replay", "policy": "zz"}):
+    for bad in ({"type": "fly_to", "tab": "orders"}, {"tab": "map"}, {"tab": "replay", "policy": "zz"}, {"tab": "market"}):
         with pytest.raises(ValueError):
             c.add_action(**bad)
     assert len(c.actions) == 2
+
+
+def test_collector_keeps_each_app_to_its_own_pages():
+    c = collector.Collector("indo")
+    assert c.add_action("navigate", "prices") == {
+        "type": "navigate", "app": "indo", "tab": "prices", "series_id": None, "policy": None, "store_id": None,
+    }  # fmt: skip
+    for bad in ({"tab": "orders"}, {"tab": "indonesia"}, {"tab": "prices", "store_id": 18}, {"tab": "market", "policy": "d"}):
+        with pytest.raises(ValueError):
+            c.add_action("navigate", **bad)
+    with pytest.raises(ValueError):
+        collector.Collector().add_action("navigate", "market")
+    assert collector.start("indo").app == "indo" and collector.start().app == "demo"
 
 
 def test_collector_charts_and_tables():
@@ -207,13 +220,87 @@ def test_collector_is_per_context_not_global():
 
 def test_knowledge_topics_and_no_forbidden_names():
     assert set(knowledge.TOPICS) == {"client_brief", "data_and_traps", "uncensoring", "forecast", "newsvendor",
-                                     "replay_and_roi", "poc_design", "demand_drivers", "local_context", "indonesia"}  # fmt: skip
+                                     "replay_and_roi", "poc_design", "demand_drivers", "local_context", "indonesia",
+                                     "ordering_method"}  # fmt: skip
+    # each app's assistant reads its own topics only, and together they are all of them
+    assert set(knowledge.DEMO_TOPICS) | set(knowledge.INDO_TOPICS) == set(knowledge.TOPICS)
+    assert not set(knowledge.DEMO_TOPICS) & set(knowledge.INDO_TOPICS)
+    assert knowledge.INDO_TOPICS == ("indonesia", "ordering_method")
+    for topic, app in (("indonesia", "demo"), ("client_brief", "indo"), ("newsvendor", "indo"), ("ordering_method", "demo")):
+        with pytest.raises(ValueError):
+            knowledge.read(topic, app)
+    assert knowledge.read("indonesia", "indo") == knowledge.read("indonesia")
     files = [*(ROOT / "webapp/api/knowledge").glob("*.md"), *(ROOT / "webapp/api").glob("*.py")]
     for p in files:
         low = p.read_text().lower()
         assert "relex" not in low and " ida " not in low and "ida's" not in low, p.name
     with pytest.raises(ValueError):
         knowledge.read("nope")
+
+
+# Each app's agent: its own prompt, tools and knowledge
+
+
+def _tool_names(app: str) -> list[str]:
+    return [t.name for t in tools.TOOLS[app]]
+
+
+def test_each_app_gets_its_own_tools():
+    assert "readonly_sql" in _tool_names("demo") and "top_orders" in _tool_names("demo")
+    assert sorted(_tool_names("indo")) == ["make_chart", "make_table", "read_context", "ui_action"]  # no China database
+    assert len(set(_tool_names("demo"))) == len(_tool_names("demo"))
+    demo = {t.name: t for t in tools.TOOLS["demo"]}
+    indo = {t.name: t for t in tools.TOOLS["indo"]}
+    assert demo["read_context"].args["topic"]["enum"] == list(knowledge.DEMO_TOPICS)
+    assert indo["read_context"].args["topic"]["enum"] == ["indonesia", "ordering_method"]
+    assert "indonesia" not in demo["ui_action"].args["tab"]["enum"]
+    assert indo["ui_action"].args["tab"]["enum"] == ["overview", "market", "calendar", "prices", "simulation", "pilot", "sources"]
+    assert set(indo["ui_action"].args) == {"tab"}  # no series, policy or store: those are China-data ids
+
+
+def test_indonesia_tools_read_only_indonesia_and_navigate_every_page():
+    c = collector.start("indo")
+    assert "Indonesia" in json.loads(tools.read_context_indo.invoke({"topic": "indonesia"}))["text"]
+    assert "critical ratio" in json.loads(tools.read_context_indo.invoke({"topic": "ordering_method"}))["text"].lower()
+    for page in collector.INDO_TABS[:6]:  # at most 6 actions per answer
+        assert json.loads(tools.ui_action_indo.invoke({"tab": page}))["ok"]
+    assert [a["tab"] for a in c.actions] == list(collector.INDO_TABS[:6]) and {a["app"] for a in c.actions} == {"indo"}
+    c = collector.start("indo")
+    assert json.loads(tools.ui_action_indo.invoke({"tab": "sources"}))["ok"] and c.actions[0]["tab"] == "sources"
+    for topic in ("client_brief", "newsvendor"):  # the China notes are out of reach even past the schema check
+        with pytest.raises(ValueError):
+            knowledge.read(topic, "indo")
+    c = collector.start("demo")
+    assert json.loads(tools.read_context.invoke({"topic": "newsvendor"}))["topic"] == "newsvendor"
+    assert "Topics:" not in json.loads(tools.read_context.invoke({"topic": "forecast"}))["text"]
+    assert c.actions == []
+
+
+def test_prompts_keep_each_app_in_scope():
+    demo, indo = agent_mod.PROMPTS["demo"], agent_mod.PROMPTS["indo"]
+    assert "Indonesia" not in demo.replace("Indonesia, has its own assistant in the separate app at /indo/overview", "")
+    assert "read_context('indonesia')" not in demo and "tab indonesia" not in demo and "/indo/overview" in demo
+    assert "readonly_sql" not in indo and "S18" not in indo and "top_orders" not in indo
+    assert "NO Indonesian sales data" in indo and "/demo/overview" in indo and "sourced fact" in indo
+    assert "decline" in demo and "decline" in indo
+
+
+def test_agents_are_built_and_cached_per_app(monkeypatch):
+    built = []
+    monkeypatch.setattr(agent_mod, "_model", lambda: "model")
+    monkeypatch.setattr(agent_mod, "key_numbers", lambda: "Key numbers: stub")
+    monkeypatch.setattr(agent_mod, "create_deep_agent", lambda **kw: built.append(kw) or object())
+    agent_mod.get_agent.cache_clear()
+    try:
+        demo, indo = agent_mod.get_agent("demo"), agent_mod.get_agent("indo")
+        assert agent_mod.get_agent("demo") is demo and agent_mod.get_agent("indo") is indo and demo is not indo
+        assert len(built) == 2
+        by_app = dict(zip(("demo", "indo"), built, strict=True))
+        assert by_app["demo"]["tools"] is tools.TOOLS["demo"] and by_app["indo"]["tools"] is tools.TOOLS["indo"]
+        assert by_app["demo"]["system_prompt"].endswith("Key numbers: stub")
+        assert by_app["indo"]["system_prompt"] == agent_mod.INDO_PROMPT  # no China numbers in the Indonesia prompt
+    finally:
+        agent_mod.get_agent.cache_clear()
 
 
 # Domain endpoints (seeded database)
@@ -418,7 +505,9 @@ def test_tools_read_the_database(api):
     assert json.loads(tools.stock_reliability.invoke({}))["synthetic"] is True
     assert json.loads(tools.readonly_sql.invoke({"query": "SELECT count(*) AS n FROM orders"}))["rows"] == [[3]]
     ok = json.loads(tools.ui_action.invoke({"tab": "orders", "series_id": 0, "store_id": 18}))
-    assert ok["ok"] and c.actions == [{"type": "navigate", "tab": "orders", "series_id": 0, "policy": None, "store_id": 18}]
+    assert ok["ok"] and c.actions == [
+        {"type": "navigate", "app": "demo", "tab": "orders", "series_id": 0, "policy": None, "store_id": 18}
+    ]
     assert "error" in json.loads(tools.ui_action.invoke({"tab": "orders", "series_id": 999}))
     assert "Key numbers" in agent_mod.key_numbers() and "d_vs_b_matched" in agent_mod.key_numbers()
 
@@ -494,12 +583,21 @@ def test_explorer_refuses_names_outside_the_schema(api):
 
 
 class FakeAgent:
+    """Stands in for both apps' agents: records the messages and the app whose collector the run started with."""
+
     def __init__(self):
         self.seen: list = []
+        self.apps: list[str] = []
 
     def invoke(self, inputs, config=None):
         self.seen.append(inputs["messages"])
-        collector.current().add_action("navigate", "orders", series_id=0, store_id=18)
+        c = collector.current()
+        self.apps.append(c.app)
+        if c.app == "indo":
+            c.add_action("navigate", "prices")
+            call = {"name": "read_context", "args": {"topic": "indonesia"}, "id": "1", "type": "tool_call"}
+            return {"messages": [HumanMessage("q"), AIMessage("", tool_calls=[call]), AIMessage("**Indo**: simulated")]}
+        c.add_action("navigate", "orders", series_id=0, store_id=18)
         call = {"name": "top_orders", "args": {"store_id": 18}, "id": "1", "type": "tool_call"}
         return {"messages": [HumanMessage("q"), AIMessage("", tool_calls=[call]), AIMessage("**Done**: 11,496 units")]}
 
@@ -507,7 +605,7 @@ class FakeAgent:
 @pytest.fixture
 def client(monkeypatch):
     fake = FakeAgent()
-    monkeypatch.setattr(agent_mod, "get_agent", lambda: fake)
+    monkeypatch.setattr(agent_mod, "get_agent", lambda app="demo": fake)
     monkeypatch.delenv("ACCESS_CODE_HASH", raising=False)  # a developer's .env must not close the gate under test
     monkeypatch.setattr(main, "daily", main.DailyCap(300))
     monkeypatch.setattr(main, "RATE", "6/minute")
@@ -517,10 +615,9 @@ def client(monkeypatch):
     return c
 
 
-def chat(client, text="hello", ip="1.1.1.1", **kw):
-    return client.post(
-        "/api/agent/chat", json={"messages": [{"role": "user", "content": text}]}, headers={"X-Forwarded-For": ip}, **kw
-    )
+def chat(client, text="hello", ip="1.1.1.1", app=None, **kw):
+    body = {"messages": [{"role": "user", "content": text}]} | ({"app": app} if app else {})
+    return client.post("/api/agent/chat", json=body, headers={"X-Forwarded-For": ip}, **kw)
 
 
 def test_chat_contract(client):
@@ -529,8 +626,31 @@ def test_chat_contract(client):
     body = r.json()
     assert set(body) == {"answer", "actions", "charts", "tables", "tool_calls"}
     assert body["answer"] == "**Done**: 11,496 units"
-    assert body["actions"] == [{"type": "navigate", "tab": "orders", "series_id": 0, "policy": None, "store_id": 18}]
+    assert body["actions"] == [
+        {"type": "navigate", "app": "demo", "tab": "orders", "series_id": 0, "policy": None, "store_id": 18}
+    ]
     assert body["tool_calls"] == [{"name": "top_orders", "args": {"store_id": 18}}]
+    assert client.fake.apps == ["demo"]  # no "app" in the request: the old clients' demo assistant
+
+
+def test_chat_routes_to_the_app_asked(client):
+    indo = chat(client, app="indo").json()
+    assert indo["answer"] == "**Indo**: simulated" and indo["tool_calls"][0]["name"] == "read_context"
+    assert indo["actions"] == [
+        {"type": "navigate", "app": "indo", "tab": "prices", "series_id": None, "policy": None, "store_id": None}
+    ]
+    assert chat(client, app="demo").json()["answer"] == "**Done**: 11,496 units"
+    assert client.fake.apps == ["indo", "demo"]
+    assert chat(client, app="mars").status_code == 422  # only the two apps
+
+
+def test_both_apps_share_the_rate_limit_and_the_daily_cap(client, monkeypatch):
+    assert [chat(client, ip="6.6.6.6", app=a).status_code for a in ("demo", "indo", "demo", "indo", "demo", "indo")] == [200] * 6
+    assert chat(client, ip="6.6.6.6", app="indo").status_code == 429  # one per-IP budget for the whole site
+    assert chat(client, ip="6.6.6.6", app="demo").status_code == 429
+    monkeypatch.setattr(main, "daily", main.DailyCap(1))
+    assert chat(client, "one", ip="7.7.7.7", app="indo").status_code == 200
+    assert chat(client, "two", ip="7.7.7.7", app="demo").status_code == 429  # and one daily cap
 
 
 def test_chat_limits_input(client):
@@ -562,7 +682,7 @@ def test_daily_cap(client, monkeypatch):
 
 
 def test_agent_failure_is_a_friendly_502(client, monkeypatch):
-    def boom():
+    def boom(app="demo"):
         raise RuntimeError("secret internal detail")
 
     monkeypatch.setattr(agent_mod, "get_agent", boom)
@@ -574,7 +694,7 @@ def test_out_of_credit_is_reported_plainly(client, monkeypatch):
     class PaymentRequired(Exception):
         status_code = 402
 
-    def boom(messages):
+    def boom(messages, app="demo"):
         try:
             raise PaymentRequired("402: requires more credits")
         except PaymentRequired as e:
@@ -650,7 +770,7 @@ def test_cache_hit_and_miss(client, cache):
     assert set(hit) == {"answer", "actions", "charts", "tables", "tool_calls"}
     assert chat(client, "How many items are there?").status_code == 200
     assert len(client.fake.seen) == 2  # a different question is a miss
-    assert cache.saved()["answers"].keys() == {"how many stores are there", "how many items are there"}
+    assert cache.saved()["answers"].keys() == {"demo:how many stores are there", "demo:how many items are there"}
 
 
 def test_questions_match_after_normalising(client, cache):
@@ -675,7 +795,7 @@ def test_cache_survives_a_restart_but_not_a_changed_key(client, cache):
 def test_stale_or_foreign_cache_files_are_ignored(client, cache):
     q = "What is the shelf life?"
     answer = {"answer": "old", "actions": [], "charts": [], "tables": [], "tool_calls": []}
-    for saved in ({"fingerprint": "fp1", "answers": {"what is the shelf life": answer}}, "not json", [1]):  # no version
+    for saved in ({"fingerprint": "fp1", "answers": {"demo:what is the shelf life": answer}}, "not json", [1]):  # no version
         cache.path.write_text(saved if isinstance(saved, str) else json.dumps(saved))
         cache.restart()
         assert chat(client, q).json()["answer"] == "**Done**: 11,496 units"
@@ -688,20 +808,22 @@ def test_cache_is_least_recently_used_and_capped(client, cache, monkeypatch):
     chat(client, "question 0")  # a hit: question 1 is now the least recently used
     chat(client, "question 3")  # over the cap: question 1 goes
     assert len(client.fake.seen) == 4
-    assert list(analyst._cache) == ["question 2", "question 0", "question 3"]
-    assert list(cache.saved()["answers"]) == ["question 2", "question 0", "question 3"]
+    assert list(analyst._cache) == ["demo:question 2", "demo:question 0", "demo:question 3"]
+    assert list(cache.saved()["answers"]) == ["demo:question 2", "demo:question 0", "demo:question 3"]
     chat(client, "question 1")
     assert len(client.fake.seen) == 5  # evicted, so it asks the model again
 
 
 def test_template_questions_are_never_evicted(client, cache, monkeypatch):
     monkeypatch.setattr(analyst, "CACHE_MAX", 2)
-    template = analyst.STARTERS[0]
-    chat(client, template)
+    for app, template in (("demo", analyst.STARTERS["demo"][0]), ("indo", analyst.STARTERS["indo"][0])):
+        chat(client, template, app=app)
     for i in range(5):
         chat(client, f"free question {i}")
-    assert analyst.normalise(template) in analyst._cache and len(analyst._cache) == 3
-    assert analyst.cached_answer([{"role": "user", "content": template}])["cached"] is True
+    assert all(analyst.cache_key(a, q) in analyst._cache for a, q in analyst.ALL_STARTERS if q == analyst.STARTERS[a][0])
+    assert len(analyst._cache) == 4  # both templates stay beside the 2 newest free-typed answers
+    assert analyst.cached_answer([{"role": "user", "content": analyst.STARTERS["demo"][0]}])["cached"] is True
+    assert analyst.cached_answer([{"role": "user", "content": analyst.STARTERS["indo"][0]}], "indo")["cached"] is True
 
 
 def test_conversations_bypass_the_cache(client, cache):
@@ -720,14 +842,20 @@ def test_conversations_bypass_the_cache(client, cache):
     follow_up = {"messages": [{"role": "assistant", "content": "A"}, {"role": "user", "content": q}]}
     assert "cached" not in client.post("/api/agent/chat", json=follow_up).json()
     assert len(client.fake.seen) == 4  # 1 single-turn + 3 conversation turns, all live
-    assert list(cache.saved()["answers"]) == ["which items are we losing sales on"]
+    assert list(cache.saved()["answers"]) == ["demo:which items are we losing sales on"]
 
 
 def test_failed_and_empty_answers_are_not_cached(client, cache, monkeypatch):
     monkeypatch.setattr(
         agent_mod,
         "run",
-        lambda m: {"answer": "I could not produce an answer", "actions": [], "charts": [], "tables": [], "tool_calls": []},
+        lambda m, app="demo": {
+            "answer": "I could not produce an answer",
+            "actions": [],
+            "charts": [],
+            "tables": [],
+            "tool_calls": [],
+        },
     )
     chat(client, "Something odd")
     chat(client, "?!")  # nothing left to key on
@@ -748,11 +876,27 @@ def test_cache_hits_do_not_use_the_daily_cap(client, cache, monkeypatch):
     assert chat(client, q).json()["cached"] is True
 
 
+def test_cache_never_mixes_the_two_apps(client, cache):
+    q = "What would a first pilot look like?"  # the same words asked in both apps
+    demo, indo = chat(client, q, app="demo").json(), chat(client, q, app="indo").json()
+    assert demo["answer"] != indo["answer"] and client.fake.apps == ["demo", "indo"]  # two live calls, not a shared hit
+    assert chat(client, q, app="indo").json() == {**indo, "cached": True}
+    assert chat(client, q).json() == {**demo, "cached": True}  # no app is the demo
+    assert client.fake.apps == ["demo", "indo"]
+    assert set(cache.saved()["answers"]) == {f"demo:{analyst.normalise(q)}", f"indo:{analyst.normalise(q)}"}
+    assert analyst.cached_answer([{"role": "user", "content": q}], "indo")["answer"] == "**Indo**: simulated"
+
+
 def test_starters_are_the_template_questions():
-    assert len(analyst.STARTERS) == len(set(analyst.STARTERS)) == 5 + 4 + 2 + 2 + 4
-    assert "What should store S263 order tomorrow, and why?" in analyst.STARTERS
-    assert len({analyst.normalise(q) for q in analyst.STARTERS}) == len(analyst.STARTERS)
-    assert max(map(len, analyst.STARTERS)) < main.MAX_CHARS
+    demo, indo = analyst.STARTERS["demo"], analyst.STARTERS["indo"]
+    assert len(demo) == len(set(demo)) == 5 + 4 + 2 + 2  # the 13 non-Indonesia templates, as before the split
+    assert len(indo) == len(set(indo)) == 4 + 3
+    assert "What should store S263 order tomorrow, and why?" in demo
+    assert not any("indonesia" in q.lower() or "lebaran" in q.lower() for q in demo)
+    assert not any("S18" in q or "stockout" in q.lower() for q in indo)
+    assert len(analyst.ALL_STARTERS) == 20 and len(analyst.PINNED) == 20
+    for qs in analyst.STARTERS.values():
+        assert len({analyst.normalise(q) for q in qs}) == len(qs) and max(map(len, qs)) < main.MAX_CHARS
 
 
 def _ts_list(src: str, name: str) -> list[str]:
@@ -768,14 +912,29 @@ def test_viewer_question_lists_equal_the_servers():
     assert _ts_list(src, "CONTEXT_QUESTIONS") == list(analyst.CONTEXT_QUESTIONS)
     assert _ts_list(src, "LOCAL_QUESTIONS") == list(analyst.LOCAL_QUESTIONS)
     assert _ts_list(src, "INDONESIA_QUESTIONS") == list(analyst.INDONESIA_QUESTIONS)
+    assert _ts_list(src, "INDONESIA_PAGE_QUESTIONS") == list(analyst.INDONESIA_PAGE_QUESTIONS)
     assert (
         re.search(r'export const STORE_QUESTION = ("[^"]*");', src)
         and json.loads(re.search(r'export const STORE_QUESTION = ("[^"]*");', src)[1]) == analyst.STORE_QUESTION
     )
-    viewer = [*_ts_list(src, "SUGGESTIONS")]
-    viewer += [analyst.STORE_QUESTION.format(store=s) for s in _ts_list(src, "STORE_LABELS")]
-    viewer += _ts_list(src, "CONTEXT_QUESTIONS") + _ts_list(src, "LOCAL_QUESTIONS") + _ts_list(src, "INDONESIA_QUESTIONS")
-    assert viewer == list(analyst.STARTERS)
+    demo = [*_ts_list(src, "SUGGESTIONS")]
+    demo += [analyst.STORE_QUESTION.format(store=s) for s in _ts_list(src, "STORE_LABELS")]
+    demo += _ts_list(src, "CONTEXT_QUESTIONS") + _ts_list(src, "LOCAL_QUESTIONS")
+    assert demo == list(analyst.STARTERS["demo"])
+    assert _ts_list(src, "INDONESIA_QUESTIONS") + _ts_list(src, "INDONESIA_PAGE_QUESTIONS") == list(analyst.STARTERS["indo"])
+
+
+def test_every_indonesia_page_chip_is_a_cached_template():
+    """Each chip of the Indonesia pages is one of the Indonesia templates, and each template sits on some page."""
+    src = (ROOT / "webapp/viewer/src/questions.ts").read_text()
+    q, p = _ts_list(src, "INDONESIA_QUESTIONS"), _ts_list(src, "INDONESIA_PAGE_QUESTIONS")
+    block = re.search(r"export const INDONESIA_ASK[^=]*= \{(.*?)\n\};", src, re.S)[1]
+    shown = set()
+    for page, refs in re.findall(r"^\s*(\w+): \[(.*?)\],?$", block, re.M):
+        pairs = re.findall(r"([QP])\[(\d)\]", refs)
+        assert pairs, page
+        shown |= {(q if k == "Q" else p)[int(i)] for k, i in pairs}
+    assert shown == set(analyst.STARTERS["indo"])
 
 
 def test_viewer_has_no_other_hard_coded_agent_questions():
@@ -785,48 +944,58 @@ def test_viewer_has_no_other_hard_coded_agent_questions():
         assert "What should store" not in text and "Which items are we losing" not in text, f
 
 
-def test_warm_answers_the_missing_templates_once(client, cache):
-    assert analyst.warm(pause=0) == len(analyst.STARTERS)
-    assert len(client.fake.seen) == len(analyst.STARTERS) and analyst.missing() == []
-    assert len(cache.saved()["answers"]) == len(analyst.STARTERS)
+def test_warm_answers_the_missing_templates_of_both_apps_once(client, cache):
+    n = len(analyst.ALL_STARTERS)
+    assert analyst.warm(pause=0) == n
+    assert len(client.fake.seen) == n and analyst.missing() == []
+    assert client.fake.apps.count("demo") == 13 and client.fake.apps.count("indo") == 7  # each question to its own app
+    assert len(cache.saved()["answers"]) == n
     cache.restart()
-    assert analyst.warm(pause=0) == 0 and len(client.fake.seen) == len(analyst.STARTERS)  # nothing left to answer
-    assert chat(client, analyst.STARTERS[-1]).json()["cached"] is True
+    assert analyst.warm(pause=0) == 0 and len(client.fake.seen) == n  # nothing left to answer
+    last_app, last_q = analyst.ALL_STARTERS[-1]
+    assert last_app == "indo" and chat(client, last_q, app=last_app).json()["cached"] is True
+    assert "cached" not in chat(client, last_q, app="demo").json()  # the demo has no such template: a live call
 
 
 def test_warm_pauses_between_live_calls_and_skips_cached(client, cache, monkeypatch):
-    chat(client, analyst.STARTERS[0])
+    chat(client, analyst.STARTERS["demo"][0])
     sleeps: list[float] = []
     monkeypatch.setattr(analyst.time, "sleep", sleeps.append)
-    assert analyst.warm(pause=7) == len(analyst.STARTERS) - 1
-    assert sleeps == [7] * (len(analyst.STARTERS) - 1)
+    assert analyst.warm(pause=7) == len(analyst.ALL_STARTERS) - 1
+    assert sleeps == [7] * (len(analyst.ALL_STARTERS) - 1)
 
 
 def test_warm_stops_at_the_first_failure(client, cache, monkeypatch):
     calls = []
 
-    def boom(messages):
+    def boom(messages, app="demo"):
         calls.append(messages)
         raise RuntimeError("quota")
 
     monkeypatch.setattr(agent_mod, "run", boom)
-    assert analyst.warm(pause=0) == 0 and len(calls) == 1 and len(analyst.missing()) == len(analyst.STARTERS)
+    assert analyst.warm(pause=0) == 0 and len(calls) == 1 and len(analyst.missing()) == len(analyst.ALL_STARTERS)
 
 
 def test_only_one_process_warms_at_a_time(client, cache):
     with analyst._one_warmer() as first, analyst._one_warmer() as second:
         assert first is True and second is False
         assert analyst.warm(pause=0) == 0 and not client.fake.seen
-    assert analyst.warm(pause=0) == len(analyst.STARTERS)  # the lock is released
+    assert analyst.warm(pause=0) == len(analyst.ALL_STARTERS)  # the lock is released
 
 
 def test_a_server_sees_answers_another_process_warmed(client, cache):
-    q = analyst.STARTERS[1]
+    q = analyst.STARTERS["indo"][1]
     assert chat(client, "Something else").status_code == 200  # the server is running and has loaded the (empty) cache
     other = {"version": analyst.CACHE_VERSION, "fingerprint": "fp1", "answers": json.loads(cache.path.read_text())["answers"]}
-    other["answers"][analyst.normalise(q)] = {"answer": "warmed", "actions": [], "charts": [], "tables": [], "tool_calls": []}
+    other["answers"][analyst.cache_key("indo", q)] = {
+        "answer": "warmed",
+        "actions": [],
+        "charts": [],
+        "tables": [],
+        "tool_calls": [],
+    }
     cache.path.write_text(json.dumps(other))
-    r = chat(client, q).json()
+    r = chat(client, q, app="indo").json()
     assert r["answer"] == "warmed" and r["cached"] is True and len(client.fake.seen) == 1
 
 
@@ -941,6 +1110,29 @@ def test_half_configured_gate_refuses_to_start(monkeypatch):
     monkeypatch.setenv("SESSION_SECRET", "s" * 40)
     with pytest.raises(RuntimeError):
         auth.check_config()
+
+
+# Eval cases: each runs against one app's assistant
+
+
+def test_eval_cases_are_tagged_per_app():
+    yaml = pytest.importorskip("yaml")
+    cases = yaml.safe_load((ROOT / "webapp/api/evals/cases.yaml").read_text())["cases"]
+    ids = [c["id"] for c in cases]
+    assert len(ids) == len(set(ids))
+    by_app = {a: [c for c in cases if c.get("app", "demo") == a] for a in ("demo", "indo")}
+    assert len(by_app["demo"]) + len(by_app["indo"]) == len(cases)  # no other app name
+    assert len(by_app["indo"]) >= 5 and len(by_app["demo"]) >= 20  # the old demo cases keep running untagged
+    indo = {c["id"]: c for c in by_app["indo"]}
+    assert indo["indo_sourced_fact"]["tools_any"] == ["read_context"] and "PIHPS" in indo["indo_sourced_fact"]["contains_any"]
+    assert indo["indo_redirects_china_data"]["declines"] and "/demo" in indo["indo_redirects_china_data"]["contains_any"]
+    assert indo["indo_redirects_china_sql"]["tools_none"]
+    assert next(c for c in by_app["demo"] if c["id"] == "demo_declines_indonesia")["declines"]
+    for c in cases:  # the harness's check names
+        known = {"id", "app", "question", "vars", "truth", "numbers", "contains", "contains_any", "not_contains", "tools_any",
+                 "tools_none", "tools_not", "tools_all", "tabs_any", "action_series", "charts", "tables", "refusal", "blocked",
+                 "declines"}  # fmt: skip
+        assert set(c) <= known, (c["id"], set(c) - known)
 
 
 # Live agent (opt-in: real LLM calls). FRESH_LIVE_AGENT=1 and GEMINI_API_KEY (or OPENROUTER_API_KEY) must be set.

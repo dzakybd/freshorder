@@ -10,7 +10,7 @@ import { icon } from "./icons";
 import { initInfo, showPopover } from "./viz";
 import { getMode, isBiz, onMode, setMode } from "./mode";
 import type { AppId, IndoRouteName, Route, RouteName } from "./router";
-import { appHref, go, interceptLinks, onRoute, parseLocation, replaceParams, visit } from "./router";
+import { appHref, go, interceptLinks, onRoute, parseLocation, replaceParams } from "./router";
 import { initAuth, mountAuthChip } from "./unlock";
 
 /** Views load on demand; the markdown libraries (marked, Mermaid, KaTeX) stay out of the first paint. */
@@ -215,6 +215,7 @@ export function boot(appId: AppId): void {
       mountAnalyst(
         panel,
         {
+          app: appId,
           welcome: APP.welcome,
           navigate(a) {
             const params = {
@@ -223,10 +224,7 @@ export function boot(appId: AppId): void {
               store: a.store_id != null ? String(a.store_id) : undefined,
               agent: "1",
             };
-            // The agent speaks in the console's tabs: "indonesia" is the other app, every other tab is in the demo.
-            const target: AppId = a.tab === "indonesia" ? "indo" : "demo";
-            if (target === appId) go(a.tab === "indonesia" ? "overview" : a.tab, params, appId);
-            else visit(appHref(target, a.tab === "indonesia" ? "overview" : a.tab, params));
+            go(a.tab, params, appId); // each app's assistant only opens pages of its own app (api.ts drops the rest)
             return null;
           },
         },

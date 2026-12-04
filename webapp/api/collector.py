@@ -10,32 +10,35 @@ from contextvars import ContextVar
 from dataclasses import dataclass, field
 
 MAX_POINTS, MAX_ROWS, MAX_ITEMS = 200, 100, 6
-# The viewer's hash routes (webapp/viewer/src/types.ts Tab) and policy ids (PolicyId).
-TABS = (
-    *("overview", "audit", "forecast", "orders", "replay", "stock", "context", "local"),
-    *("indonesia", "database", "downloads", "report"),
-)
+# The viewer's pages per app (webapp/viewer/src/router.ts DEMO_ROUTES, INDO_ROUTES) and policy ids (PolicyId).
+DEMO_TABS = ("overview", "audit", "forecast", "orders", "replay", "stock", "context", "local", "database", "downloads", "report")
+INDO_TABS = ("overview", "market", "calendar", "prices", "simulation", "pilot", "sources")
+TABS = {"demo": DEMO_TABS, "indo": INDO_TABS}
 POLICIES = ("a", "a2", "b", "c1", "c0", "c", "d", "o", "a_matched", "b_matched")
 
 
 @dataclass
 class Collector:
+    app: str = "demo"
     actions: list[dict] = field(default_factory=list)
     charts: list[dict] = field(default_factory=list)
     tables: list[dict] = field(default_factory=list)
 
     def add_action(self, type: str = "navigate", tab: str | None = None, series_id=None, policy=None, store_id=None) -> dict:
-        """One ``navigate`` action: the viewer maps it to ``#/<tab>?series=<id>&policy=<p>&store=<id>``."""
+        """One ``navigate`` action: the viewer maps it to ``/<app>/<tab>?series=<id>&policy=<p>&store=<id>``."""
         if len(self.actions) >= MAX_ITEMS:
             raise ValueError("Too many UI actions in one answer.")
         if type != "navigate":
             raise ValueError("type must be 'navigate'.")
-        if tab not in TABS:
-            raise ValueError(f"tab must be one of {', '.join(TABS)}.")
+        if tab not in TABS[self.app]:
+            raise ValueError(f"tab must be one of {', '.join(TABS[self.app])}.")
+        if self.app != "demo" and (series_id is not None or policy is not None or store_id is not None):
+            raise ValueError("series_id, policy and store_id only apply to the ordering demo.")
         if policy is not None and policy not in POLICIES:
             raise ValueError(f"policy must be one of {', '.join(POLICIES)}.")
         action = {
             "type": type,
+            "app": self.app,
             "tab": tab,
             "series_id": None if series_id is None else int(series_id),
             "policy": policy,
@@ -73,8 +76,8 @@ class Collector:
 _current: ContextVar[Collector | None] = ContextVar("fo_collector", default=None)
 
 
-def start() -> Collector:
-    c = Collector()
+def start(app: str = "demo") -> Collector:
+    c = Collector(app)
     _current.set(c)
     return c
 

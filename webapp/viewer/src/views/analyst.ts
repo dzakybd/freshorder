@@ -8,10 +8,13 @@ import { SUGGESTIONS } from "../questions";
 import { renderRich } from "../rich";
 import { isBiz } from "../mode";
 import { withUnlock } from "../unlock";
+import type { AppId } from "../router";
 import type { AgentAction, AgentResponse, AgentTable } from "../types";
 
 /** What the chat can ask the viewer to do. Returns an error message, or null on success. */
 export interface AgentHost {
+  /** Which app's assistant this panel talks to. */
+  app: AppId;
   /** Open a tab, optionally with a series, policy or store selected (the agent's `ui_action` tool). */
   navigate(action: AgentAction): string | null;
   /** The app's own welcome: a title, a sentence and the questions offered as chips. The demo's are the defaults. */
@@ -19,16 +22,19 @@ export interface AgentHost {
 }
 
 const TAB_LABEL: Record<string, string> = {
-  overview: "Overview", audit: "Data audit", forecast: "Forecast", orders: "Orders", replay: "Replay", stock: "Stock", context: "Demand drivers", local: "Calendar & city", indonesia: "Indonesia", database: "Database", downloads: "Downloads", report: "Report",
+  overview: "Overview", audit: "Data audit", forecast: "Forecast", orders: "Orders", replay: "Replay", stock: "Stock", context: "Demand drivers", local: "Calendar & city", database: "Database", downloads: "Downloads", report: "Report",
 };
+
+const INDO_TAB_LABEL: Record<string, string> = { overview: "Overview", market: "Market", calendar: "Calendar", prices: "Prices", simulation: "Simulation", pilot: "Pilot", sources: "Sources" };
 
 const SEND = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6l-.02 6.52L15 12 3.38 13.88l.02 6.52Z" fill="currentColor"/></svg>`;
 
-const BIZ_TAB_LABEL: Record<string, string> = { overview: "Summary", audit: "Hidden lost sales", forecast: "Demand outlook", orders: "Tomorrow's order", replay: "What-if results", stock: "Stock accuracy", context: "What moves demand", local: "Local calendar & climate", indonesia: "Indonesia" };
+const BIZ_TAB_LABEL: Record<string, string> = { overview: "Summary", audit: "Hidden lost sales", forecast: "Demand outlook", orders: "Tomorrow's order", replay: "What-if results", stock: "Stock accuracy", context: "What moves demand", local: "Local calendar & climate" };
 
 function actionLabel(a: AgentAction): string {
   const what = [a.series_id != null ? `series ${a.series_id}` : "", a.store_id != null ? `S${a.store_id}` : "", a.policy ? `policy ${a.policy}` : ""].filter(Boolean).join(", ");
-  return `Open ${(isBiz() ? BIZ_TAB_LABEL[a.tab] : undefined) ?? TAB_LABEL[a.tab] ?? a.tab}${what ? ` · ${what}` : ""}`;
+  const label = a.app === "indo" ? INDO_TAB_LABEL[a.tab] : (isBiz() ? BIZ_TAB_LABEL[a.tab] : undefined) ?? TAB_LABEL[a.tab];
+  return `Open ${label ?? a.tab}${what ? ` · ${what}` : ""}`;
 }
 
 function cell(v: string | number | boolean | null): { text: string; num: boolean } {
@@ -71,7 +77,7 @@ export function mountAnalyst(root: HTMLElement, host: AgentHost, apiPromise: Pro
     <header class="chat-head">
       <div>
         <h1>${esc(host.welcome?.title ?? "Store assistant")} <span class="live-pill" id="chat-live" hidden>Live</span></h1>
-        <p class="chat-sub">Answers from the database. Every number comes from a tool call you can inspect.</p>
+        <p class="chat-sub">${host.app === "indo" ? "Answers from the sourced notes. Each answer says what is a fact, a simulation result or an assumption." : "Answers from the database. Every number comes from a tool call you can inspect."}</p>
       </div>
       <div class="chat-tools">
         <button type="button" class="btn ghost sm" id="chat-clear" hidden>New chat</button>
@@ -210,7 +216,7 @@ export function mountAnalyst(root: HTMLElement, host: AgentHost, apiPromise: Pro
       const res = await withUnlock(apiPromise, () => {
         window.clearTimeout(timeout); // the 120 s budget starts when the request does, not while the code is being typed
         timeout = window.setTimeout(() => controller?.abort(), 120_000);
-        return chat(live, history.slice(-20), signal);
+        return chat(live, host.app, history.slice(-20), signal);
       });
       history.push({ role: "assistant", content: res.answer });
       const answer = await renderAnswer(res);
