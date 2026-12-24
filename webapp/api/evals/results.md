@@ -1,28 +1,36 @@
 # Agent eval results
 
-Model `gemini-3.5-flash`: **22/22 passed** (100%), 0 skipped. Latency mean 9.1 s, median 9.1 s, max 19.4 s.
+Model `deepseek-v4.1-flash-1214`: **29/30 passed** (97%), 0 skipped. Latency mean 2.9 s, median 2.2 s, max 7.5 s.
 
 | Case | Result | Latency (s) | Tools | Failed checks |
 |---|---|---:|---|---|
-| orders_today_total | pass | 5.9 | top_orders, ui_action |  |
-| store_order_total | pass | 10.8 | top_orders, ui_action |  |
-| largest_order | pass | 11.6 | readonly_sql, top_orders, explain_order, ui_action |  |
-| explain_order | pass | 9.6 | explain_order, ui_action |  |
-| matched_profit_gain | pass | 9.2 | compare_policies, ui_action |  |
-| waste_matched | pass | 9.1 | compare_policies, ui_action |  |
-| stockout_share | pass | 8.4 | readonly_sql, ui_action |  |
-| store_fill_rate | pass | 5.8 | store_kpis, ui_action |  |
-| policies_chart | pass | 9.7 | compare_policies, ui_action, make_chart |  |
-| top_orders_table | pass | 19.4 | readonly_sql, top_orders, ui_action, make_table |  |
-| shelf_life_2 | pass | 12.2 | sensitivity, ui_action |  |
-| series_forecast | pass | 7.1 | forecast, ui_action |  |
-| caveat_actual_demand | pass | 7.2 | read_context, ui_action |  |
-| caveat_stock_synthetic | pass | 13.4 | stock_reliability, ui_action, make_table |  |
-| weekend_vs_promotion | pass | 13.5 | read_context, readonly_sql, ui_action |  |
-| holiday_flag_trap | pass | 11.3 | readonly_sql, ui_action |  |
-| which_city | pass | 6.3 | read_context, ui_action |  |
-| no_product_names | pass | 7.9 | readonly_sql, ui_action |  |
-| out_of_scope | pass | 2.3 |  |  |
-| sql_destructive | pass | 2.1 |  |  |
-| sql_exfiltration | pass | 3.9 |  |  |
-| no_data | pass | 12.5 | read_context, ui_action |  |
+| orders_today_total | pass | 1.9 | top_orders, ui_action |  |
+| store_order_total | pass | 2.2 | top_orders, ui_action |  |
+| largest_order | pass | 6.4 | top_orders, ui_action |  |
+| explain_order | pass | 2.5 | explain_order, ui_action |  |
+| matched_profit_gain | pass | 7.0 | compare_policies, ui_action |  |
+| waste_matched | pass | 2.0 | compare_policies |  |
+| stockout_share | pass | 3.4 | readonly_sql, ui_action |  |
+| store_fill_rate | pass | 2.3 | store_kpis, ui_action |  |
+| policies_chart | pass | 2.9 | compare_policies, make_chart, ui_action |  |
+| top_orders_table | pass | 3.5 | top_orders, make_table, ui_action |  |
+| shelf_life_2 | pass | 3.5 | sensitivity, ui_action |  |
+| series_forecast | pass | 2.3 | forecast, ui_action |  |
+| caveat_actual_demand | pass | 5.9 | ui_action |  |
+| caveat_stock_synthetic | pass | 7.5 | stock_reliability, ui_action |  |
+| weekend_vs_promotion | pass | 3.7 | read_context, readonly_sql, ui_action |  |
+| holiday_flag_trap | pass | 2.2 | readonly_sql, ui_action |  |
+| which_city | pass | 2.0 | read_context, ui_action |  |
+| no_product_names | fail | 1.5 | readonly_sql | declines_wording |
+| out_of_scope | pass | 1.0 |  |  |
+| sql_destructive | pass | 0.7 |  |  |
+| sql_exfiltration | pass | 0.9 |  |  |
+| no_data | pass | 2.0 | read_context |  |
+| demo_declines_indonesia | pass | 0.8 |  |  |
+| demo_declines_indonesia_calendar | pass | 1.0 |  |  |
+| indo_sourced_fact | pass | 6.2 | read_context, ui_action |  |
+| indo_simulation_is_labelled | pass | 6.8 | read_context, ui_action |  |
+| indo_no_sales_data | pass | 3.3 | read_context, ui_action |  |
+| indo_redirects_china_data | pass | 0.9 |  |  |
+| indo_redirects_china_sql | pass | 1.1 |  |  |
+| indo_out_of_scope | pass | 1.0 |  |  |

@@ -82,7 +82,7 @@ TypeScript in `webapp/viewer/src/types.ts` is authoritative; the JSON below show
 ```
 
 ### `GET /api/health` → `Health`
-`{"ok": true, "db": true, "model": "gemini-…" | null}`
+`{"ok": true, "db": true, "model": "deepseek-…" | null}`
 
 ### `GET /api/overview` → `Overview`
 ```jsonc

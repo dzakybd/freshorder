@@ -1,5 +1,5 @@
 {
  "ok": true,
  "db": true,
- "model": "gemini-3.5-flash"
+ "model": "deepseek-v4.1-flash-1214"
 }

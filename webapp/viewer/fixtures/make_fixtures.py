@@ -85,7 +85,7 @@ POLICIES = [pm(p, d) for p, d in sim["policies"].items()] + [pm(p, d, MATCHED_LA
 comparisons = {k: {m: [r(x) for x in v] for m, v in c.items()} for k, c in sim["paired_bootstrap_over_series_95ci"].items() if k != "n_boot"}
 FRONTIER_LABEL = {"b_normal": "b  point + safety stock, service level swept", "c_sorted": "c  newsvendor, LightGBM quantiles, level swept", "d_conf": "d  newsvendor, conformal quantiles, level swept"}
 
-dump("health", {"ok": True, "db": True, "model": "gemini-3.5-flash"})
+dump("health", {"ok": True, "db": True, "model": "deepseek-v4.1-flash-1214"})
 dump("overview", {
     "today": {"day": 80, "dt": dt(80)}, "provenance": prov, "assumptions": assumptions,
     "headline": next(p for p in POLICIES if p["policy"] == "d"),

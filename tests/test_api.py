@@ -307,11 +307,10 @@ def test_agents_are_built_and_cached_per_app(monkeypatch):
 
 
 def test_health(api, monkeypatch):
-    monkeypatch.setenv("GEMINI_API_KEY", "x")
-    monkeypatch.setenv("GEMINI_MODEL", "m-test")
+    monkeypatch.setenv("SUMOPOD_API_KEY", "x")
+    monkeypatch.setenv("AGENT_MODEL", "m-test")
     assert api.get("/api/health").json() == {"ok": True, "db": True, "model": "m-test"}
-    monkeypatch.delenv("GEMINI_API_KEY")
-    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    monkeypatch.delenv("SUMOPOD_API_KEY")
     assert api.get("/api/health").json()["model"] is None
 
 
@@ -690,13 +689,27 @@ def test_agent_failure_is_a_friendly_502(client, monkeypatch):
     assert r.status_code == 502 and "secret" not in r.text
 
 
-def test_out_of_credit_is_reported_plainly(client, monkeypatch):
+def test_answer_keeps_text_written_along_with_an_output_tool():
+    def said(text, *tools):
+        return AIMessage(content=text, tool_calls=[{"name": t, "args": {}, "id": t} for t in tools])
+
+    earlier = [HumanMessage(content="q0"), said("Old answer."), HumanMessage(content="q")]
+    split = [*earlier, said("I'll look it up.", "readonly_sql"), said("The answer.", "ui_action"), said("It is on screen.")]
+    assert agent_mod._answer(split) == "The answer.\n\nIt is on screen."
+    assert agent_mod._answer([*earlier, said("", "ui_action"), said("All of it.")]) == "All of it."
+
+
+@pytest.mark.parametrize(
+    ("status", "text"),
+    [(402, "402: requires more credits"), (400, "Budget has been exceeded! Current cost: 1.01, Max budget: 1.0")],
+)
+def test_out_of_credit_is_reported_plainly(client, monkeypatch, status, text):
     class PaymentRequired(Exception):
-        status_code = 402
+        status_code = status
 
     def boom(messages, app="demo"):
         try:
-            raise PaymentRequired("402: requires more credits")
+            raise PaymentRequired(text)
         except PaymentRequired as e:
             raise RuntimeError("agent graph failed") from e
 
@@ -1000,8 +1013,7 @@ def test_a_server_sees_answers_another_process_warmed(client, cache):
 
 
 def test_warm_cli_without_a_key_does_nothing(monkeypatch, capsys):
-    for k in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "OPENROUTER_API_KEY"):
-        monkeypatch.delenv(k, raising=False)
+    monkeypatch.delenv("SUMOPOD_API_KEY", raising=False)
     monkeypatch.setattr("dotenv.load_dotenv", lambda *a, **k: False)
     assert analyst.cli(["warm"]) == 0 and "nothing to warm" in capsys.readouterr().out
     assert analyst.cli(["nope"]) == 2
@@ -1009,10 +1021,10 @@ def test_warm_cli_without_a_key_does_nothing(monkeypatch, capsys):
 
 def test_fingerprint_follows_the_model_and_the_results(api, monkeypatch):
     monkeypatch.setattr(analyst, "fingerprint", REAL_FINGERPRINT)
-    monkeypatch.setenv("GEMINI_MODEL", "model-a")
+    monkeypatch.setenv("AGENT_MODEL", "model-a")
     a = analyst.fingerprint()
     assert a == analyst.fingerprint() and len(a) == 64
-    monkeypatch.setenv("GEMINI_MODEL", "model-b")
+    monkeypatch.setenv("AGENT_MODEL", "model-b")
     assert analyst.fingerprint() != a
 
 
@@ -1135,12 +1147,12 @@ def test_eval_cases_are_tagged_per_app():
         assert set(c) <= known, (c["id"], set(c) - known)
 
 
-# Live agent (opt-in: real LLM calls). FRESH_LIVE_AGENT=1 and GEMINI_API_KEY (or OPENROUTER_API_KEY) must be set.
+# Live agent (opt-in: real LLM calls). FRESH_LIVE_AGENT=1 and SUMOPOD_API_KEY must be set.
 
 
 @pytest.mark.skipif(
     os.environ.get("FRESH_LIVE_AGENT") != "1" or not analyst.llm_configured(),
-    reason="live agent test: set FRESH_LIVE_AGENT=1 and an LLM key",
+    reason="live agent test: set FRESH_LIVE_AGENT=1 and SUMOPOD_API_KEY",
 )
 def test_live_agent(api, monkeypatch):
     agent_mod.get_agent.cache_clear()

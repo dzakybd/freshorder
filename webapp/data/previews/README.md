@@ -7,7 +7,7 @@ Fresh ordering for 4 stores, end to end: an audit of what the sales data hides, 
 | What | Where |
 |---|---|
 | Client readout (the story, results, ROI, limits) | [`report.md`](report.md); PDF printed by `make report-pdf` to `webapp/data/report/freshorder-report.pdf` |
-| Console (overview, data audit, forecast, today's orders, replay, stock, report, database, downloads, agent panel) | deploy target `https://freshorder.dzaky.ai.id` (Caddy block in `webapp/deploy/`); run it locally as below |
+| Console: two apps on one domain. Ordering demo `/demo/<page>` (overview, data audit, forecast, today's orders, replay, stock, report, database, downloads, agent panel); Indonesia market analysis `/indo/<page>` (overview, market, calendar, prices, simulation, pilot, sources). `/` is a landing page | deploy target `https://freshorder.dzaky.ai.id` (Caddy block in `webapp/deploy/`); run it locally as below |
 | Method write-up (every script, check and number) | this README, from [What each script answers](#what-each-script-answers) down |
 
 ### Run it locally
@@ -27,7 +27,7 @@ make report-pdf    # site export (webapp/data) + the Report tab printed to PDF
 make check         # ruff, pytest, viewer type-check + build
 ```
 
-The agent panel needs `GEMINI_API_KEY` in the environment or in `.env` (copy `.env.example`; `.env` is git-ignored). Agent evals run against a live API with `cd webapp && EVAL_API_URL=http://127.0.0.1:8320 uv run --project .. --extra app python -m api.evals` (start the API with `AGENT_RATE=100/minute` for them). Stop the database with `make db-down`.
+The agent panel needs `SUMOPOD_API_KEY` in the environment or in `.env` (copy `.env.example`; `.env` is git-ignored). Agent evals run against a live API with `cd webapp && EVAL_API_URL=http://127.0.0.1:8320 uv run --project .. --extra app python -m api.evals` (start the API with `AGENT_RATE=100/minute` for them). Each app (`/demo`, `/indo`) has its own assistant, selected by `app` in the chat request. The agent's answers to the questions the UI can send without typing are cached on disk (`.cache/agent_starters.json`); `uv run --extra app python -m api.analyst warm` (with `PYTHONPATH=webapp`, from the repo root) fills in the missing ones, paced by `AGENT_WARM_PAUSE` seconds (default 12), and `webapp/deploy/deploy.sh` runs it in the background after each deploy. Stop the database with `make db-down`.
 
 ---
 

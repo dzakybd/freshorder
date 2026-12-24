@@ -1,6 +1,6 @@
 # How much fresh demand do these 4 stores never see, and what should they order tomorrow?
 
-**A client with 4 fresh stores sent 97 days of hourly sales with stockout flags. We audited the extract, found what it hides, built forecast → order → replay around that, and handed back a console the store and the CFO can use.** [Open the console](https://freshorder.dzaky.ai.id/#/overview) · [Ask the agent](https://freshorder.dzaky.ai.id/#/overview?agent=1) · [Explore the database](https://freshorder.dzaky.ai.id/#/database) · [Downloads](https://freshorder.dzaky.ai.id/#/downloads) · [Repository](https://github.com/dzakybd/freshorder)
+**A client with 4 fresh stores sent 97 days of hourly sales with stockout flags. We audited the extract, found what it hides, built forecast → order → replay around that, and handed back a console the store and the CFO can use.** [Open the console](https://freshorder.dzaky.ai.id/demo/overview) · [Ask the agent](https://freshorder.dzaky.ai.id/demo/overview?agent=1) · [Explore the database](https://freshorder.dzaky.ai.id/demo/database) · [Downloads](https://freshorder.dzaky.ai.id/#/downloads) · [Repository](https://github.com/dzakybd/freshorder)
 
 > [!NOTE]
 > **Public data.** The "client's extract" is the public dataset FreshRetailNet-50K (Dingdong-Inc, CC BY 4.0), used here as if a client had sent it. No client, store or product in this report is real beyond what that dataset contains, and the data has no product names, so series are labelled by store, SKU id and category ids (for example `S18 · SKU 4 · cat 29/78`).
@@ -187,7 +187,7 @@ CRPS is a share of mean demand. 37.7% of raw forecasts had at least one crossed 
 </tr>
 </table>
 
-These are the orders in the console's [Orders tab](https://freshorder.dzaky.ai.id/#/orders), where each row opens "Why this order": the costs, the critical ratio, the continuous optimum, the cap and the two pack neighbours with their expected profit.
+These are the orders in the console's [Orders tab](https://freshorder.dzaky.ai.id/demo/orders), where each row opens "Why this order": the costs, the critical ratio, the continuous optimum, the cap and the two pack neighbours with their expected profit.
 
 ![Order: expected profit against order quantity for one series with the pack multiples marked, and the order as a multiple of mean demand](https://raw.githubusercontent.com/dzakybd/freshorder/main/webapp/data/report/figures/order.png)
 
@@ -283,7 +283,7 @@ $M$ is gross margin over the $T$ = 38 counted days at price $p_0$ = 1.00, and $p
 | a, scaled to 94.3% fill | 6,193 | 4,424 |
 | b, tuned to 94.3% fill | 8,989 | 6,422 |
 
-*Assumed price 2.00 per unit, 161 SKUs per store, the 38 counted days repeating all year. It scales linearly with price and SKU count. The "unit" itself is unknown, so this is a formula to fill with the client's prices, not an estimate for any store. The console's [Overview](https://freshorder.dzaky.ai.id/#/overview) has a calculator for it.*
+*Assumed price 2.00 per unit, 161 SKUs per store, the 38 counted days repeating all year. It scales linearly with price and SKU count. The "unit" itself is unknown, so this is a formula to fill with the client's prices, not an estimate for any store. The console's [Overview](https://freshorder.dzaky.ai.id/demo/overview) has a calculator for it.*
 
 **5. Where the gain grows.** The base case (3-day shelf life, next-day delivery, daily ordering) is the gentlest for a safety-stock rule. Profit of d over b:
 
@@ -346,7 +346,7 @@ flowchart LR
   S -->|"results, data"| L["🧰 freshops<br/>loader"]
   L --> DB[("🗄️ Postgres<br/>Supabase")]
   DB --> A["⚡ FastAPI<br/>Caddy + PM2"]
-  A <--> G["🤖 Agent<br/>Gemini"]
+  A <--> G["🤖 Agent<br/>DeepSeek"]
   V["🖥️ Console<br/>+ report"] <-->|HTTPS| A
 ```
 
@@ -356,7 +356,7 @@ flowchart LR
 | 🧰 | Loader | `freshops` (typer, SQLAlchemy, psycopg) | Reads `data/` and `results/`, writes every table, checks the ledger against `metrics.json` |
 | 🗄️ | Database | **PostgreSQL** on Supabase | Plain tables, no extensions; the app reads through the `SELECT`-only role `fresh_reader` |
 | ⚡ | API | FastAPI, uvicorn, slowapi, sqlglot | Typed endpoints, rate limits, SQL parsed and checked before it runs |
-| 🤖 | Agent | LangChain **deepagents** on **Gemini** | A store-manager assistant that answers with typed tools only |
+| 🤖 | Agent | LangChain **deepagents** on **DeepSeek** | A store-manager assistant that answers with typed tools only |
 | 🖥️ | Viewer | Vite, TypeScript, marked, Mermaid, KaTeX | Static bundle; this report is rendered from the same markdown |
 | 🚀 | Delivery | Caddy (TLS), PM2, GitHub Actions | One small VPS; CI runs ruff, pytest and the viewer build |
 
@@ -382,7 +382,7 @@ sequenceDiagram
   actor U as Store manager
   participant V as Console
   participant A as FastAPI
-  participant G as Agent (Gemini)
+  participant G as Agent (DeepSeek)
   participant D as Postgres (read-only)
   U->>V: "Why is tomorrow's order for this SKU so high?"
   V->>A: POST /api/agent/chat (rate-limited)
@@ -459,7 +459,7 @@ erDiagram
 | `sensitivity`, `stock_modes`, `stock_trace` | The sensitivity grid and the synthetic stock experiment | *What if shelf life were 2 days?* |
 | `run_metrics` | Every `results/*/metrics.json`, as provenance | *Which run produced this number?* |
 
-[Explore it live](https://freshorder.dzaky.ai.id/#/database).
+[Explore it live](https://freshorder.dzaky.ai.id/demo/database).
 
 ### 🔌 The API
 

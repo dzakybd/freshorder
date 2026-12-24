@@ -28,7 +28,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 log = logging.getLogger("freshorder.app")
-DEFAULT_MODEL = "gemini-3.5-flash"
+DEFAULT_MODEL = "deepseek-v4.1-flash-1214"
 SUGGESTIONS = (  # the agent panel's welcome chips
     "Which items are we losing sales on?",
     "Why do we order 22 packs of S18 · SKU 300 · cat 20/50?",
@@ -72,15 +72,11 @@ _seen_mtime: int | None = None  # the cache file as last read or written by this
 
 
 def model_name() -> str:
-    if os.environ.get("LLM_PROVIDER", "google") == "openrouter":
-        return os.environ.get("AGENT_OPENROUTER_MODEL", f"google/{DEFAULT_MODEL}")
-    return os.environ.get("GEMINI_MODEL", DEFAULT_MODEL)
+    return os.environ.get("AGENT_MODEL", DEFAULT_MODEL)
 
 
 def llm_configured() -> bool:
-    if os.environ.get("LLM_PROVIDER", "google") == "openrouter":
-        return bool(os.environ.get("OPENROUTER_API_KEY"))
-    return bool(os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY"))
+    return bool(os.environ.get("SUMOPOD_API_KEY"))
 
 
 def cache_path() -> Path:

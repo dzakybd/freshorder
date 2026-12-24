@@ -346,7 +346,7 @@ flowchart LR
   S -->|"results, data"| L["🧰 freshops<br/>loader"]
   L --> DB[("🗄️ Postgres<br/>Supabase")]
   DB --> A["⚡ FastAPI<br/>Caddy + PM2"]
-  A <--> G["🤖 Agent<br/>Gemini"]
+  A <--> G["🤖 Agent<br/>DeepSeek"]
   V["🖥️ Console<br/>+ report"] <-->|HTTPS| A
 ```
 
@@ -356,7 +356,7 @@ flowchart LR
 | 🧰 | Loader | `freshops` (typer, SQLAlchemy, psycopg) | Reads `data/` and `results/`, writes every table, checks the ledger against `metrics.json` |
 | 🗄️ | Database | **PostgreSQL** on Supabase | Plain tables, no extensions; the app reads through the `SELECT`-only role `fresh_reader` |
 | ⚡ | API | FastAPI, uvicorn, slowapi, sqlglot | Typed endpoints, rate limits, SQL parsed and checked before it runs |
-| 🤖 | Agent | LangChain **deepagents** on **Gemini** | A store-manager assistant that answers with typed tools only |
+| 🤖 | Agent | LangChain **deepagents** on **DeepSeek** | A store-manager assistant that answers with typed tools only |
 | 🖥️ | Viewer | Vite, TypeScript, marked, Mermaid, KaTeX | Static bundle; this report is rendered from the same markdown |
 | 🚀 | Delivery | Caddy (TLS), PM2, GitHub Actions | One small VPS; CI runs ruff, pytest and the viewer build |
 
@@ -382,7 +382,7 @@ sequenceDiagram
   actor U as Store manager
   participant V as Console
   participant A as FastAPI
-  participant G as Agent (Gemini)
+  participant G as Agent (DeepSeek)
   participant D as Postgres (read-only)
   U->>V: "Why is tomorrow's order for this SKU so high?"
   V->>A: POST /api/agent/chat (rate-limited)
