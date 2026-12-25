@@ -344,7 +344,7 @@ The experiment scripts (`scripts/`) produce every number above. A loader package
 flowchart LR
   X["📥 Extract<br/>public data"] --> S["🐍 scripts/<br/>5 steps"]
   S -->|"results, data"| L["🧰 freshops<br/>loader"]
-  L --> DB[("🗄️ Postgres<br/>Supabase")]
+  L --> DB[("🗄️ Postgres<br/>on the VPS")]
   DB --> A["⚡ FastAPI<br/>Caddy + PM2"]
   A <--> G["🤖 Agent<br/>DeepSeek"]
   V["🖥️ Console<br/>+ report"] <-->|HTTPS| A
@@ -354,7 +354,7 @@ flowchart LR
 |---|---|---|---|
 | 🐍 | Experiment | Python, uv, numpy, pandas, LightGBM | Small standalone scripts, each writes a `metrics.json` and figures |
 | 🧰 | Loader | `freshops` (typer, SQLAlchemy, psycopg) | Reads `data/` and `results/`, writes every table, checks the ledger against `metrics.json` |
-| 🗄️ | Database | **PostgreSQL** on Supabase | Plain tables, no extensions; the app reads through the `SELECT`-only role `fresh_reader` |
+| 🗄️ | Database | **PostgreSQL 16** on the same VPS | Plain tables, no extensions; the app reads through the `SELECT`-only role `fresh_reader` |
 | ⚡ | API | FastAPI, uvicorn, slowapi, sqlglot | Typed endpoints, rate limits, SQL parsed and checked before it runs |
 | 🤖 | Agent | LangChain **deepagents** on **DeepSeek** | A store-manager assistant that answers with typed tools only |
 | 🖥️ | Viewer | Vite, TypeScript, marked, Mermaid, KaTeX | Static bundle; this report is rendered from the same markdown |

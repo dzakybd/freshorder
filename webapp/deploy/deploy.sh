@@ -2,8 +2,8 @@
 # Server-side deploy for freshorder.dzaky.ai.id (run on the VPS from the repo root).
 # Pull, sync Python deps, build the viewer, (re)start the API under PM2, then warm the agent's answer cache in the background.
 # Idempotent: safe to run back to back.
-# The database is Supabase Postgres; the loader writes the tables from a workstation with the owner
-# credentials (`make load`), so this server only holds the read-only fresh_reader URL.
+# The database is the Docker container portfolio-db on this server (127.0.0.1:5442, see ~/portfolio-db/run.sh). To replace
+# the data: `make load-local` on a workstation, then pg_dump --data-only into it. The app uses the read-only fresh_reader.
 # Secrets live in ./.env (never committed).
 set -euo pipefail
 
